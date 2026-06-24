@@ -99,5 +99,5 @@ Open your browser to `http://localhost:5173`.
 
 - **Password Salt Hashing**: User authentication passwords are encrypted using standard 10-round salt cycles before saving to Mongo databases.
 - **Cross-Site Scripting (XSS) Shielding**: Implemented dynamic HTML encoders inside dynamic AI summaries, alongside React's standard element escape templates, blocking browser injections.
-- **Cross-Site Request Forgery (CSRF) Shields**: Tokens are isolated within `HttpOnly`, `SameSite: strict` (in production) cookies, shutting down client-side JavaScript access vectors.
+- **Cross-Site Request Forgery (CSRF) Shields**: Tokens are isolated within `HttpOnly`, `SameSite: strict` (in production) cookies, shutting down the client-side JavaScript access vectors.
 - **System Injection Protection**: Prompt assembler wraps inputs in isolated enclosures with strict system instructions, blocking attempts to override rules.
