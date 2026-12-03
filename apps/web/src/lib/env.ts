@@ -1,0 +1,33 @@
+import { z } from 'zod';
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    DATABASE_URL: z.string().url('DATABASE_URL must be a postgres connection URL'),
+    BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
+    BETTER_AUTH_URL: z.string().url(),
+    AI_PROVIDER: z.enum(['gemini', 'anthropic', 'openai']).default('gemini'),
+    GEMINI_API_KEY: z.string().optional(),
+    GEMINI_MODEL: z.string().optional(),
+    ANTHROPIC_API_KEY: z.string().optional(),
+    ANTHROPIC_MODEL: z.string().optional(),
+    OPENAI_API_KEY: z.string().optional(),
+    OPENAI_MODEL: z.string().optional(),
+  })
+  .refine((e) => e.GEMINI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY, {
+    message: 'Set at least one AI key: GEMINI_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY',
+  });
+
+export type Env = z.infer<typeof schema>;
+
+/** Validates server environment variables; throws with a readable list of problems. */
+export function validateEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  // Treat empty strings in .env files as unset.
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  const result = schema.safeParse(cleaned);
+  if (!result.success) {
+    const problems = result.error.issues.map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`).join('\n');
+    throw new Error(`Invalid environment configuration:\n${problems}`);
+  }
+  return result.data;
+}
