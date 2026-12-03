@@ -90,13 +90,9 @@
 .auth__head p { font-size: 15px; color: var(--text-secondary); }
 
 /* Existing form controls, restyled */
-.auth .custom-input {
   height: 50px; border-radius: 12px; font-size: 15px;
   background: #121315; border: 1px solid var(--line-2); color: #f5f3ef;
 }
-.auth .custom-input::placeholder { color: #5d5e63; }
-.auth .custom-input:hover { border-color: rgba(255, 255, 255, .2); }
-.auth .custom-input:focus { border-color: rgba(242, 216, 181, .6); box-shadow: 0 0 0 4px rgba(242, 216, 181, .08); background: #141517; }
 .auth .btn-primary {
   height: 50px; border-radius: 999px; font-size: 15.5px; font-weight: 600;
   background: #f2d8b5; color: #17130d; border: 0;
@@ -122,3 +118,38 @@
   .auth__card { padding: 28px 20px; }
   .auth__head h1 { font-size: 26px; }
 }
+
+/* ---------- Form fields ---------- */
+.auth-form { display: flex; flex-direction: column; gap: 18px; width: 100%; }
+.auth-form__submit { width: 100%; margin-top: 6px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field__label { font-size: 13.5px; font-weight: 500; color: var(--text-secondary); }
+.field__box {
+  display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 14px;
+  border-radius: 12px; background: #121315; border: 1px solid var(--line-2);
+  transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+.field__box:hover { border-color: rgba(255, 255, 255, .2); }
+.field__box:focus-within { border-color: rgba(242, 216, 181, .6); box-shadow: 0 0 0 4px rgba(242, 216, 181, .08); background: #141517; }
+.field__icon { flex-shrink: 0; color: var(--text-muted); transition: color .2s; }
+.field__box:focus-within .field__icon { color: #f2d8b5; }
+.field__input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent;
+  color: #f5f3ef; font: inherit; font-size: 15px;
+}
+.field__input::placeholder { color: #5d5e63; }
+.auth .field__box :focus-visible { outline: none; }
+/* Keep browser autofill from painting a light background over the dark field */
+.field__input:-webkit-autofill,
+.field__input:-webkit-autofill:hover,
+.field__input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f5f3ef;
+  -webkit-box-shadow: 0 0 0 1000px #121315 inset;
+  caret-color: #f5f3ef;
+  transition: background-color 9999s;
+}
+.form-error {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px;
+  background: rgba(224, 112, 95, .12); border: 1px solid rgba(224, 112, 95, .28); color: #ec9585; font-size: 14px;
+}
+.form-error svg { flex-shrink: 0; }
