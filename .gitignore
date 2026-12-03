@@ -8,6 +8,7 @@ frontend/dist/
 
 # Local AI session notes (kept out of the repo)
 CLAUDE.md
+plan.md
 .claude/
 
 # OS / editor
