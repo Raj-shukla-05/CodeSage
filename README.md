@@ -13,6 +13,7 @@ Being built into a full SaaS: GitHub App pull-request reviews, codebase-aware re
 - **Monorepo:** pnpm workspaces
 - **Local services:** Docker Compose (Postgres, Redis)
 - **Tests:** Vitest
+- **CI:** GitHub Actions — typecheck, tests and production build on every push and pull request
 
 ```text
 apps/
