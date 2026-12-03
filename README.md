@@ -1,82 +1,79 @@
-# CodeReviewAI
+# CodeSage
 
-A full-stack app that reviews code with Google Gemini. Paste a snippet, pick a language, and get back a list of issues (bugs, security, performance, style) with severity and line numbers, a refactored version of the code, and general suggestions. Reviews are saved to your account history.
+AI code reviews. Paste a snippet, pick a language, and get back a list of issues (bugs, security, performance, style) with severity and line numbers, a refactored version of the code, and suggestions. Reviews are saved to your account.
 
-**Stack:** React 18 + Vite, Express, MongoDB (Mongoose), Gemini API.
+Being built into a full SaaS: GitHub App pull-request reviews, codebase-aware reviews (RAG), teams and billing.
 
-## Project structure
+## Stack
+
+- **Web:** Next.js 15 (App Router), React 19, TypeScript
+- **Auth:** Better Auth (email + password; sessions in Postgres)
+- **Database:** PostgreSQL 17 with pgvector, Prisma ORM
+- **AI:** Vercel AI SDK with Google Gemini (default), Anthropic Claude and OpenAI as fallbacks; Zod-validated structured output
+- **Monorepo:** pnpm workspaces
+- **Local services:** Docker Compose (Postgres, Redis)
+- **Tests:** Vitest
 
 ```text
-backend/
-  config/        MongoDB, CORS and Gemini client setup
-  controllers/   Auth, review and history handlers
-  middlewares/   Auth guard, rate limiting, input sanitizing, validation, errors
-  models/        User and Review schemas
-  routes/        /api/auth, /api/review, /api/review-history
-  services/      Gemini calls and prompt, JWT, password hashing, review cache
-  tests/         Integration tests (node:test)
-frontend/
-  src/pages/       Landing, Login, Register, Overview (/app), Dashboard (/app/review), ReviewDetail
-  src/components/  landing/, app/ (dashboard), editor/, review/, history/, auth/, common/
-  src/styles/      landing.css, auth.css, app.css
+apps/
+  web/              Next.js app: pages, API routes, auth
+packages/
+  db/               Prisma schema, migrations, client
+  ai/               Review schema, prompt, provider fallback, cache, sanitizer
+docker-compose.yml  Postgres (pgvector) on :5433, Redis on :6379
 ```
 
-## Setup
+## Getting started
 
-Requires Node.js 18+ and a MongoDB database (local or Atlas).
-
-Create `backend/.env`:
-
-```env
-PORT=5000
-MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/syntactic-reviewer
-JWT_SECRET=<long random string>
-JWT_EXPIRES_IN=7d
-FRONTEND_URL=http://localhost:5173
-NODE_ENV=development
-GEMINI_API_KEY=<your Gemini API key>
-GEMINI_MODEL=gemini-2.5-flash
-```
-
-Start the backend:
+Requires Node.js 20+, pnpm 10+ and Docker.
 
 ```bash
-cd backend
-npm install
-npm run dev
+pnpm install
+pnpm db:up                         # start Postgres + Redis
+cp apps/web/.env.example apps/web/.env.local   # then fill in the values
+echo "DATABASE_URL=postgresql://codesage:codesage@localhost:5433/codesage" > packages/db/.env
+pnpm db:migrate                    # create tables
+pnpm dev                           # http://localhost:3000
 ```
 
-Start the frontend in a second terminal. Vite proxies `/api` to `http://localhost:5000`.
+Environment (`apps/web/.env.local`):
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+| Variable | Notes |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string |
+| `BETTER_AUTH_SECRET` | Random 32+ byte string (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | `http://localhost:3000` locally |
+| `AI_PROVIDER` | `gemini` (default), `anthropic` or `openai` — tried first |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Default `gemini-2.5-flash` |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Optional fallback |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | Optional fallback |
 
-Open http://localhost:5173.
+Providers without an API key are skipped. If a call fails (for example a 503 overload), the next configured provider is tried.
 
-Run the backend tests with `npm test` in `backend/`.
+Other scripts: `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm db:studio`.
 
 ## Routes
 
-| Path | Page |
+| Path | |
 | --- | --- |
 | `/` | Landing page |
 | `/login`, `/register` | Sign in / sign up |
-| `/app` | Dashboard overview (repository, stats and activity data are placeholders) |
+| `/app` | Dashboard overview (stats, repositories and activity are placeholders for now) |
 | `/app/review` | Code review editor and history |
 | `/review/:id` | A saved review |
+| `/api/auth/*` | Better Auth |
+| `POST /api/review` | Run a review |
+| `GET /api/reviews`, `GET/DELETE /api/reviews/:id` | Review history |
 
 ## Security notes
 
-- Passwords are hashed with bcrypt; the JWT is stored in an HttpOnly cookie (`SameSite=strict` in production).
-- Auth and review endpoints are rate-limited.
-- Submitted code is limited to 50,000 characters and stripped of control characters before it is sent to Gemini.
-- The prompt tells the model to treat the submitted code as data and to flag prompt-injection attempts.
-- Identical submissions are served from an in-memory LRU cache instead of calling Gemini again.
+- Passwords hashed by Better Auth (scrypt); session cookie is HttpOnly.
+- Review endpoint is rate-limited per user and validates input with Zod (max 50,000 characters, control characters stripped).
+- The prompt treats submitted code as untrusted data and flags prompt-injection attempts.
+- Identical submissions are served from an in-memory cache instead of calling the model again.
 
 ## Troubleshooting
 
-- **`querySrv ECONNREFUSED` on startup:** Node on Windows sometimes fails MongoDB SRV lookups. `config/db.js` sets public DNS servers to work around it. If you use Atlas, also check that the cluster isn't paused and that your IP is on the access list.
-- **Gemini returns 503 "high demand":** temporary overload on Google's side. Retry, or set `GEMINI_MODEL` to another model your key can use.
+- **Port 5432 already in use:** the Docker Postgres is mapped to 5433 for that reason.
+- **Rollup "blocked by Application Control policy" on Windows:** the workspace overrides Rollup with its WebAssembly build.
+- **Gemini 503 "high demand":** temporary; set another provider key to get automatic fallback.
