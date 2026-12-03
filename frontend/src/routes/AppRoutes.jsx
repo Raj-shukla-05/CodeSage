@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Loader from '../components/common/Loader';
 import ProtectedRoute from './ProtectedRoute';
@@ -10,33 +10,34 @@ import Register from '../pages/Register';
 import Dashboard from '../pages/Dashboard';
 import ReviewDetail from '../pages/ReviewDetail';
 import NotFound from '../pages/NotFound';
+import Landing from '../pages/Landing';
+import Overview from '../pages/Overview';
 
 export const AppRoutes = () => {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
 
-  if (loading) {
-    return <Loader fullScreen message="Setting up review framework..." />;
+  // The public landing page never waits on the session check.
+  if (loading && pathname !== '/') {
+    return <Loader fullScreen message="Loading…" />;
   }
 
   return (
     <Routes>
-      {/* Public Guest Routes (Redirects to dashboard '/' if already authenticated) */}
+      <Route path="/" element={<Landing />} />
       <Route
         path="/login"
-        element={user ? <Navigate to="/" replace /> : <Login />}
+        element={user ? <Navigate to="/app" replace /> : <Login />}
       />
       <Route
         path="/register"
-        element={user ? <Navigate to="/" replace /> : <Register />}
+        element={user ? <Navigate to="/app" replace /> : <Register />}
       />
-
-      {/* Secure Protected Routes */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/app" element={<Overview />} />
+        <Route path="/app/review" element={<Dashboard />} />
         <Route path="/review/:id" element={<ReviewDetail />} />
       </Route>
-
-      {/* Fallback 404 Route */}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
