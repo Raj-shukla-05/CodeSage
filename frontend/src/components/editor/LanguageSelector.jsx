@@ -10,7 +10,7 @@ export const LanguageSelector = ({ value, onChange, disabled }) => {
       gap: '10px'
     }}>
       <Terminal size={16} color="var(--primary)" style={{
-        filter: 'drop-shadow(0 0 4px rgba(99, 102, 241, 0.4))'
+        filter: 'drop-shadow(0 0 4px rgba(242, 216, 181, 0.4))'
       }} />
       
       <select
@@ -25,13 +25,13 @@ export const LanguageSelector = ({ value, onChange, disabled }) => {
           fontWeight: '500',
           cursor: 'pointer',
           borderRadius: '6px',
-          background: 'rgba(15, 23, 42, 0.7)'
+          background: 'rgba(27, 28, 31, 0.7)'
         }}
       >
         {SUPPORTED_LANGUAGES.map((lang) => (
           <option key={lang.value} value={lang.value} style={{
-            background: '#090d16',
-            color: '#ffffff'
+            background: '#1b1c1f',
+            color: '#f5f3ef'
           }}>
             {lang.label}
           </option>

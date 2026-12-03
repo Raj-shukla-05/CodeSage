@@ -1,80 +1,39 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Home } from 'lucide-react';
-import Button from '../components/common/Button';
+import { Link } from 'react-router-dom';
+import { Home, LayoutDashboard } from 'lucide-react';
+import { LogoMark } from '../components/landing/Logo';
 
-export const NotFound = () => {
-  const navigate = useNavigate();
+const wrap = {
+  position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column',
+  alignItems: 'center', justifyContent: 'center', gap: '28px', padding: '24px',
+  background: 'radial-gradient(700px 420px at 50% 30%, rgba(201, 154, 74, 0.1), transparent 70%), #101112',
+  overflow: 'hidden',
+};
 
-  return (
-    <div style={{
-      position: 'relative',
-      minHeight: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '24px',
-      background: '#040712',
-      overflow: 'hidden'
-    }}>
-      {/* Background Glowing Accents */}
-      <div className="glow-spot-indigo" style={{ top: '20%', left: '30%', width: '500px', height: '500px' }} />
+const card = {
+  padding: '44px 40px', maxWidth: '460px', width: '100%', textAlign: 'center',
+  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px',
+};
 
-      <div className="glass-panel" style={{
-        padding: '40px',
-        maxWidth: '460px',
-        width: '100%',
-        textAlign: 'center',
-        background: 'rgba(15, 23, 42, 0.55)',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 0 24px rgba(99, 102, 241, 0.1)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '20px'
-      }}>
-        <AlertCircle size={48} color="var(--severity-critical)" style={{
-          filter: 'drop-shadow(0 0 8px rgba(239, 68, 68, 0.4))'
-        }} />
+export const NotFound = () => (
+  <div style={wrap}>
+    <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', color: '#f5f3ef', textDecoration: 'none', fontFamily: "'Manrope', 'Inter', sans-serif", fontWeight: 700, fontSize: '18px' }}>
+      <LogoMark size={26} /> CodeReviewAI
+    </Link>
 
-        <h1 style={{
-          fontSize: '4rem',
-          fontWeight: '900',
-          lineHeight: '1',
-          margin: 0,
-          background: 'linear-gradient(135deg, #ffffff 0%, var(--text-muted) 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent'
-        }}>404</h1>
-
-        <h2 style={{
-          fontSize: '1.4rem',
-          fontWeight: '700',
-          color: '#ffffff',
-          letterSpacing: '-0.01em'
-        }}>
-          Page Not Found
-        </h2>
-
-        <p style={{
-          fontSize: '0.9rem',
-          color: 'var(--text-secondary)',
-          lineHeight: '1.5'
-        }}>
-          The page link you tried to open might have moved, expired, or was entered incorrectly.
-        </p>
-
-        <Button 
-          variant="primary" 
-          onClick={() => navigate('/')} 
-          icon={Home}
-          style={{ width: '100%', marginTop: '10px' }}
-        >
-          Return Workspace Dashboard
-        </Button>
+    <div className="glass-panel" style={card}>
+      <p style={{ fontSize: '13px', fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: '#c99a4a' }}>Error 404</p>
+      <h1 style={{ fontFamily: "'Manrope', 'Inter', sans-serif", fontSize: '4.5rem', fontWeight: 800, lineHeight: 1, letterSpacing: '-0.04em', color: '#f2d8b5' }}>404</h1>
+      <h2 style={{ fontFamily: "'Manrope', 'Inter', sans-serif", fontSize: '1.4rem', fontWeight: 700, color: '#f5f3ef' }}>Page not found</h2>
+      <p style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '12px' }}>
+        The page you tried to open might have moved, expired, or was entered incorrectly.
+      </p>
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+        <Link to="/app" className="btn btn-primary"><LayoutDashboard size={17} /> Go to dashboard</Link>
+        <Link to="/" className="btn btn-secondary"><Home size={17} /> Home</Link>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 export default NotFound;

@@ -14,8 +14,6 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
   } = useReview();
 
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Initial history load on mount
   useEffect(() => {
     fetchHistory(1);
   }, [fetchHistory]);
@@ -42,7 +40,6 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
       background: 'var(--bg-sidebar)',
       borderRight: '1px solid rgba(255, 255, 255, 0.05)'
     }}>
-      {/* Title Header */}
       <div style={{
         padding: '16px 20px',
         borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
@@ -52,7 +49,7 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <History size={18} color="var(--primary)" />
-          <span style={{ fontSize: '0.95rem', fontWeight: '700', color: '#ffffff' }}>Review History</span>
+          <span style={{ fontSize: '0.95rem', fontWeight: '700', color: '#f5f3ef' }}>Review History</span>
         </div>
 
         <button
@@ -73,8 +70,6 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
           <RefreshCw size={14} />
         </button>
       </div>
-
-      {/* Language Search */}
       <div style={{ padding: '12px 16px' }}>
         <div style={{ position: 'relative' }}>
           <Search size={14} style={{
@@ -95,13 +90,11 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
               paddingTop: '8px',
               paddingBottom: '8px',
               fontSize: '0.82rem',
-              background: 'rgba(5, 7, 15, 0.5)'
+              background: 'rgba(16, 17, 18, 0.5)'
             }}
           />
         </div>
       </div>
-
-      {/* History Items list container */}
       <div style={{
         flex: 1,
         overflowY: 'auto',
@@ -125,11 +118,11 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
               width: '20px',
               height: '20px',
               borderRadius: '50%',
-              border: '2px solid rgba(99, 102, 241, 0.1)',
+              border: '2px solid rgba(242, 216, 181, 0.1)',
               borderTopColor: 'var(--primary)',
               animation: 'spin 0.8s linear infinite'
             }} />
-            <span>Loading sessions...</span>
+            <span>Loading…</span>
           </div>
         ) : filteredHistory.length === 0 ? (
           <div style={{
@@ -159,8 +152,6 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
           ))
         )}
       </div>
-
-      {/* Pagination control panel */}
       {!loadingHistory && (
         <div style={{ padding: '0 16px 12px 16px' }}>
           <Pagination

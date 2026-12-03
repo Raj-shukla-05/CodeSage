@@ -10,8 +10,6 @@ export const CodeEditor = ({ onSubmit, loading }) => {
   const [charCount, setCharCount] = useState(0);
   const textareaRef = useRef(null);
   const lineCounterRef = useRef(null);
-
-  // Auto-update character count
   useEffect(() => {
     setCharCount((code || '').length);
   }, [code]);
@@ -36,8 +34,6 @@ export const CodeEditor = ({ onSubmit, loading }) => {
     setCode('');
     if (textareaRef.current) textareaRef.current.focus();
   };
-
-  // Calculate dynamic line numbers
   const lines = (code || '').split('\n');
   const totalLines = Math.max(1, lines.length);
 
@@ -54,11 +50,10 @@ export const CodeEditor = ({ onSubmit, loading }) => {
       height: '100%',
       minHeight: '480px'
     }}>
-      {/* Editor Header Panel */}
       <div style={{
         padding: '12px 18px',
         borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-        background: 'rgba(10, 15, 30, 0.3)',
+        background: 'rgba(20, 21, 23, 0.3)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -89,7 +84,7 @@ export const CodeEditor = ({ onSubmit, loading }) => {
               alignItems: 'center',
               transition: 'color 0.2s'
             }}
-            onMouseOver={(e) => !loading && (e.target.style.color = '#ef4444')}
+            onMouseOver={(e) => !loading && (e.target.style.color = '#e0705f')}
             onMouseOut={(e) => (e.target.style.color = 'var(--text-muted)')}
             title="Clear Code"
           >
@@ -97,16 +92,13 @@ export const CodeEditor = ({ onSubmit, loading }) => {
           </button>
         </div>
       </div>
-
-      {/* Editor Input Area with dynamic line counts */}
       <div style={{
         display: 'flex',
         flex: 1,
-        background: '#040710',
+        background: '#121315',
         position: 'relative',
         minHeight: '340px'
       }}>
-        {/* Line Numbers panel */}
         <div 
           ref={lineCounterRef}
           style={{
@@ -117,7 +109,7 @@ export const CodeEditor = ({ onSubmit, loading }) => {
             fontSize: '0.82rem',
             color: 'var(--text-muted)',
             borderRight: '1px solid rgba(255, 255, 255, 0.04)',
-            background: '#03050c',
+            background: '#0f1011',
             userSelect: 'none',
             overflow: 'hidden',
             lineHeight: '1.6',
@@ -128,8 +120,6 @@ export const CodeEditor = ({ onSubmit, loading }) => {
             <div key={index} style={{ height: '1.35rem' }}>{index + 1}</div>
           ))}
         </div>
-
-        {/* Real TextArea code input */}
         <textarea
           ref={textareaRef}
           value={code}
@@ -137,7 +127,7 @@ export const CodeEditor = ({ onSubmit, loading }) => {
           onScroll={handleScroll}
           disabled={loading}
           className="custom-editor-textarea"
-          placeholder="Paste or write your source code here..."
+          placeholder="Paste your code here…"
           spellCheck="false"
           maxLength={50000}
           style={{
@@ -147,7 +137,7 @@ export const CodeEditor = ({ onSubmit, loading }) => {
             border: 'none',
             outline: 'none',
             padding: '14px 16px',
-            color: '#e2e8f0',
+            color: '#e8e5df',
             fontFamily: 'var(--font-mono)',
             fontSize: '0.85rem',
             lineHeight: '1.6',
@@ -157,25 +147,22 @@ export const CodeEditor = ({ onSubmit, loading }) => {
           }}
         />
       </div>
-
-      {/* Editor Footer Panel */}
       <div style={{
         padding: '12px 18px',
         borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-        background: 'rgba(10, 15, 30, 0.4)',
+        background: 'rgba(20, 21, 23, 0.4)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '12px'
       }}>
-        {/* Character count bar */}
         <div style={{
           fontSize: '0.8rem',
-          color: charCount > 40000 ? '#fca5a5' : 'var(--text-secondary)'
+          color: charCount > 40000 ? '#ec9585' : 'var(--text-secondary)'
         }}>
           Length: <strong style={{
-            color: charCount > 40000 ? '#ef4444' : 'var(--primary)'
+            color: charCount > 40000 ? '#e0705f' : 'var(--primary)'
           }}>{charCount.toLocaleString()}</strong> / 50,000 chars
         </div>
 
@@ -188,7 +175,7 @@ export const CodeEditor = ({ onSubmit, loading }) => {
 
       <style>{`
         .custom-editor-textarea::placeholder {
-          color: #4b5563;
+          color: #5d5e63;
         }
       `}</style>
     </div>

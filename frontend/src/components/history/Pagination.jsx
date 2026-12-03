@@ -20,7 +20,6 @@ export const Pagination = ({
       borderTop: '1px solid rgba(255, 255, 255, 0.04)',
       marginTop: '8px'
     }}>
-      {/* Prev Page */}
       <button
         onClick={() => onPageChange(currentPage - 1)}
         disabled={!hasPrevPage || disabled}
@@ -30,7 +29,7 @@ export const Pagination = ({
           borderRadius: '6px',
           padding: '4px',
           cursor: !hasPrevPage || disabled ? 'not-allowed' : 'pointer',
-          color: !hasPrevPage || disabled ? 'var(--text-muted)' : '#ffffff',
+          color: !hasPrevPage || disabled ? 'var(--text-muted)' : '#f5f3ef',
           display: 'flex',
           alignItems: 'center',
           transition: 'all 0.2s'
@@ -38,17 +37,13 @@ export const Pagination = ({
       >
         <ChevronLeft size={16} />
       </button>
-
-      {/* Page indicator */}
       <span style={{
         fontSize: '0.8rem',
         fontWeight: '600',
         color: 'var(--text-secondary)'
       }}>
-        Page <strong style={{ color: '#ffffff' }}>{currentPage}</strong> of <strong>{totalPages}</strong>
+        Page <strong style={{ color: '#f5f3ef' }}>{currentPage}</strong> of <strong>{totalPages}</strong>
       </span>
-
-      {/* Next Page */}
       <button
         onClick={() => onPageChange(currentPage + 1)}
         disabled={!hasNextPage || disabled}
@@ -58,7 +53,7 @@ export const Pagination = ({
           borderRadius: '6px',
           padding: '4px',
           cursor: !hasNextPage || disabled ? 'not-allowed' : 'pointer',
-          color: !hasNextPage || disabled ? 'var(--text-muted)' : '#ffffff',
+          color: !hasNextPage || disabled ? 'var(--text-muted)' : '#f5f3ef',
           display: 'flex',
           alignItems: 'center',
           transition: 'all 0.2s'

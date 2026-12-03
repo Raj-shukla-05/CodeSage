@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useReview } from '../hooks/useReview';
-import DashboardLayout from '../layouts/DashboardLayout';
+import AppShell from '../layouts/AppShell';
 import ImprovedCode from '../components/review/ImprovedCode';
 import ExplanationPanel from '../components/review/ExplanationPanel';
 import IssueList from '../components/review/IssueList';
@@ -26,14 +26,14 @@ export const ReviewDetail = () => {
     if (id) {
       fetchReviewDetails(id).catch(() => {
         triggerToast('Failed to load review details.', 'error');
-        setTimeout(() => navigate('/'), 2000);
+        setTimeout(() => navigate('/app/review'), 2000);
       });
     }
   }, [id, fetchReviewDetails, navigate]);
 
   if (loadingReview || !activeReview) {
     return (
-      <DashboardLayout>
+      <AppShell page="Code Reviews">
         <div className="glass-panel" style={{
           padding: '80px 0',
           display: 'flex',
@@ -41,17 +41,15 @@ export const ReviewDetail = () => {
           justifyContent: 'center',
           minHeight: '400px'
         }}>
-          <Loader message="Loading code review session..." />
+          <Loader message="Loading review…" />
         </div>
-      </DashboardLayout>
+      </AppShell>
     );
   }
 
   return (
-    <DashboardLayout>
+    <AppShell page="Code Reviews">
       <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        
-        {/* Navigation / Action Bar */}
         <div className="glass-panel" style={{
           padding: '12px 20px',
           display: 'flex',
@@ -59,15 +57,15 @@ export const ReviewDetail = () => {
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: '12px',
-          background: 'rgba(99, 102, 241, 0.05)'
+          background: 'rgba(242, 216, 181, 0.05)'
         }}>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/app/review')}
             style={{
               background: 'transparent',
               border: 'none',
               cursor: 'pointer',
-              color: '#ffffff',
+              color: '#f5f3ef',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
@@ -76,10 +74,10 @@ export const ReviewDetail = () => {
               transition: 'color 0.2s'
             }}
             onMouseOver={(e) => e.target.style.color = 'var(--primary)'}
-            onMouseOut={(e) => e.target.style.color = '#ffffff'}
+            onMouseOut={(e) => e.target.style.color = '#f5f3ef'}
           >
             <ArrowLeft size={16} />
-            <span>Back to Workspace Dashboard</span>
+            <span>Back to reviews</span>
           </button>
 
           <div style={{
@@ -90,10 +88,7 @@ export const ReviewDetail = () => {
             Reviewing Language: <strong style={{ textTransform: 'uppercase', color: 'var(--secondary)' }}>{activeReview.language}</strong>
           </div>
         </div>
-
-        {/* Side-by-Side Comparison panels */}
         <div className="split-viewer">
-          {/* Left Column: Original Code */}
           <div className="glass-panel" style={{
             display: 'flex',
             flexDirection: 'column',
@@ -103,25 +98,25 @@ export const ReviewDetail = () => {
             <div style={{
               padding: '12px 18px',
               borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-              background: 'rgba(239, 68, 68, 0.05)', // Subtle red tint
+              background: 'rgba(224, 112, 95, 0.05)', // Subtle red tint
               display: 'flex',
               alignItems: 'center',
               gap: '8px'
             }}>
               <Play size={16} color="var(--severity-critical)" style={{ transform: 'rotate(90deg)' }} />
-              <span style={{ fontSize: '0.9rem', fontWeight: '700', color: '#fda4af' }}>Original Source Code</span>
+              <span style={{ fontSize: '0.9rem', fontWeight: '700', color: '#ec9585' }}>Original code</span>
             </div>
 
-            <div style={{ display: 'flex', flex: 1, background: '#03050a' }}>
+            <div style={{ display: 'flex', flex: 1, background: '#121315' }}>
               <div style={{
                 width: '46px',
                 padding: '14px 8px',
                 textAlign: 'right',
                 fontFamily: 'var(--font-mono)',
                 fontSize: '0.82rem',
-                color: '#1e293b',
+                color: '#4c4d52',
                 borderRight: '1px solid rgba(255, 255, 255, 0.03)',
-                background: '#010306',
+                background: '#0f1011',
                 userSelect: 'none',
                 lineHeight: '1.6',
                 whiteSpace: 'pre'
@@ -135,7 +130,7 @@ export const ReviewDetail = () => {
                 flex: 1,
                 margin: 0,
                 padding: '14px 16px',
-                color: '#94a3b8',
+                color: '#b5b2ab',
                 fontFamily: 'var(--font-mono)',
                 fontSize: '0.85rem',
                 lineHeight: '1.6',
@@ -148,19 +143,13 @@ export const ReviewDetail = () => {
               </pre>
             </div>
           </div>
-
-          {/* Right Column: Refactored improved version */}
           <ImprovedCode
             code={activeReview.improvedCode}
             language={activeReview.language}
             onToast={triggerToast}
           />
         </div>
-
-        {/* High-level explanations underneath */}
         <ExplanationPanel explanation={activeReview.explanation} />
-
-        {/* Bottom Side-by-side: IssueList and Suggestions */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: '1.2fr 0.8fr',
@@ -185,7 +174,7 @@ export const ReviewDetail = () => {
           }
         }
       `}</style>
-    </DashboardLayout>
+    </AppShell>
   );
 };
 

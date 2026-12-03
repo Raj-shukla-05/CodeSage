@@ -10,12 +10,12 @@ export const ImprovedCode = ({ code, language, onToast }) => {
     if (success) {
       setCopied(true);
       if (onToast) {
-        onToast('Code copied to clipboard successfully!', 'success');
+        onToast('Copied to clipboard.', 'success');
       }
       setTimeout(() => setCopied(false), 2000);
     } else {
       if (onToast) {
-        onToast('Failed to copy code to clipboard.', 'error');
+        onToast('Couldn’t copy to clipboard.', 'error');
       }
     }
   };
@@ -31,11 +31,10 @@ export const ImprovedCode = ({ code, language, onToast }) => {
       height: '100%',
       minHeight: '480px'
     }}>
-      {/* Header Panel */}
       <div style={{
         padding: '12px 18px',
         borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
-        background: 'rgba(13, 148, 136, 0.1)', // Subtle teal tint
+        background: 'rgba(124, 196, 149, 0.1)', // Subtle teal tint
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -44,7 +43,7 @@ export const ImprovedCode = ({ code, language, onToast }) => {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Sparkles size={18} color="var(--secondary)" style={{
-            filter: 'drop-shadow(0 0 4px rgba(13, 148, 136, 0.4))'
+            filter: 'drop-shadow(0 0 4px rgba(124, 196, 149, 0.4))'
           }} />
           <span style={{ fontSize: '0.9rem', fontWeight: '700', color: 'var(--secondary)' }}>
             Refactored Code
@@ -55,14 +54,14 @@ export const ImprovedCode = ({ code, language, onToast }) => {
           onClick={handleCopy}
           disabled={!code}
           style={{
-            background: copied ? 'rgba(16, 185, 129, 0.1)' : 'rgba(255, 255, 255, 0.05)',
-            border: `1px solid ${copied ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
+            background: copied ? 'rgba(124, 196, 149, 0.1)' : 'rgba(255, 255, 255, 0.05)',
+            border: `1px solid ${copied ? 'rgba(124, 196, 149, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
             borderRadius: '6px',
             padding: '6px 12px',
             fontSize: '0.8rem',
             fontWeight: '600',
             cursor: 'pointer',
-            color: copied ? '#a7f3d0' : '#ffffff',
+            color: copied ? '#a9d8b8' : '#f5f3ef',
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
@@ -71,7 +70,7 @@ export const ImprovedCode = ({ code, language, onToast }) => {
         >
           {copied ? (
             <>
-              <Check size={14} color="#10b981" />
+              <Check size={14} color="#7cc495" />
               <span>Copied!</span>
             </>
           ) : (
@@ -82,8 +81,6 @@ export const ImprovedCode = ({ code, language, onToast }) => {
           )}
         </button>
       </div>
-
-      {/* Code Area */}
       <div style={{
         display: 'flex',
         flex: 1,
@@ -91,16 +88,15 @@ export const ImprovedCode = ({ code, language, onToast }) => {
         position: 'relative',
         minHeight: '340px'
       }}>
-        {/* Line Numbers */}
         <div style={{
           width: '46px',
           padding: '14px 8px',
           textAlign: 'right',
           fontFamily: 'var(--font-mono)',
           fontSize: '0.82rem',
-          color: '#1e293b', // darker muted
+          color: '#4c4d52', // darker muted
           borderRight: '1px solid rgba(255, 255, 255, 0.03)',
-          background: '#010306',
+          background: '#0f1011',
           userSelect: 'none',
           overflow: 'hidden',
           lineHeight: '1.6',
@@ -110,13 +106,11 @@ export const ImprovedCode = ({ code, language, onToast }) => {
             <div key={index} style={{ height: '1.35rem' }}>{index + 1}</div>
           ))}
         </div>
-
-        {/* Code Renderer */}
         <pre style={{
           flex: 1,
           margin: 0,
           padding: '14px 16px',
-          color: '#cbd5e1',
+          color: '#d6d3cc',
           fontFamily: 'var(--font-mono)',
           fontSize: '0.85rem',
           lineHeight: '1.6',

@@ -15,15 +15,13 @@ export const RegisterForm = ({ onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setValidationErr('');
-
-    // 1. Inputs validation
     if (!name || !email || !password || !confirmPassword) {
-      setValidationErr('Please fill in all registration fields');
+      setValidationErr('Please fill in every field.');
       return;
     }
 
     if (password.length < 6) {
-      setValidationErr('Password must be at least 6 characters long');
+      setValidationErr('Password must be at least 6 characters.');
       return;
     }
 
@@ -39,7 +37,7 @@ export const RegisterForm = ({ onSuccess }) => {
         onSuccess();
       }
     } catch (err) {
-      setValidationErr(err.message || 'Registration failed. Try a different email.');
+      setValidationErr(err.message || 'Couldn’t create your account. Try a different email.');
     } finally {
       setLoading(false);
     }
@@ -68,8 +66,6 @@ export const RegisterForm = ({ onSuccess }) => {
           <span>{validationErr}</span>
         </div>
       )}
-
-      {/* Name Input */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--text-secondary)' }}>
           Full Name
@@ -93,8 +89,6 @@ export const RegisterForm = ({ onSuccess }) => {
           />
         </div>
       </div>
-
-      {/* Email Input */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--text-secondary)' }}>
           Email Address
@@ -118,8 +112,6 @@ export const RegisterForm = ({ onSuccess }) => {
           />
         </div>
       </div>
-
-      {/* Password Input */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--text-secondary)' }}>
           Password (min 6 chars)
@@ -143,8 +135,6 @@ export const RegisterForm = ({ onSuccess }) => {
           />
         </div>
       </div>
-
-      {/* Confirm Password Input */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--text-secondary)' }}>
           Confirm Password
@@ -168,8 +158,6 @@ export const RegisterForm = ({ onSuccess }) => {
           />
         </div>
       </div>
-
-      {/* Submit Button */}
       <Button
         type="submit"
         loading={loading}

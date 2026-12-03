@@ -13,10 +13,8 @@ export const LoginForm = ({ onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setValidationErr('');
-
-    // 1. Basic validation
     if (!email || !password) {
-      setValidationErr('Please fill in all standard credentials');
+      setValidationErr('Enter your email and password.');
       return;
     }
 
@@ -27,7 +25,7 @@ export const LoginForm = ({ onSuccess }) => {
         onSuccess();
       }
     } catch (err) {
-      setValidationErr(err.message || 'Login attempt failed. Check your password.');
+      setValidationErr(err.message || 'Sign in failed. Check your email and password.');
     } finally {
       setLoading(false);
     }
@@ -56,8 +54,6 @@ export const LoginForm = ({ onSuccess }) => {
           <span>{validationErr}</span>
         </div>
       )}
-
-      {/* Email Input */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--text-secondary)' }}>
           Email Address
@@ -81,8 +77,6 @@ export const LoginForm = ({ onSuccess }) => {
           />
         </div>
       </div>
-
-      {/* Password Input */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <label style={{ fontSize: '0.85rem', fontWeight: '500', color: 'var(--text-secondary)' }}>
           Password
@@ -106,8 +100,6 @@ export const LoginForm = ({ onSuccess }) => {
           />
         </div>
       </div>
-
-      {/* Submit Button */}
       <Button
         type="submit"
         loading={loading}

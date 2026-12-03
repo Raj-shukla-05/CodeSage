@@ -25,15 +25,15 @@ export const IssueList = ({ issues = [] }) => {
   const getIssueIcon = (type) => {
     switch (type?.toLowerCase()) {
       case 'security':
-        return <ShieldAlert size={18} color="#ef4444" />;
+        return <ShieldAlert size={18} color="#e0705f" />;
       case 'bug':
-        return <AlertOctagon size={18} color="#f97316" />;
+        return <AlertOctagon size={18} color="#e08a4f" />;
       case 'performance':
-        return <Zap size={18} color="#eab308" />;
+        return <Zap size={18} color="#d9a441" />;
       case 'style':
       case 'readability':
       default:
-        return <CheckCircle2 size={18} color="#06b6d4" />;
+        return <CheckCircle2 size={18} color="#8fb3c9" />;
     }
   };
 
@@ -44,13 +44,13 @@ export const IssueList = ({ issues = [] }) => {
         textAlign: 'center',
         color: 'var(--text-secondary)'
       }}>
-        <CheckCircle2 size={36} color="#10b981" style={{
+        <CheckCircle2 size={36} color="#7cc495" style={{
           margin: '0 auto 12px auto',
           display: 'block',
-          filter: 'drop-shadow(0 0 8px rgba(16, 185, 129, 0.3))'
+          filter: 'drop-shadow(0 0 8px rgba(124, 196, 149, 0.3))'
         }} />
-        <h4 style={{ color: '#ffffff', marginBottom: '4px', fontWeight: '600' }}>No Critical Issues Found</h4>
-        <p style={{ fontSize: '0.85rem' }}>Your code follows exceptional patterns and is clean of compile bugs!</p>
+        <h4 style={{ color: '#f5f3ef', marginBottom: '4px', fontWeight: '600' }}>No issues found</h4>
+        <p style={{ fontSize: '0.85rem' }}>Nothing to flag in this code.</p>
       </div>
     );
   }
@@ -58,8 +58,8 @@ export const IssueList = ({ issues = [] }) => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-        <AlertCircle size={18} color="#a855f7" />
-        <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#ffffff' }}>
+        <AlertCircle size={18} color="#c99a4a" />
+        <h3 style={{ fontSize: '1rem', fontWeight: '700', color: '#f5f3ef' }}>
           Detected Issues ({issues.length})
         </h3>
       </div>
@@ -80,11 +80,10 @@ export const IssueList = ({ issues = [] }) => {
                   issue.severity === 'high' ? 'var(--severity-high)' :
                   issue.severity === 'medium' ? 'var(--severity-medium)' : 'var(--severity-low)'
                 }`,
-                background: 'rgba(15, 23, 42, 0.3)',
+                background: 'rgba(27, 28, 31, 0.3)',
                 overflow: 'hidden'
               }}
             >
-              {/* Issue Collapsible Header */}
               <div 
                 onClick={() => toggleExpand(idx)}
                 style={{
@@ -104,7 +103,7 @@ export const IssueList = ({ issues = [] }) => {
                     <span style={{ 
                       fontSize: '0.9rem', 
                       fontWeight: '600',
-                      color: '#ffffff' 
+                      color: '#f5f3ef' 
                     }}>
                       {issue.description.substring(0, 75)}
                       {issue.description.length > 75 ? '...' : ''}
@@ -121,26 +120,24 @@ export const IssueList = ({ issues = [] }) => {
                   {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </div>
               </div>
-
-              {/* Issue Details Expanded Section */}
               {isExpanded && (
                 <div style={{
                   padding: '0 16px 16px 44px',
                   fontSize: '0.88rem',
-                  color: '#cbd5e1',
+                  color: '#d6d3cc',
                   borderTop: '1px solid rgba(255, 255, 255, 0.03)',
-                  background: 'rgba(5, 7, 15, 0.2)'
+                  background: 'rgba(16, 17, 18, 0.2)'
                 }}>
                   <div style={{ marginTop: '12px', marginBottom: '12px' }}>
-                    <strong style={{ color: '#ffffff', display: 'block', marginBottom: '4px' }}>Description</strong>
+                    <strong style={{ color: '#f5f3ef', display: 'block', marginBottom: '4px' }}>Description</strong>
                     <p style={{ lineHeight: '1.5' }}>{issue.description}</p>
                   </div>
                   
                   {issue.recommendation && (
                     <div style={{
                       padding: '10px 14px',
-                      background: 'rgba(99, 102, 241, 0.05)',
-                      border: '1px dashed rgba(99, 102, 241, 0.2)',
+                      background: 'rgba(242, 216, 181, 0.05)',
+                      border: '1px dashed rgba(242, 216, 181, 0.2)',
                       borderRadius: '6px',
                       marginTop: '8px'
                     }}>
@@ -149,13 +146,13 @@ export const IssueList = ({ issues = [] }) => {
                         alignItems: 'center',
                         gap: '6px',
                         marginBottom: '4px',
-                        color: '#a5b4fc',
+                        color: '#e6c79a',
                         fontWeight: '600'
                       }}>
                         <RefreshCw size={14} />
-                        <span>Actionable Fix Recommendation</span>
+                        <span>Suggested fix</span>
                       </div>
-                      <p style={{ fontSize: '0.84rem', lineHeight: '1.5', color: '#c7d2fe' }}>
+                      <p style={{ fontSize: '0.84rem', lineHeight: '1.5', color: '#f2d8b5' }}>
                         {issue.recommendation}
                       </p>
                     </div>

@@ -23,9 +23,9 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
       className="glass-panel"
       style={{
         padding: '12px 14px',
-        background: active ? 'rgba(99, 102, 241, 0.08)' : 'rgba(15, 23, 42, 0.25)',
+        background: active ? 'rgba(242, 216, 181, 0.08)' : 'rgba(27, 28, 31, 0.25)',
         borderColor: active ? 'var(--primary)' : 'rgba(255, 255, 255, 0.04)',
-        boxShadow: active ? '0 0 16px rgba(99, 102, 241, 0.15)' : 'none',
+        boxShadow: active ? '0 0 16px rgba(242, 216, 181, 0.15)' : 'none',
         borderRadius: '8px',
         cursor: 'pointer',
         display: 'flex',
@@ -35,7 +35,6 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
         transition: 'all 0.2s ease'
       }}
     >
-      {/* Title / Language Header */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -48,7 +47,7 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
             fontWeight: '700',
             textTransform: 'uppercase',
             letterSpacing: '0.05em',
-            color: active ? '#ffffff' : 'var(--text-secondary)'
+            color: active ? '#f5f3ef' : 'var(--text-secondary)'
           }}>{language}</span>
         </div>
 
@@ -66,21 +65,17 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
             justifyContent: 'center',
             transition: 'color 0.2s'
           }}
-          onMouseOver={(e) => e.target.style.color = '#ef4444'}
+          onMouseOver={(e) => e.target.style.color = '#e0705f'}
           onMouseOut={(e) => e.target.style.color = 'var(--text-muted)'}
           title="Delete History Item"
         >
           <Trash2 size={13} style={{ pointerEvents: 'none' }} />
         </button>
       </div>
-
-      {/* Date */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
         <Calendar size={12} />
         <span>{formatDate(createdAt)}</span>
       </div>
-
-      {/* Issues Badge Summary */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -93,7 +88,7 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
           gap: '4px',
           fontSize: '0.76rem',
           fontWeight: '600',
-          color: detectedIssues.length > 0 ? '#fca5a5' : '#a7f3d0'
+          color: detectedIssues.length > 0 ? '#ec9585' : '#a9d8b8'
         }}>
           <AlertCircle size={12} />
           <span>{getIssuesSummaryText()}</span>
@@ -101,7 +96,7 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
 
         {active && (
           <ArrowRight size={14} color="var(--primary)" style={{
-            filter: 'drop-shadow(0 0 4px rgba(99, 102, 241, 0.5))'
+            filter: 'drop-shadow(0 0 4px rgba(242, 216, 181, 0.5))'
           }} />
         )}
       </div>

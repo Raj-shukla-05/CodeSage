@@ -21,7 +21,7 @@ export const ExplanationPanel = ({ explanation }) => {
         <h3 style={{
           fontSize: '1rem',
           fontWeight: '700',
-          color: '#ffffff'
+          color: '#f5f3ef'
         }}>Review Summary</h3>
       </div>
 
@@ -30,7 +30,7 @@ export const ExplanationPanel = ({ explanation }) => {
         className="explanation-content"
         style={{
           fontSize: '0.92rem',
-          color: '#cbd5e1',
+          color: '#d6d3cc',
           lineHeight: '1.7',
           maxHeight: '400px',
           overflowY: 'auto'
@@ -39,12 +39,12 @@ export const ExplanationPanel = ({ explanation }) => {
 
       <style>{`
         .explanation-content strong {
-          color: #ffffff;
+          color: #f5f3ef;
           font-weight: 600;
         }
         .explanation-content .inline-code {
-          background: rgba(99, 102, 241, 0.1);
-          color: #a5b4fc;
+          background: rgba(242, 216, 181, 0.1);
+          color: #e6c79a;
           padding: 2px 6px;
           border-radius: 4px;
           font-family: var(--font-mono);

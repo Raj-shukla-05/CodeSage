@@ -39,29 +39,26 @@ export const Modal = ({
       justifyContent: 'center',
       padding: '16px'
     }}>
-      {/* Backdrop overlay */}
       <div 
         onClick={onClose}
         style={{
           position: 'absolute',
           width: '100%',
           height: '100%',
-          background: 'rgba(3, 5, 12, 0.7)',
+          background: 'rgba(10, 10, 11, 0.7)',
           backdropFilter: 'blur(8px)',
           transition: 'all 0.3s'
         }}
       />
-
-      {/* Modal Content Glass panel */}
       <div 
         className="glass-panel animate-fade-in"
         style={{
           position: 'relative',
           width: '100%',
           maxWidth: '500px',
-          background: 'rgba(15, 23, 42, 0.85)',
+          background: 'rgba(27, 28, 31, 0.85)',
           border: '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 0 24px rgba(99, 102, 241, 0.1)',
+          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 0 24px rgba(242, 216, 181, 0.1)',
           borderRadius: '12px',
           zIndex: 1000,
           overflow: 'hidden',
@@ -69,7 +66,6 @@ export const Modal = ({
           flexDirection: 'column'
         }}
       >
-        {/* Header */}
         <div style={{
           padding: '16px 20px',
           borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
@@ -81,7 +77,7 @@ export const Modal = ({
             fontSize: '1.2rem',
             fontWeight: '600',
             fontFamily: 'var(--font-sans)',
-            color: '#ffffff'
+            color: '#f5f3ef'
           }}>{title}</h3>
           
           <button 
@@ -93,14 +89,12 @@ export const Modal = ({
               color: 'var(--text-secondary)',
               transition: 'color 0.2s'
             }}
-            onMouseOver={(e) => e.target.style.color = '#ffffff'}
+            onMouseOver={(e) => e.target.style.color = '#f5f3ef'}
             onMouseOut={(e) => e.target.style.color = 'var(--text-secondary)'}
           >
             <X size={20} />
           </button>
         </div>
-
-        {/* Body */}
         <div style={{
           padding: '20px',
           fontSize: '0.95rem',
@@ -109,12 +103,10 @@ export const Modal = ({
         }}>
           {children}
         </div>
-
-        {/* Footer */}
         <div style={{
           padding: '16px 20px',
           borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-          background: 'rgba(10, 15, 30, 0.3)',
+          background: 'rgba(20, 21, 23, 0.3)',
           display: 'flex',
           justifyContent: 'flex-end',
           gap: '12px'

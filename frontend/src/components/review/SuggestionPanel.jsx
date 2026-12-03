@@ -22,8 +22,8 @@ export const SuggestionPanel = ({ suggestions = [] }) => {
         <h3 style={{
           fontSize: '1rem',
           fontWeight: '700',
-          color: '#ffffff'
-        }}>Best Practice Suggestions</h3>
+          color: '#f5f3ef'
+        }}>Suggestions</h3>
       </div>
 
       <ul style={{
@@ -40,7 +40,7 @@ export const SuggestionPanel = ({ suggestions = [] }) => {
               alignItems: 'flex-start',
               gap: '10px',
               fontSize: '0.88rem',
-              color: '#cbd5e1',
+              color: '#d6d3cc',
               lineHeight: '1.5'
             }}
           >
