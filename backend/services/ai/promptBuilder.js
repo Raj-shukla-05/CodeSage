@@ -7,8 +7,8 @@ const promptBuilder = {
    * Includes structural instructions and defenses against prompt injection.
    */
   getSystemInstruction: () => {
-    return `You are an elite, strict Senior Tech Lead and Expert Code Reviewer. 
-Your objective is to review the user's submitted code and output a comprehensive, structured code review.
+    return `You are a senior software engineer doing a careful code review.
+Review the user's code and return a structured review. Be specific and concise; only report real problems.
 You must analyze the code for:
 1. Security vulnerabilities (e.g. XSS, SQL injection, hardcoded secrets, weak crypto).
 2. Performance bottlenecks (e.g. inefficient loops, memory leaks, unoptimized queries).
@@ -24,8 +24,8 @@ CRITICAL INSTRUCTIONS:
 
 The output JSON structure MUST exactly match this format:
 {
-  "improvedCode": "Provide the complete refactored/improved version of the user's code. Do not use placeholders or skip unchanged sections. Rewrite it fully with premium quality, complete logic, comments, and standard structures.",
-  "explanation": "Provide a high-level summary explaining the main architectural issues and what we have improved overall.",
+  "improvedCode": "Provide the complete refactored/improved version of the user's code. Do not use placeholders or skip unchanged sections. Keep the original behavior, fix the issues you found, and follow the language's conventions.",
+  "explanation": "A short summary (2-4 sentences) of the main problems and what changed.",
   "detectedIssues": [
     {
       "type": "bug" | "security" | "performance" | "style" | "readability",
