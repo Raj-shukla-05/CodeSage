@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { LruCache, reviewCacheKey } from '../src/cache';
+import { resolveModels } from '../src/providers';
+import { reviewRequestSchema } from '../src/schema';
+import { sanitizeCode } from '../src/sanitize';
+
+describe('sanitizeCode', () => {
+  it('removes null bytes and control characters but keeps whitespace', () => {
+    expect(sanitizeCode('a\u0000b\u0007c\n\td')).toBe('abc\n\td');
+  });
+  it('enforces the max length', () => {
+    expect(sanitizeCode('x'.repeat(20), 5)).toBe('xxxxx');
+  });
+  it('returns an empty string for non-strings', () => {
+    expect(sanitizeCode(undefined)).toBe('');
+  });
+});
+
+describe('LruCache', () => {
+  it('evicts the least recently used entry', () => {
+    const c = new LruCache<number>(2);
+    c.set('a', 1);
+    c.set('b', 2);
+    c.get('a');
+    c.set('c', 3);
+    expect(c.get('b')).toBeUndefined();
+    expect(c.get('a')).toBe(1);
+    expect(c.size).toBe(2);
+  });
+  it('builds the same key regardless of surrounding whitespace and case', () => {
+    expect(reviewCacheKey(' x ', 'Python')).toBe(reviewCacheKey('x', 'python'));
+  });
+});
+
+describe('reviewRequestSchema', () => {
+  it('accepts a supported language case-insensitively', () => {
+    expect(reviewRequestSchema.parse({ code: 'print(1)', language: 'Python' }).language).toBe('python');
+  });
+  it('rejects unsupported languages and empty code', () => {
+    expect(reviewRequestSchema.safeParse({ code: 'x', language: 'cobol' }).success).toBe(false);
+    expect(reviewRequestSchema.safeParse({ code: '   ', language: 'python' }).success).toBe(false);
+  });
+});
+
+describe('resolveModels', () => {
+  it('puts the preferred provider first and skips providers without keys', () => {
+    const models = resolveModels({ AI_PROVIDER: 'openai', GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' });
+    expect(models.map((m) => m.provider)).toEqual(['openai', 'gemini']);
+  });
+  it('defaults to gemini with its default model', () => {
+    const [m] = resolveModels({ GEMINI_API_KEY: 'g' });
+    expect(m.provider).toBe('gemini');
+    expect(m.modelId).toBe('gemini-2.5-flash');
+  });
+});
