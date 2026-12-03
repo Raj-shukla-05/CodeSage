@@ -2,9 +2,10 @@
 
 import React, { useState } from 'react';
 import { Zap, ArrowRight, AlertTriangle, Check, Lightbulb, Info } from 'lucide-react';
-import { ACTIVITY } from './data';
+import { ACTIVITY, type ActivityKind } from './data';
+import type { LucideIcon } from 'lucide-react';
 
-const ICONS = { critical: AlertTriangle, success: Check, suggestion: Lightbulb, info: Info };
+const ICONS: Record<ActivityKind, LucideIcon> = { critical: AlertTriangle, success: Check, suggestion: Lightbulb, info: Info };
 
 export const ActivityPanel = () => {
   const [all, setAll] = useState(false);

@@ -3,7 +3,7 @@
  * @param {string|Date} dateVal 
  * @returns {string} Formatted string
  */
-export const formatDate = (dateVal) => {
+export const formatDate = (dateVal: string | Date | null | undefined): string => {
   if (!dateVal) return '';
   const date = new Date(dateVal);
   if (isNaN(date.getTime())) return '';

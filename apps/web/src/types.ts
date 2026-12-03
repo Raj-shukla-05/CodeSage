@@ -1,0 +1,51 @@
+export type Severity = 'critical' | 'high' | 'medium' | 'low';
+export type IssueType = 'bug' | 'security' | 'performance' | 'style' | 'readability';
+
+export interface Issue {
+  type: IssueType;
+  severity: Severity;
+  line: number | null;
+  description: string;
+  recommendation: string;
+}
+
+export interface Review {
+  id: string;
+  _id: string;
+  language: string;
+  originalCode: string;
+  improvedCode: string;
+  explanation: string;
+  detectedIssues: Issue[];
+  suggestions: string[];
+  provider: string;
+  model: string;
+  createdAt: string;
+}
+
+export interface HistoryItem {
+  id: string;
+  _id: string;
+  language: string;
+  explanation: string;
+  detectedIssues: Issue[];
+  createdAt: string;
+}
+
+export interface Pagination {
+  totalItems: number;
+  totalPages: number;
+  currentPage: number;
+  limit: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+}
+
+export type ToastType = 'info' | 'success' | 'error' | 'warning';

@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import { Sparkles, Copy, Check } from 'lucide-react';
 import { copyToClipboard } from '../../utils/copyToClipboard';
+import type { ToastType } from '@/types';
 
-export const ImprovedCode = ({ code, language, onToast }) => {
+export const ImprovedCode = ({ code, language, onToast }: { code: string; language: string; onToast: (msg: string, type?: ToastType) => void }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {

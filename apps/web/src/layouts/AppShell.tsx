@@ -3,24 +3,26 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Info, X } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth } from '@/context/AuthContext';
 import { Sidebar } from '../components/app/Sidebar';
 import { Topbar } from '../components/app/Topbar';
 import '../styles/app.css';
+import type { SessionUser } from '@/types';
+import type { ReactNode } from 'react';
 
 /**
  * Authenticated app frame: sidebar + topbar + workspace.
  * `children` may be a function receiving { search, notify }.
  */
-export const AppShell = ({ page, searchable = false, children }) => {
+export const AppShell = ({ page, searchable = false, children }: { page: string; searchable?: boolean; children: ReactNode | ((ctx: { search: string; notify: (msg: string) => void; user: SessionUser | null }) => ReactNode) }) => {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState('');
-  const [toast, setToast] = useState(null);
-  const timer = useRef(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const notify = useCallback((msg) => {
+  const notify = useCallback((msg: string) => {
     clearTimeout(timer.current);
     setToast(msg);
     timer.current = setTimeout(() => setToast(null), 3500);

@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import Button from './Button';
+import type { ReactNode } from 'react';
 
 export const Modal = ({
   isOpen,
@@ -13,7 +14,7 @@ export const Modal = ({
   onConfirm = null,
   confirmVariant = 'primary',
   loading = false
-}) => {
+}: { isOpen: boolean; onClose: () => void; title: string; children: ReactNode; confirmText?: string; onConfirm?: (() => void) | null; confirmVariant?: 'primary' | 'secondary' | 'danger'; loading?: boolean }) => {
   // Prevent background scroll when open
   useEffect(() => {
     if (isOpen) {
@@ -91,8 +92,8 @@ export const Modal = ({
               color: 'var(--text-secondary)',
               transition: 'color 0.2s'
             }}
-            onMouseOver={(e) => e.target.style.color = '#f5f3ef'}
-            onMouseOut={(e) => e.target.style.color = 'var(--text-secondary)'}
+            onMouseOver={(e) => e.currentTarget.style.color = '#f5f3ef'}
+            onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
           >
             <X size={20} />
           </button>

@@ -39,16 +39,20 @@ export const STATS = [
   { label: 'Average Review Time', value: '24s', change: -18.5, good: true, icon: Clock3, points: [3, 3.2, 4.4, 4, 5.2, 5, 6.6, 7.2, 8.6] },
 ];
 
-export const REPOS = [
+export const REPOS: Repo[] = [
   { name: 'frontend-dashboard', owner: 'raj-shukla-05', language: 'TypeScript', reviewed: '2h ago', prs: 3, status: 'healthy' },
   { name: 'ecommerce-api', owner: 'raj-shukla-05', language: 'JavaScript', reviewed: '4h ago', prs: 1, status: 'issues' },
   { name: 'portfolio-website', owner: 'raj-shukla-05', language: 'JavaScript', reviewed: '1d ago', prs: 0, status: 'healthy' },
   { name: 'productivity-hub', owner: 'raj-shukla-05', language: 'TypeScript', reviewed: '1d ago', prs: 2, status: 'healthy' },
 ];
 
-export const LANG_COLORS = { TypeScript: '#5b8fd6', JavaScript: '#e7c34a' };
+export const LANG_COLORS: Record<string, string> = { TypeScript: '#5b8fd6', JavaScript: '#e7c34a' };
 
-export const ACTIVITY = [
+export type ActivityKind = 'critical' | 'success' | 'suggestion' | 'info';
+export interface Activity { kind: ActivityKind; title: string; repo: string; time: string; badge: string; prep?: string }
+export interface Repo { name: string; owner: string; language: string; reviewed: string; prs: number; status: 'healthy' | 'issues' }
+
+export const ACTIVITY: Activity[] = [
   { kind: 'critical', title: 'Security vulnerability detected', repo: 'ecommerce-api', time: '12 minutes ago', badge: 'Critical' },
   { kind: 'success', title: 'Code review completed', repo: 'frontend-dashboard', time: '38 minutes ago', badge: 'Success', prep: 'for' },
   { kind: 'suggestion', title: 'Performance optimization suggested', repo: 'productivity-hub', time: '1 hour ago', badge: 'Suggestion' },

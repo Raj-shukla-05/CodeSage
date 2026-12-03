@@ -3,11 +3,12 @@
 import React from 'react';
 import { Terminal, Calendar, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
 import { formatDate } from '../../utils/formatDate';
+import type { HistoryItem } from '@/types';
 
-export const HistoryCard = ({ review, active, onClick, onDelete }) => {
+export const HistoryCard = ({ review, active, onClick, onDelete }: { review: HistoryItem; active: boolean; onClick: (id: string) => void; onDelete: (id: string) => void }) => {
   const { _id, language, explanation, detectedIssues = [], createdAt } = review;
 
-  const handleDelete = (e) => {
+  const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation(); // Avoid triggering card selection click
     onDelete(_id);
   };
@@ -21,7 +22,7 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
 
   return (
     <div 
-      onClick={onClick}
+      onClick={() => onClick(review._id)}
       className="glass-panel"
       style={{
         padding: '12px 14px',
@@ -67,8 +68,8 @@ export const HistoryCard = ({ review, active, onClick, onDelete }) => {
             justifyContent: 'center',
             transition: 'color 0.2s'
           }}
-          onMouseOver={(e) => e.target.style.color = '#e0705f'}
-          onMouseOut={(e) => e.target.style.color = 'var(--text-muted)'}
+          onMouseOver={(e) => e.currentTarget.style.color = '#e0705f'}
+          onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
           title="Delete History Item"
         >
           <Trash2 size={13} style={{ pointerEvents: 'none' }} />

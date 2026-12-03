@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   Layers, Search, ChevronDown, Github, ArrowRight, MoreVertical, Check, ExternalLink, EyeOff,
 } from 'lucide-react';
-import { REPOS, LANG_COLORS } from './data';
+import { REPOS, LANG_COLORS, type Repo } from './data';
 import { useClickOutside } from './useClickOutside';
 
 const STATUS = {
@@ -13,9 +13,9 @@ const STATUS = {
   issues: { label: 'Issues Found', cls: 'warn' },
 };
 
-const LanguageFilter = ({ value, onChange }) => {
+const LanguageFilter = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useClickOutside(ref, close, open);
   const options = ['All Languages', ...Object.keys(LANG_COLORS)];
@@ -38,9 +38,9 @@ const LanguageFilter = ({ value, onChange }) => {
   );
 };
 
-const RowMenu = ({ repo, onHide, notify }) => {
+const RowMenu = ({ repo, onHide, notify }: { repo: Repo; onHide: (name: string) => void; notify: (msg: string) => void }) => {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useClickOutside(ref, close, open);
   return (
@@ -62,11 +62,11 @@ const RowMenu = ({ repo, onHide, notify }) => {
   );
 };
 
-export const RepositoryTable = ({ query, notify }) => {
+export const RepositoryTable = ({ query, notify }: { query: string; notify: (msg: string) => void }) => {
   const router = useRouter();
   const [local, setLocal] = useState('');
   const [lang, setLang] = useState('All Languages');
-  const [hidden, setHidden] = useState([]);
+  const [hidden, setHidden] = useState<string[]>([]);
 
   const rows = useMemo(() => {
     const q = `${query} ${local}`.trim().toLowerCase().split(/\s+/).filter(Boolean);

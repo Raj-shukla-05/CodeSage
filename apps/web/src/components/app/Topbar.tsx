@@ -6,18 +6,19 @@ import { ChevronRight, Search, Bell, CircleHelp, Menu, LogOut, Home, BookOpen, M
 import { ACTIVITY } from './data';
 import { initials } from './Sidebar';
 import { useClickOutside } from './useClickOutside';
+import type { SessionUser } from '@/types';
 
-export const Topbar = ({ user, page, search, onSearch, onMenu, onLogout }) => {
-  const [menu, setMenu] = useState(null); // 'notif' | 'help' | 'profile'
+export const Topbar = ({ user, page, search, onSearch, onMenu, onLogout }: { user: SessionUser | null; page: string; search: string; onSearch: ((value: string) => void) | null; onMenu: () => void; onLogout: () => void }) => {
+  const [menu, setMenu] = useState<'notif' | 'help' | 'profile' | null>(null);
   const [unread, setUnread] = useState(3);
-  const wrapRef = useRef(null);
-  const inputRef = useRef(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const close = useCallback(() => setMenu(null), []);
   useClickOutside(wrapRef, close, !!menu);
 
   // Ctrl/Cmd + K focuses search
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         inputRef.current?.focus();
@@ -27,7 +28,7 @@ export const Topbar = ({ user, page, search, onSearch, onMenu, onLogout }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const toggle = (m) => setMenu((cur) => (cur === m ? null : m));
+  const toggle = (m: 'notif' | 'help' | 'profile') => setMenu((cur) => (cur === m ? null : m));
 
   return (
     <header className="ap-top">

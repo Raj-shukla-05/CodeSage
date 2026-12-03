@@ -3,7 +3,7 @@
  * @param {string} unsafe 
  * @returns {string} Safe text
  */
-export const sanitizeHtml = (unsafe) => {
+export const sanitizeHtml = (unsafe: string | null | undefined): string => {
   if (!unsafe || typeof unsafe !== 'string') return '';
   return unsafe
     .replace(/&/g, '&amp;')
@@ -17,7 +17,7 @@ export const sanitizeHtml = (unsafe) => {
  * Basic Markdown-to-Safe-HTML converter for explanations.
  * Converts simple headers, bold, and linebreaks securely.
  */
-export const renderSimpleMarkdown = (text) => {
+export const renderSimpleMarkdown = (text: string | null | undefined): string => {
   if (!text) return '';
   
   // Escape raw HTML first

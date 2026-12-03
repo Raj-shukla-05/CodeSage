@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useReview } from '../hooks/useReview';
+import { useReview } from '@/context/ReviewContext';
+import type { ToastType } from '@/types';
 import AppShell from '../layouts/AppShell';
 import ImprovedCode from '../components/review/ImprovedCode';
 import ExplanationPanel from '../components/review/ExplanationPanel';
@@ -13,13 +14,13 @@ import Toast from '../components/common/Toast';
 import { ArrowLeft, Play } from 'lucide-react';
 
 export const ReviewDetail = () => {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { activeReview, fetchReviewDetails, loadingReview } = useReview();
   const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState('info');
+  const [toastType, setToastType] = useState<ToastType>('info');
 
-  const triggerToast = (msg, type = 'info') => {
+  const triggerToast = (msg: string, type: ToastType = 'info') => {
     setToastMessage(msg);
     setToastType(type);
   };
@@ -75,8 +76,8 @@ export const ReviewDetail = () => {
               fontWeight: '700',
               transition: 'color 0.2s'
             }}
-            onMouseOver={(e) => e.target.style.color = 'var(--primary)'}
-            onMouseOut={(e) => e.target.style.color = '#f5f3ef'}
+            onMouseOver={(e) => e.currentTarget.style.color = 'var(--primary)'}
+            onMouseOut={(e) => e.currentTarget.style.color = '#f5f3ef'}
           >
             <ArrowLeft size={16} />
             <span>Back to reviews</span>

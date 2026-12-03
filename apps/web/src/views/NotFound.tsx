@@ -4,15 +4,16 @@ import React from 'react';
 import Link from 'next/link';
 import { Home, LayoutDashboard } from 'lucide-react';
 import { LogoMark } from '../components/landing/Logo';
+import type { CSSProperties } from 'react';
 
-const wrap = {
+const wrap: CSSProperties = {
   position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column',
   alignItems: 'center', justifyContent: 'center', gap: '28px', padding: '24px',
   background: 'radial-gradient(700px 420px at 50% 30%, rgba(201, 154, 74, 0.1), transparent 70%), #101112',
   overflow: 'hidden',
 };
 
-const card = {
+const card: CSSProperties = {
   padding: '44px 40px', maxWidth: '460px', width: '100%', textAlign: 'center',
   display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px',
 };

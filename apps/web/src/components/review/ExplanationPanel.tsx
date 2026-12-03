@@ -4,7 +4,7 @@ import React from 'react';
 import { AlignLeft } from 'lucide-react';
 import { renderSimpleMarkdown } from '../../utils/sanitizeHtml';
 
-export const ExplanationPanel = ({ explanation }) => {
+export const ExplanationPanel = ({ explanation }: { explanation: string }) => {
   return (
     <div className="glass-panel" style={{
       padding: '20px',

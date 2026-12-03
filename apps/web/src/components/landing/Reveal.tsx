@@ -1,10 +1,17 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+interface RevealProps {
+  as?: 'div' | 'figure' | 'section';
+  delay?: number;
+  className?: string;
+  children: ReactNode;
+}
 
 /** Fades/slides children in once they scroll into view. */
-export const Reveal = ({ as: Tag = 'div', delay = 0, className = '', children, ...rest }) => {
-  const ref = useRef(null);
+export function Reveal({ as: Tag = 'div', delay = 0, className = '', children }: RevealProps) {
+  const ref = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -28,14 +35,13 @@ export const Reveal = ({ as: Tag = 'div', delay = 0, className = '', children, .
 
   return (
     <Tag
-      ref={ref}
+      ref={ref as never}
       className={`lp-reveal ${visible ? 'is-visible' : ''} ${className}`}
       style={{ transitionDelay: `${delay}ms` }}
-      {...rest}
     >
       {children}
     </Tag>
   );
-};
+}
 
 export default Reveal;

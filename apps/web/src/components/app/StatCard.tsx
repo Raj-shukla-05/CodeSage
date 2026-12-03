@@ -2,17 +2,18 @@
 
 import React, { useId } from 'react';
 import { ArrowUp, ArrowDown } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
-const Sparkline = ({ points }) => {
+const Sparkline = ({ points }: { points: number[] }) => {
   const id = useId().replace(/:/g, '');
   const w = 130; const h = 46;
   const max = Math.max(...points); const min = Math.min(...points);
-  const xy = points.map((p, i) => [
+  const xy: [number, number][] = points.map((p, i) => [
     (i / (points.length - 1)) * w,
     h - 4 - ((p - min) / (max - min || 1)) * (h - 10),
   ]);
   // Smooth curve through points (Catmull-Rom → Bézier)
-  const d = xy.reduce((acc, [x, y], i, a) => {
+  const d = xy.reduce((acc: string, [x, y], i, a) => {
     if (i === 0) return `M${x},${y}`;
     const [x0, y0] = a[i - 2] || a[i - 1];
     const [x1, y1] = a[i - 1];
@@ -35,7 +36,7 @@ const Sparkline = ({ points }) => {
   );
 };
 
-export const StatCard = ({ label, value, change, good, icon: Icon, points }) => {
+export const StatCard = ({ label, value, change, good, icon: Icon, points }: { label: string; value: string; change: number; good: boolean; icon: LucideIcon; points: number[] }) => {
   const Arrow = change >= 0 ? ArrowUp : ArrowDown;
   return (
     <div className="ap-card ap-stat">

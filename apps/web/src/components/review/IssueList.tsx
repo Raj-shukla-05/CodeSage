@@ -2,15 +2,16 @@
 
 import React, { useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, AlertOctagon, Zap, ShieldAlert, CheckCircle2, RefreshCw } from 'lucide-react';
+import type { Issue } from '@/types';
 
-export const IssueList = ({ issues = [] }) => {
-  const [expandedIndex, setExpandedIndex] = useState(null);
+export const IssueList = ({ issues = [] }: { issues?: Issue[] }) => {
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
-  const toggleExpand = (index) => {
+  const toggleExpand = (index: number) => {
     setExpandedIndex(expandedIndex === index ? null : index);
   };
 
-  const getSeverityBadge = (severity) => {
+  const getSeverityBadge = (severity: string) => {
     switch (severity?.toLowerCase()) {
       case 'critical':
         return <span className="badge badge-critical">Critical</span>;
@@ -24,7 +25,7 @@ export const IssueList = ({ issues = [] }) => {
     }
   };
 
-  const getIssueIcon = (type) => {
+  const getIssueIcon = (type: string) => {
     switch (type?.toLowerCase()) {
       case 'security':
         return <ShieldAlert size={18} color="#e0705f" />;

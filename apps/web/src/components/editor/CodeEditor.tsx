@@ -6,22 +6,22 @@ import LanguageSelector from './LanguageSelector';
 import ReviewButton from './ReviewButton';
 import { INITIAL_CODE_TEMPLATES } from '../../utils/constants';
 
-export const CodeEditor = ({ onSubmit, loading }) => {
+export const CodeEditor = ({ onSubmit, loading }: { onSubmit: (code: string, language: string) => void; loading: boolean }) => {
   const [code, setCode] = useState(INITIAL_CODE_TEMPLATES.javascript);
   const [language, setLanguage] = useState('javascript');
   const [charCount, setCharCount] = useState(0);
-  const textareaRef = useRef(null);
-  const lineCounterRef = useRef(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const lineCounterRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setCharCount((code || '').length);
   }, [code]);
 
   // Handle template loading when language selector is changed
-  const handleLanguageChange = (newLang) => {
+  const handleLanguageChange = (newLang: string) => {
     setLanguage(newLang);
     // Load matching code template if existing code is empty or unmodified from default
     if (!code.trim() || Object.values(INITIAL_CODE_TEMPLATES).includes(code)) {
-      setCode(INITIAL_CODE_TEMPLATES[newLang] || '');
+      setCode(INITIAL_CODE_TEMPLATES[newLang as keyof typeof INITIAL_CODE_TEMPLATES] || '');
     }
   };
 
@@ -86,8 +86,8 @@ export const CodeEditor = ({ onSubmit, loading }) => {
               alignItems: 'center',
               transition: 'color 0.2s'
             }}
-            onMouseOver={(e) => !loading && (e.target.style.color = '#e0705f')}
-            onMouseOut={(e) => (e.target.style.color = 'var(--text-muted)')}
+            onMouseOver={(e) => !loading && (e.currentTarget.style.color = '#e0705f')}
+            onMouseOut={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
             title="Clear Code"
           >
             <Trash2 size={16} />

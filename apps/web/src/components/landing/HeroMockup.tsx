@@ -20,7 +20,9 @@ const CODE = [
   [['v', '}']],
 ];
 
-const ISSUES = [
+interface MockIssue { sev: string; label: string; title: string; desc: string; line: number }
+
+const ISSUES: MockIssue[] = [
   {
     sev: 'high', label: 'High', title: 'Potential XSS vulnerability',
     desc: 'User input is rendered directly without sanitization.', line: 25,
@@ -31,7 +33,7 @@ const ISSUES = [
   },
 ];
 
-const SUGGESTIONS = [
+const SUGGESTIONS: MockIssue[] = [
   {
     sev: 'ok', label: 'Suggestion', title: 'Use semantic HTML',
     desc: 'Consider using <section> instead of <div> for better accessibility.', line: 20,
@@ -49,7 +51,7 @@ const METRICS = [
   { label: 'Performance', value: 88, suffix: '%' },
 ];
 
-const IssueCard = ({ item }) => (
+const IssueCard = ({ item }: { item: MockIssue }) => (
   <div className={`lp-issue lp-issue--${item.sev}`}>
     <span className={`lp-sev lp-sev--${item.sev}`}>{item.label}</span>
     <p className="lp-issue__title">{item.title}</p>
@@ -62,7 +64,7 @@ const IssueCard = ({ item }) => (
 );
 
 export const HeroMockup = () => {
-  const [tab, setTab] = useState('issues');
+  const [tab, setTab] = useState<string>('issues');
 
   return (
     <div className="lp-window lp-hero-mock">
@@ -113,7 +115,7 @@ export const HeroMockup = () => {
                 role="tab"
                 aria-selected={tab === id}
                 className={`lp-tab ${tab === id ? 'is-active' : ''}`}
-                onClick={() => setTab(id)}
+                onClick={() => setTab(String(id))}
               >
                 {label}{count && <span className="lp-count">{count}</span>}
               </button>

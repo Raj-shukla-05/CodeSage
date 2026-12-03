@@ -6,7 +6,7 @@ import { Reveal } from './Reveal';
 import { FAQS } from './data';
 
 export const FAQ = () => {
-  const [open, setOpen] = useState(0);
+  const [open, setOpen] = useState<number | null>(0);
 
   return (
     <section className="lp-section lp-faq" id="faq">

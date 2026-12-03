@@ -4,7 +4,7 @@ import React from 'react';
 import { Sparkles } from 'lucide-react';
 import Button from '../common/Button';
 
-export const ReviewButton = ({ onClick, loading, disabled }) => (
+export const ReviewButton = ({ onClick, loading, disabled }: { onClick?: () => void; loading?: boolean; disabled?: boolean }) => (
   <Button
     onClick={onClick}
     loading={loading}

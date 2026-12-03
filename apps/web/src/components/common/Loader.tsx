@@ -2,7 +2,7 @@
 
 import React from 'react';
 
-export const Loader = ({ fullScreen = false, message = 'Loading…' }) => {
+export const Loader = ({ fullScreen = false, message = 'Loading…' }: { fullScreen?: boolean; message?: string }) => {
   const spinner = (
     <div role="status" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', padding: '24px' }}>
       <span style={{

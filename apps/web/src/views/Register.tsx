@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import AuthLayout from '../layouts/AuthLayout';
-import RegisterForm from '../components/auth/RegisterForm';
+import { RegisterForm } from '../components/auth/RegisterForm';
 
 export const Register = () => {
   const router = useRouter();

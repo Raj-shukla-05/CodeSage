@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useReview } from '../hooks/useReview';
+import { useReview } from '@/context/ReviewContext';
+import type { ToastType } from '@/types';
 import AppShell from '../layouts/AppShell';
 import HistorySidebar from '../components/history/HistorySidebar';
 import CodeEditor from '../components/editor/CodeEditor';
@@ -24,26 +25,26 @@ export const Dashboard = () => {
     loadingReview,
     error
   } = useReview();
-  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState('info');
+  const [toastType, setToastType] = useState<ToastType>('info');
 
-  const triggerToast = (msg, type = 'info') => {
+  const triggerToast = (msg: string, type: ToastType = 'info') => {
     setToastMessage(msg);
     setToastType(type);
   };
 
-  const handleCodeSubmit = async (code, language) => {
+  const handleCodeSubmit = async (code: string, language: string) => {
     try {
       await submitCodeReview(code, language);
       triggerToast('Review complete.', 'success');
     } catch (err) {
-      triggerToast(err.message || 'Couldn’t review your code. Please try again.', 'error');
+      triggerToast((err instanceof Error && err.message) || 'Couldn’t review your code. Please try again.', 'error');
     }
   };
 
-  const handleSelectReview = async (id) => {
+  const handleSelectReview = async (id: string) => {
     try {
       await fetchReviewDetails(id);
     } catch (err) {
@@ -51,7 +52,7 @@ export const Dashboard = () => {
     }
   };
 
-  const handleDeleteClick = (id) => {
+  const handleDeleteClick = (id: string) => {
     setDeleteTargetId(id);
   };
 
@@ -135,8 +136,8 @@ export const Dashboard = () => {
                     fontWeight: '700',
                     transition: 'color 0.2s'
                   }}
-                  onMouseOver={(e) => e.target.style.color = 'var(--primary)'}
-                  onMouseOut={(e) => e.target.style.color = '#f5f3ef'}
+                  onMouseOver={(e) => e.currentTarget.style.color = 'var(--primary)'}
+                  onMouseOut={(e) => e.currentTarget.style.color = '#f5f3ef'}
                 >
                   <ArrowLeft size={16} />
                   <span>New review</span>

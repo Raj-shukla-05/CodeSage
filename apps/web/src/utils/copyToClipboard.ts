@@ -4,7 +4,7 @@
  * @param {string} text 
  * @returns {Promise<boolean>} Resolves to true if successful, false otherwise
  */
-export const copyToClipboard = async (text) => {
+export const copyToClipboard = async (text: string): Promise<boolean> => {
   if (!text) return false;
 
   // 1. Try modern navigator API

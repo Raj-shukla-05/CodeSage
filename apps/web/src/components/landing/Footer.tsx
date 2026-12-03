@@ -3,6 +3,7 @@
 import React from 'react';
 import { Github, Twitter, Linkedin, Youtube } from 'lucide-react';
 import { Logo } from './Logo';
+import type { LucideIcon } from 'lucide-react';
 
 const COLUMNS = [
   { title: 'Product', links: [['Features', '#features'], ['Code Review', '#showcase'], ['Workflow', '#workflow']] },
@@ -11,7 +12,7 @@ const COLUMNS = [
   { title: 'Pricing', links: [['Free', '#pricing'], ['Pro', '#pricing'], ['Contact Sales', 'mailto:sales@codereview.ai']] },
 ];
 
-const SOCIAL = [
+const SOCIAL: [LucideIcon, string][] = [
   [Github, 'GitHub'], [Twitter, 'X'], [Linkedin, 'LinkedIn'], [Youtube, 'YouTube'],
 ];
 

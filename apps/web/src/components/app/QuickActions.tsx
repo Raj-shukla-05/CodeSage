@@ -4,7 +4,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Zap, BarChart3, Bug, GitPullRequest } from 'lucide-react';
 
-export const QuickActions = ({ notify }) => {
+export const QuickActions = ({ notify }: { notify: (msg: string) => void }) => {
   const router = useRouter();
   const actions = [
     { label: 'AI Playground', icon: Zap, run: () => router.push('/app/review') },

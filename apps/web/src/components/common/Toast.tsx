@@ -2,13 +2,14 @@
 
 import React, { useEffect } from 'react';
 import { X, CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
+import type { ToastType } from '@/types';
 
 export const Toast = ({
   message,
   type = 'info',
   onClose,
   duration = 4000
-}) => {
+}: { message: string; type?: ToastType; onClose: () => void; duration?: number }) => {
   useEffect(() => {
     if (!message) return;
     
@@ -91,8 +92,8 @@ export const Toast = ({
           alignItems: 'center',
           transition: 'color 0.2s'
         }}
-        onMouseOver={(e) => e.target.style.color = '#f5f3ef'}
-        onMouseOut={(e) => e.target.style.color = '#a5a5a5'}
+        onMouseOver={(e) => e.currentTarget.style.color = '#f5f3ef'}
+        onMouseOut={(e) => e.currentTarget.style.color = '#a5a5a5'}
       >
         <X size={16} />
       </button>

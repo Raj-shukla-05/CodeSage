@@ -2,12 +2,13 @@
 
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { Pagination as PaginationInfo } from '@/types';
 
 export const Pagination = ({
   pagination,
   onPageChange,
   disabled = false
-}) => {
+}: { pagination: PaginationInfo | null; onPageChange: (page: number) => void; disabled?: boolean }) => {
   if (!pagination || pagination.totalPages <= 1) return null;
 
   const { currentPage, totalPages, hasNextPage, hasPrevPage } = pagination;

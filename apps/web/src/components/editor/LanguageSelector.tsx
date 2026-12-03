@@ -4,7 +4,7 @@ import React from 'react';
 import { Terminal } from 'lucide-react';
 import { SUPPORTED_LANGUAGES } from '../../utils/constants';
 
-export const LanguageSelector = ({ value, onChange, disabled }) => {
+export const LanguageSelector = ({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled?: boolean }) => {
   return (
     <div style={{
       display: 'flex',

@@ -7,17 +7,17 @@ import { Logo } from './Logo';
 import { NAV_LINKS } from './data';
 
 export const Navbar = () => {
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const navRef = useRef(null);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
-    const onClick = (e) => {
-      if (navRef.current && !navRef.current.contains(e.target)) setOpen(null);
+    const onClick = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) setOpen(null);
     };
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { setOpen(null); setMobileOpen(false); }
     };
     onScroll();

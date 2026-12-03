@@ -11,7 +11,7 @@ const greeting = () => {
   return 'Good evening';
 };
 
-export const WelcomeSection = ({ name }) => (
+export const WelcomeSection = ({ name }: { name: string }) => (
   <section className="ap-welcome">
     <h1>{greeting()}, {name}</h1>
     <p>Here’s what’s happening with your code today.</p>

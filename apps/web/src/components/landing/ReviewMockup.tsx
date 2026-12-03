@@ -16,7 +16,7 @@ const NAV = [
 
 /** App-style mockup: sidebar + file review thread with Apply Fix. */
 export const ReviewMockup = () => {
-  const [tab, setTab] = useState('files');
+  const [tab, setTab] = useState<string>('files');
   const [applied, setApplied] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -52,7 +52,7 @@ export const ReviewMockup = () => {
               role="tab"
               aria-selected={tab === id}
               className={`lp-tab ${tab === id ? 'is-active' : ''}`}
-              onClick={() => setTab(id)}
+              onClick={() => setTab(String(id))}
             >
               {label} <span className="lp-count">{n}</span>
             </button>

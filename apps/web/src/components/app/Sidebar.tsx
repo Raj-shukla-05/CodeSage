@@ -7,13 +7,14 @@ import { ChevronDown, ChevronRight, Zap, ArrowRight, LogOut, Check, X } from 'lu
 import { LogoMark } from '../landing/Logo';
 import { NAV_GROUPS } from './data';
 import { useClickOutside } from './useClickOutside';
+import type { SessionUser } from '@/types';
 
 export const initials = (name = '') =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('') || 'U';
 
-export const Sidebar = ({ user, open, onClose, onLogout, notify }) => {
+export const Sidebar = ({ user, open, onClose, onLogout, notify }: { user: SessionUser | null; open: boolean; onClose: () => void; onLogout: () => void; notify: (msg: string) => void }) => {
   const [wsOpen, setWsOpen] = useState(false);
-  const wsRef = useRef(null);
+  const wsRef = useRef<HTMLDivElement>(null);
   const closeWs = useCallback(() => setWsOpen(false), []);
   useClickOutside(wsRef, closeWs, wsOpen);
 
@@ -67,7 +68,7 @@ export const Sidebar = ({ user, open, onClose, onLogout, notify }) => {
               ) : (
                 <Link
                   key={label}
-                  href={to}
+                  href={to ?? '/app'}
                   onClick={onClose}
                   className={`ap-nav__item ${pathname === to && label !== 'AI Playground' && label !== 'Review History' ? 'is-active' : ''}`}
                 >

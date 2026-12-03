@@ -3,8 +3,9 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import { Reveal } from './Reveal';
+import type { ReactNode } from 'react';
 
-export const ShowcaseSection = ({ id, eyebrow, title, description, points, reverse = false, children }) => (
+export const ShowcaseSection = ({ id, eyebrow, title, description, points, reverse = false, children }: { id: string; eyebrow: string; title: string; description: string; points: string[]; reverse?: boolean; children: ReactNode }) => (
   <section className={`lp-section lp-showcase ${reverse ? 'is-reverse' : ''}`} id={id}>
     <div className="lp-container lp-showcase__grid">
       <Reveal className="lp-showcase__visual">{children}</Reveal>

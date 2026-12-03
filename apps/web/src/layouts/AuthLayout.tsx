@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Check, Star, CheckCircle2 } from 'lucide-react';
 import { LogoMark } from '../components/landing/Logo';
 import '../styles/auth.css';
+import type { ReactNode } from 'react';
 
 const POINTS = [
   'Instant AI reviews for bugs, security and style',
@@ -12,7 +13,7 @@ const POINTS = [
   'Your full review history, saved securely',
 ];
 
-export const AuthLayout = ({ children, title, subtitle }) => (
+export const AuthLayout = ({ children, title, subtitle }: { children: ReactNode; title: string; subtitle?: string }) => (
   <div className="auth">
     <span className="auth__arc" aria-hidden="true" />
 

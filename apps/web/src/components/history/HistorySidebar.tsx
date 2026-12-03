@@ -2,11 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { History, Search, RefreshCw, XCircle } from 'lucide-react';
-import { useReview } from '../../hooks/useReview';
+import { useReview } from '@/context/ReviewContext';
 import HistoryCard from './HistoryCard';
 import Pagination from './Pagination';
 
-export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview }) => {
+export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview }: { onSelectReview: (id: string) => void; activeReviewId?: string; onDeleteReview: (id: string) => void }) => {
   const {
     history,
     pagination,
@@ -20,7 +20,7 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
     fetchHistory(1);
   }, [fetchHistory]);
 
-  const handlePageChange = (page) => {
+  const handlePageChange = (page: number) => {
     fetchHistory(page);
   };
 

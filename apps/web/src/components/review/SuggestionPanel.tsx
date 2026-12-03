@@ -3,7 +3,7 @@
 import React from 'react';
 import { Lightbulb, ArrowUpRight } from 'lucide-react';
 
-export const SuggestionPanel = ({ suggestions = [] }) => {
+export const SuggestionPanel = ({ suggestions = [] }: { suggestions?: string[] }) => {
   if (!suggestions || suggestions.length === 0) return null;
 
   return (
