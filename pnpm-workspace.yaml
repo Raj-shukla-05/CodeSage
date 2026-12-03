@@ -14,3 +14,5 @@ allowBuilds:
 # Windows Smart App Control blocks Rollup's native binary; use the WebAssembly build instead.
 overrides:
   rollup: npm:@rollup/wasm-node@^4.40.0
+  react: 19.1.1
+  react-dom: 19.1.1

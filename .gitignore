@@ -1,6 +1,8 @@
 # Dependencies and build output
 node_modules/
-frontend/dist/
+.next/
+*.tsbuildinfo
+next-env.d.ts
 
 # Environment
 .env
