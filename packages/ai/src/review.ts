@@ -3,6 +3,7 @@ import { buildUserPrompt, SYSTEM_PROMPT } from './prompt';
 import { resolveModels, type ProviderId, type ResolvedModel } from './providers';
 import { reviewSchema, type ReviewOutput } from './schema';
 import { LruCache, reviewCacheKey } from './cache';
+import { preferencesFingerprint, type ReviewPreferences } from './preferences';
 
 export interface ReviewResult {
   review: ReviewOutput;
@@ -31,10 +32,10 @@ const TIMEOUT_MS = 60_000;
 export async function reviewCode(
   code: string,
   language: string,
-  opts: { models?: ResolvedModel[]; useCache?: boolean } = {},
+  opts: { models?: ResolvedModel[]; useCache?: boolean; preferences?: ReviewPreferences | null } = {},
 ): Promise<ReviewResult> {
   const useCache = opts.useCache ?? true;
-  const key = reviewCacheKey(code, language);
+  const key = reviewCacheKey(code, language, preferencesFingerprint(opts.preferences));
   const hit = useCache ? cache.get(key) : undefined;
   if (hit) return { ...hit, durationMs: 0, cached: true };
 
@@ -51,7 +52,7 @@ export async function reviewCode(
         model: m.model,
         schema: reviewSchema,
         system: SYSTEM_PROMPT,
-        prompt: buildUserPrompt(code, language),
+        prompt: buildUserPrompt(code, language, opts.preferences),
         maxRetries: 1,
         abortSignal: AbortSignal.timeout(TIMEOUT_MS),
       });

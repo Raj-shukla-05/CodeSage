@@ -16,7 +16,8 @@ function deps(overrides: Partial<ReviewDeps> = {}, status = 'queued') {
   const updates: Record<string, unknown>[] = [];
   const events: { status: string; message?: string }[] = [];
   const d: ReviewDeps = {
-    loadReview: async (id) => ({ id, status, originalCode: 'x', language: 'javascript' }),
+    loadReview: async (id) => ({ id, status, originalCode: 'x', language: 'javascript', organizationId: 'org1' }),
+    loadPreferences: async () => null,
     updateReview: async (_id, data) => void updates.push(data),
     runReview: async () => result,
     publish: async (_id, e) => void events.push(e),
@@ -66,6 +67,16 @@ describe('processReview', () => {
     await expect(processReview('r1', first, d)).resolves.toBe('skipped');
     expect(run).not.toHaveBeenCalled();
     expect(updates).toHaveLength(0);
+  });
+
+  it('passes the workspace preferences to the AI', async () => {
+    const prefs = { strictness: 'strict', focusAreas: ['bug'], defaultLanguage: null, customInstructions: 'No semicolons' } as const;
+    const run = vi.fn().mockResolvedValue(result);
+    const load = vi.fn().mockResolvedValue(prefs);
+    const { d } = deps({ runReview: run, loadPreferences: load });
+    await processReview('r1', first, d);
+    expect(load).toHaveBeenCalledWith('org1');
+    expect(run).toHaveBeenCalledWith('x', 'javascript', prefs);
   });
 
   it('skips reviews that were deleted', async () => {

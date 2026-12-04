@@ -1,12 +1,14 @@
-import type { ReviewResult } from '@codesage/ai';
+import type { ReviewPreferences, ReviewResult } from '@codesage/ai';
 import type { ReviewEvent } from '@codesage/queue';
 import type { Logger } from '@codesage/logger';
 
 /** Everything the job needs, passed in so tests can fake it. */
 export interface ReviewDeps {
-  loadReview: (id: string) => Promise<{ id: string; status: string; originalCode: string; language: string } | null>;
+  loadReview: (id: string) => Promise<{ id: string; status: string; originalCode: string; language: string; organizationId: string } | null>;
+  /** The workspace's review preferences (null = defaults) */
+  loadPreferences: (organizationId: string) => Promise<ReviewPreferences | null>;
   updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
-  runReview: (code: string, language: string) => Promise<ReviewResult>;
+  runReview: (code: string, language: string, preferences: ReviewPreferences | null) => Promise<ReviewResult>;
   publish: (id: string, event: ReviewEvent) => Promise<unknown>;
   log: Logger;
 }
@@ -49,7 +51,8 @@ export async function processReview(reviewId: string, attempt: Attempt, deps: Re
   log.info({ reviewId, attempt: attempt.number, language: review.language }, 'review started');
 
   try {
-    const result = await deps.runReview(review.originalCode, review.language);
+    const preferences = await deps.loadPreferences(review.organizationId);
+    const result = await deps.runReview(review.originalCode, review.language, preferences);
     await deps.updateReview(reviewId, {
       status: 'done',
       finishedAt: new Date(),

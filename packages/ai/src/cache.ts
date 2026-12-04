@@ -30,6 +30,8 @@ export class LruCache<V> {
   }
 }
 
-export function reviewCacheKey(code: string, language: string): string {
-  return createHash('sha256').update(`${language.trim().toLowerCase()}:${code.trim()}`).digest('hex');
+/** `variant` separates results produced under different review preferences. */
+export function reviewCacheKey(code: string, language: string, variant = 'default'): string {
+  const base = `${language.trim().toLowerCase()}:${code.trim()}`;
+  return createHash('sha256').update(variant === 'default' ? base : `${variant}\n${base}`).digest('hex');
 }

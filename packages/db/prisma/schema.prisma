@@ -78,16 +78,17 @@ model Verification {
 // ---------- Workspaces (Better Auth organization plugin) ----------
 
 model Organization {
-  id          String       @id
-  name        String
-  slug        String       @unique
-  logo        String?
+  id             String          @id
+  name           String
+  slug           String          @unique
+  logo           String?
   /// JSON string. { "personal": true } marks a user's automatic personal workspace.
-  metadata    String?
-  createdAt   DateTime
-  members     Member[]
-  invitations Invitation[]
-  reviews     Review[]
+  metadata       String?
+  createdAt      DateTime
+  members        Member[]
+  invitations    Invitation[]
+  reviews        Review[]
+  reviewSettings ReviewSettings?
 
   @@map("organization")
 }
@@ -127,11 +128,30 @@ model Invitation {
 
 // ---------- Reviews ----------
 
+/// How the AI reviews code in one workspace (Settings → Review preferences).
+model ReviewSettings {
+  organizationId     String       @id
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// relaxed | balanced | strict
+  strictness         String       @default("balanced")
+  /// Subset of bug, security, performance, style, readability
+  focusAreas         String[]     @default(["bug", "security", "performance", "style", "readability"])
+  /// Pre-selected language in the review editor (null = editor default)
+  defaultLanguage    String?
+  /// Team rules added to the AI prompt (max 2000 chars, enforced by the API)
+  customInstructions String       @default("")
+  updatedAt          DateTime     @updatedAt
+  updatedById        String?
+
+  @@map("review_settings")
+}
+
 model Review {
   id             String       @id @default(cuid())
-  userId         String
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Workspace the review belongs to; userId records who ran it.
+  /// Who ran it. Null after that person deleted their account (team reviews are kept).
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Workspace the review belongs to.
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   language       String

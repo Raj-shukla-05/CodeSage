@@ -1,6 +1,6 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { prisma, type Prisma } from '@codesage/db';
-import { reviewCode } from '@codesage/ai';
+import { reviewCode, reviewPreferencesSchema } from '@codesage/ai';
 import { createLogger } from '@codesage/logger';
 import { REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, publishReviewEvent, type ReviewJobData } from '@codesage/queue';
 import { loadEnv } from './env';
@@ -22,9 +22,15 @@ const worker = new Worker<ReviewJobData>(
         { number, max, nextDelayMs: base * 2 ** (number - 1) },
         {
           loadReview: (id) =>
-            prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true } }),
+            prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true, organizationId: true } }),
+          loadPreferences: async (organizationId) => {
+            const row = await prisma.reviewSettings.findUnique({ where: { organizationId } });
+            // Re-validate stored settings; anything odd falls back to defaults.
+            const parsed = row && reviewPreferencesSchema.safeParse(row);
+            return parsed && parsed.success ? parsed.data : null;
+          },
           updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
-          runReview: (code, language) => reviewCode(code, language),
+          runReview: (code, language, preferences) => reviewCode(code, language, { preferences }),
           publish: (id, event) => publishReviewEvent(id, event, publisher),
           log: log.child({ jobId: job.id }),
         },
