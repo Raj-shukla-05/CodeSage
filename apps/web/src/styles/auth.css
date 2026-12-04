@@ -163,3 +163,14 @@
 .auth-social__btn:disabled { opacity: .7; cursor: not-allowed; }
 .auth-social__divider { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-muted); }
 .auth-social__divider::before, .auth-social__divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* ---------- Notes & small links ---------- */
+.auth-note {
+  padding: 14px 16px; border-radius: 12px; font-size: 14.5px; line-height: 1.55; color: #d9d6d0;
+  background: rgba(124, 196, 149, .08); border: 1px solid rgba(124, 196, 149, .3);
+}
+.auth-note strong { color: #f5f3ef; }
+.auth-form__row { display: flex; justify-content: flex-end; margin-top: -8px; }
+.auth-form__link { font-size: 13.5px; color: #f2d8b5; font-weight: 500; transition: color .2s; }
+.auth-form__link:hover { color: #c99a4a; }
+a.btn.auth-form__submit { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

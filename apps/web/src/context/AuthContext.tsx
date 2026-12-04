@@ -25,7 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (name: string, email: string, password: string) => {
-    const { error } = await authClient.signUp.email({ name, email, password });
+    // callbackURL: where the emailed verification link lands after verifying.
+    const { error } = await authClient.signUp.email({ name, email, password, callbackURL: '/app?verified=1' });
     if (error) throw new Error(error.message || 'Couldn’t create your account. Try a different email.');
     await refetch();
   };

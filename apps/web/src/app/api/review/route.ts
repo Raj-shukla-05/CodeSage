@@ -9,6 +9,10 @@ export const maxDuration = 120;
 export async function POST(req: Request) {
   const user = await getUser();
   if (!user) return jsonError(401, 'Please sign in first.');
+  // Reviews cost money per call, so only verified accounts can run them.
+  if (!user.emailVerified) {
+    return jsonError(403, 'Verify your email to start running reviews. Check your inbox or resend the link.');
+  }
 
   if (!rateLimit(`review:${user.id}`, 10, 60_000)) {
     return jsonError(429, 'Too many reviews in a short time. Please wait a minute.');

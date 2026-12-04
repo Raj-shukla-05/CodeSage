@@ -6,6 +6,7 @@ import { Info, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Sidebar } from '../components/app/Sidebar';
 import { Topbar } from '../components/app/Topbar';
+import { VerifyEmailBanner } from '../components/app/VerifyEmailBanner';
 import '../styles/app.css';
 import type { SessionUser } from '@/types';
 import type { ReactNode } from 'react';
@@ -28,6 +29,11 @@ export const AppShell = ({ page, searchable = false, children }: { page: string;
     timer.current = setTimeout(() => setToast(null), 3500);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Landing here from the verification email.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('verified')) notify('Email verified. You can run reviews now.');
+  }, [notify]);
 
   const handleLogout = async () => {
     await logout();
@@ -53,6 +59,7 @@ export const AppShell = ({ page, searchable = false, children }: { page: string;
           onLogout={handleLogout}
         />
         <main className="ap-content">
+          <VerifyEmailBanner user={user} />
           {typeof children === 'function' ? children({ search, notify, user }) : children}
         </main>
       </div>
