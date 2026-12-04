@@ -109,7 +109,7 @@ export async function getRecentReviews(organizationId: string, take = 8) {
       serious: issues.filter(isSerious).length,
       critical: issues.filter((i) => i.severity === 'critical').length,
       durationMs: r.durationMs,
-      author: r.user.name,
+      author: r.user?.name ?? 'Deleted user',
       createdAt: r.createdAt.toISOString(),
     };
   });
@@ -132,5 +132,5 @@ export async function getActivity(organizationId: string, limit = 10) {
       user: { select: { name: true } },
     },
   });
-  return buildActivity(rows.map(({ user, ...r }) => ({ ...r, authorName: user.name })), limit);
+  return buildActivity(rows.map(({ user, ...r }) => ({ ...r, authorName: user?.name ?? 'Deleted user' })), limit);
 }

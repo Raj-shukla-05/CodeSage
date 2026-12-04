@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { settingsApi } from '@/api/settingsApi';
 import { useReview } from '@/context/ReviewContext';
 import type { ToastType } from '@/types';
 import AppShell from '../layouts/AppShell';
@@ -27,6 +28,11 @@ export const Dashboard = () => {
     error
   } = useReview();
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [defaultLanguage, setDefaultLanguage] = useState<string | null>(null);
+
+  useEffect(() => {
+    settingsApi.getReviewPreferences().then((d) => setDefaultLanguage(d.preferences.defaultLanguage)).catch(() => {});
+  }, []);
   const [isDeleting, setIsDeleting] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState<ToastType>('info');
@@ -110,7 +116,7 @@ export const Dashboard = () => {
                   Paste your code, choose a language, and get a review with suggested fixes.
                 </p>
               </div>
-              <CodeEditor onSubmit={handleCodeSubmit} loading={loadingReview} />
+              <CodeEditor onSubmit={handleCodeSubmit} loading={loadingReview} defaultLanguage={defaultLanguage} />
             </div>
           ) : (
             <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>

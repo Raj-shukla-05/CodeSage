@@ -1,6 +1,6 @@
 import { betterAuth, APIError } from 'better-auth';
 import { organization } from 'better-auth/plugins';
-import { ensurePersonalWorkspace, isPersonal, memberWorkspaceIds, personalWorkspaceId } from './workspace';
+import { ensurePersonalWorkspace, isPersonal, memberWorkspaceIds, personalWorkspaceId, teamsBlockingAccountDeletion, soloTeamIds } from './workspace';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@codesage/db';
@@ -9,6 +9,9 @@ import { sendActionEmail } from './email';
 // Emails are sent without awaiting, so response time doesn't reveal whether an
 // address has an account (and a slow email provider doesn't block the request).
 const fireAndForget = (p: Promise<void>) => void p.catch((err) => console.error('[email] send failed', err));
+
+// Teams where the user being deleted is the only member (filled in beforeDelete, used in afterDelete).
+const soloTeams = new Map<string, string[]>();
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
@@ -48,6 +51,32 @@ export const auth = betterAuth({
           footnote: 'If you didn’t create a CodeSage account, you can ignore this email.',
         }),
       ),
+  },
+  user: {
+    // New email gets a confirmation link (the verification email) before it replaces the old one.
+    changeEmail: { enabled: true },
+    deleteUser: {
+      enabled: true,
+      // A team can't be left without an owner.
+      beforeDelete: async (user) => {
+        const blocking = await teamsBlockingAccountDeletion(user.id);
+        if (blocking.length) {
+          throw new APIError('BAD_REQUEST', {
+            message: `You own ${blocking.map((n) => `“${n}”`).join(', ')}, which still ${blocking.length === 1 ? 'has' : 'have'} other members. Transfer ownership or delete ${blocking.length === 1 ? 'it' : 'them'} first.`,
+          });
+        }
+        soloTeams.set(user.id, await soloTeamIds(user.id));
+      },
+      // The personal workspace (and its reviews) and any team where this user
+      // was the only member go with the account. Reviews they ran in teams
+      // that live on are kept (author becomes "Deleted user").
+      afterDelete: async (user) => {
+        await prisma.organization.deleteMany({
+          where: { OR: [{ id: personalWorkspaceId(user.id) }, { id: { in: soloTeams.get(user.id) ?? [] } }] },
+        });
+        soloTeams.delete(user.id);
+      },
+    },
   },
   // "Continue with GitHub". Only read name, avatar and email — no repo access.
   socialProviders:

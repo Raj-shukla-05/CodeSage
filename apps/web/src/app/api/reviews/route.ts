@@ -27,7 +27,7 @@ export async function GET(req: Request) {
   const totalPages = Math.ceil(total / limit);
   return NextResponse.json({
     success: true,
-    items: rows.map(({ user, ...r }) => ({ ...r, _id: r.id, author: user.name })),
+    items: rows.map(({ user, ...r }) => ({ ...r, _id: r.id, author: user?.name ?? 'Deleted user' })),
     pagination: {
       totalItems: total,
       totalPages,

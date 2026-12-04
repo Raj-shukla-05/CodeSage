@@ -6,7 +6,7 @@ import LanguageSelector from './LanguageSelector';
 import ReviewButton from './ReviewButton';
 import { INITIAL_CODE_TEMPLATES } from '../../utils/constants';
 
-export const CodeEditor = ({ onSubmit, loading }: { onSubmit: (code: string, language: string) => void; loading: boolean }) => {
+export const CodeEditor = ({ onSubmit, loading, defaultLanguage }: { onSubmit: (code: string, language: string) => void; loading: boolean; defaultLanguage?: string | null }) => {
   const [code, setCode] = useState(INITIAL_CODE_TEMPLATES.javascript);
   const [language, setLanguage] = useState('javascript');
   const [charCount, setCharCount] = useState(0);
@@ -24,6 +24,13 @@ export const CodeEditor = ({ onSubmit, loading }: { onSubmit: (code: string, lan
       setCode(INITIAL_CODE_TEMPLATES[newLang as keyof typeof INITIAL_CODE_TEMPLATES] || '');
     }
   };
+
+  // Workspace default language (Settings → Review preferences), applied while
+  // the editor still holds an untouched template.
+  useEffect(() => {
+    if (defaultLanguage && defaultLanguage !== language) handleLanguageChange(defaultLanguage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultLanguage]);
 
   // Sync scrolling between textarea and line numbers panel
   const handleScroll = () => {

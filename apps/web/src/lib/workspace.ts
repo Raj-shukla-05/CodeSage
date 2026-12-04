@@ -64,3 +64,35 @@ export async function memberWorkspaceIds(userId: string): Promise<string[]> {
   const rows = await prisma.member.findMany({ where: { userId }, select: { organizationId: true } });
   return rows.map((r) => r.organizationId);
 }
+
+/**
+ * Names of team workspaces where this user is the only owner but other people
+ * are still members — deleting the account would leave them ownerless.
+ */
+export async function teamsBlockingAccountDeletion(userId: string): Promise<string[]> {
+  const owned = await prisma.member.findMany({
+    where: { userId, role: 'owner', organizationId: { not: personalWorkspaceId(userId) } },
+    select: { organization: { select: { name: true, members: { select: { userId: true, role: true } } } } },
+  });
+  return owned
+    .filter(({ organization: o }) => {
+      const others = o.members.filter((m) => m.userId !== userId);
+      return others.length > 0 && !others.some((m) => m.role === 'owner');
+    })
+    .map(({ organization: o }) => o.name);
+}
+
+/** Team workspaces whose only member is this user (deleted along with the account). */
+export async function soloTeamIds(userId: string): Promise<string[]> {
+  const rows = await prisma.organization.findMany({
+    where: {
+      id: { not: personalWorkspaceId(userId) },
+      members: { some: { userId }, every: { userId } },
+    },
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}
+
+/** Can this role change workspace settings? */
+export const canManage = (role: Role) => role === 'owner' || role === 'admin';

@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Mail, Send, Trash2, LogOut, Users, X, Link2, Check } from 'lucide-react';
+import Link from 'next/link';
+import { Mail, Send, Trash2, Users, X, Link2, Check } from 'lucide-react';
 import AppShell from '../layouts/AppShell';
 import { authClient } from '@/lib/auth-client';
 import { isPersonalOrg } from '../components/app/WorkspaceSwitcher';
@@ -73,7 +74,7 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
     setInviteError('');
     if (!/^\S+@\S+\.\S+$/.test(email)) return setInviteError('Enter a valid email address.');
     setInviting(true);
-    const { error } = await authClient.organization.inviteMember({ email: email.trim(), role });
+    const { error } = await authClient.organization.inviteMember({ organizationId: org.id, email: email.trim(), role });
     setInviting(false);
     if (error) {
       const msg = /already a member/i.test(error.message ?? '')
@@ -141,7 +142,7 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
                     <td>
                       {editable ? (
                         <select className="ap-input ap-members__role" value={m.role}
-                          onChange={(e) => act(() => authClient.organization.updateMemberRole({ memberId: m.id, role: e.target.value as Role }), 'Role updated.')}>
+                          onChange={(e) => act(() => authClient.organization.updateMemberRole({ organizationId: org.id, memberId: m.id, role: e.target.value as Role }), 'Role updated.')}>
                           <option value="member">Member</option>
                           <option value="admin">Admin</option>
                         </select>
@@ -153,7 +154,7 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
                       {editable && (
                         <button type="button" className="ap-icon-btn ap-icon-btn--sm" aria-label={`Remove ${m.user.name}`}
                           onClick={() => window.confirm(`Remove ${m.user.name} from ${org.name}?`) &&
-                            act(() => authClient.organization.removeMember({ memberIdOrEmail: m.id }), `${m.user.name} removed.`)}>
+                            act(() => authClient.organization.removeMember({ organizationId: org.id, memberIdOrEmail: m.id }), `${m.user.name} removed.`)}>
                           <Trash2 size={15} />
                         </button>
                       )}
@@ -197,35 +198,9 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
         </div>
       )}
 
-      <div className="ap-card ap-members__danger">
-        {myRole === 'owner' ? (
-          <>
-            <div><h2>Delete workspace</h2><p>Removes {org.name}, its members and all its reviews. This can’t be undone.</p></div>
-            <button type="button" className="ap-btn ap-btn--ghost ap-btn--sm ap-members__danger-btn"
-              onClick={async () => {
-                if (window.prompt(`Type the workspace name to delete it:\n${org.name}`) !== org.name) return;
-                const { error } = await authClient.organization.delete({ organizationId: org.id });
-                if (error) return notify(error.message || 'Couldn’t delete the workspace.');
-                window.location.assign('/app');
-              }}>
-              <Trash2 size={15} /> Delete workspace
-            </button>
-          </>
-        ) : (
-          <>
-            <div><h2>Leave workspace</h2><p>You’ll lose access to {org.name} and its reviews.</p></div>
-            <button type="button" className="ap-btn ap-btn--ghost ap-btn--sm ap-members__danger-btn"
-              onClick={async () => {
-                if (!window.confirm(`Leave ${org.name}?`)) return;
-                const { error } = await authClient.organization.leave({ organizationId: org.id });
-                if (error) return notify(error.message || 'Couldn’t leave the workspace.');
-                window.location.assign('/app');
-              }}>
-              <LogOut size={15} /> Leave
-            </button>
-          </>
-        )}
-      </div>
+      <p className="ap-muted ap-members__foot">
+        Rename, transfer ownership, leave or delete this workspace in <Link href="/app/settings?tab=workspace" className="ap-link">Settings → Workspace</Link>.
+      </p>
     </>
   );
 }

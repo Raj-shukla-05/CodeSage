@@ -28,7 +28,7 @@ export const NAV_GROUPS = [
     items: [
       { label: 'Members', icon: Users, to: '/app/members' },
       { label: 'Integrations', icon: Blocks, soon: true },
-      { label: 'Settings', icon: Settings, soon: true },
+      { label: 'Settings', icon: Settings, to: '/app/settings' },
     ],
   },
 ];
