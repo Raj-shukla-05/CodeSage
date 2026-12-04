@@ -45,7 +45,15 @@ describe('reviewRequestSchema', () => {
 describe('resolveModels', () => {
   it('puts the preferred provider first and skips providers without keys', () => {
     const models = resolveModels({ AI_PROVIDER: 'openai', GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' });
-    expect(models.map((m) => m.provider)).toEqual(['openai', 'gemini']);
+    expect(models.map((m) => m.provider)).toEqual(['openai', 'gemini', 'gemini']);
+  });
+  it('adds the Gemini fallback model right after the main one', () => {
+    const models = resolveModels({ GEMINI_API_KEY: 'g' });
+    expect(models.map((m) => m.modelId)).toEqual(['gemini-2.5-flash', 'gemini-2.5-flash-lite']);
+  });
+  it('lets the fallback model be overridden or disabled', () => {
+    expect(resolveModels({ GEMINI_API_KEY: 'g', GEMINI_FALLBACK_MODEL: 'x' })[1].modelId).toBe('x');
+    expect(resolveModels({ GEMINI_API_KEY: 'g', GEMINI_FALLBACK_MODEL: 'none' })).toHaveLength(1);
   });
   it('defaults to gemini with its default model', () => {
     const [m] = resolveModels({ GEMINI_API_KEY: 'g' });

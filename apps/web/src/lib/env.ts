@@ -9,6 +9,7 @@ const schema = z
     AI_PROVIDER: z.enum(['gemini', 'anthropic', 'openai']).default('gemini'),
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().optional(),
+    GEMINI_FALLBACK_MODEL: z.string().optional(),
     ANTHROPIC_API_KEY: z.string().optional(),
     ANTHROPIC_MODEL: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
