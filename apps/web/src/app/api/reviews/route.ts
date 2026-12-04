@@ -6,7 +6,8 @@ export async function GET(req: Request) {
   const ctx = await getContext();
   if (!ctx) return jsonError(401, 'Please sign in first.');
   // Everything in the active workspace, from every member.
-  const where = { organizationId: ctx.organizationId };
+  // Only finished reviews; in-progress ones are shown by the editor that started them.
+  const where = { organizationId: ctx.organizationId, status: 'done' };
 
   const params = new URL(req.url).searchParams;
   const page = Math.max(1, Number(params.get('page')) || 1);

@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@codesage/db';
-import { reviewCode, ReviewError, reviewRequestSchema, sanitizeCode } from '@codesage/ai';
+import { reviewRequestSchema, sanitizeCode } from '@codesage/ai';
+import { enqueueReview } from '@codesage/queue';
 import { getContext, jsonError, rateLimit } from '@/lib/api';
-import { toReviewDto } from '@/lib/reviews';
+import { log } from '@/lib/logger';
 
-export const maxDuration = 120;
-
+/**
+ * Starts a review: saves it as "queued", hands it to the worker through the
+ * queue, and answers immediately (202). Progress comes from
+ * GET /api/reviews/:id/events; the result from GET /api/reviews/:id.
+ */
 export async function POST(req: Request) {
   const ctx = await getContext();
   if (!ctx) return jsonError(401, 'Please sign in first.');
@@ -24,32 +28,22 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? 'Invalid request.');
   const { code, language } = parsed.data;
 
+  const review = await prisma.review.create({
+    data: { userId: user.id, organizationId, language, originalCode: code, status: 'queued' },
+    select: { id: true, status: true },
+  });
+
   try {
-    const result = await reviewCode(code, language);
-    const saved = await prisma.review.create({
-      data: {
-        userId: user.id,
-        organizationId,
-        language,
-        originalCode: code,
-        improvedCode: result.review.improvedCode,
-        explanation: result.review.explanation,
-        detectedIssues: result.review.detectedIssues,
-        suggestions: result.review.suggestions,
-        provider: result.provider,
-        model: result.model,
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        durationMs: result.durationMs,
-        cached: result.cached,
-      },
-    });
-    return NextResponse.json({ success: true, cached: result.cached, review: toReviewDto(saved) });
+    await enqueueReview(review.id);
   } catch (err) {
-    if (err instanceof ReviewError) {
-      console.error('Review failed', err.causes);
-      return jsonError(502, err.message);
-    }
-    throw err;
+    log.error({ reviewId: review.id, err: err instanceof Error ? err.message : String(err) }, 'could not enqueue review');
+    await prisma.review.update({
+      where: { id: review.id },
+      data: { status: 'failed', error: 'The review service is unavailable right now. Please try again shortly.', finishedAt: new Date() },
+    });
+    return jsonError(503, 'The review service is unavailable right now. Please try again shortly.');
   }
+
+  log.info({ reviewId: review.id, organizationId, language }, 'review queued');
+  return NextResponse.json({ success: true, review: { id: review.id, _id: review.id, status: review.status } }, { status: 202 });
 }

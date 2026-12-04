@@ -9,9 +9,13 @@ export interface Issue {
   recommendation: string;
 }
 
+export type ReviewStatus = 'queued' | 'running' | 'done' | 'failed';
+
 export interface Review {
   id: string;
   _id: string;
+  status: ReviewStatus;
+  error?: string | null;
   language: string;
   originalCode: string;
   improvedCode: string;

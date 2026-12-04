@@ -16,6 +16,7 @@ const schema = z
     OPENAI_MODEL: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
+    REDIS_URL: z.string().url().default('redis://localhost:6379'),
     RESEND_API_KEY: z.string().startsWith('re_', 'RESEND_API_KEY should start with re_').optional(),
     EMAIL_FROM: z.string().optional(),
   })

@@ -23,6 +23,7 @@ export const Dashboard = () => {
     removeReview,
     resetActiveReview,
     loadingReview,
+    progress,
     error
   } = useReview();
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -97,7 +98,7 @@ export const Dashboard = () => {
               minHeight: '480px',
               background: 'rgba(20, 21, 23, 0.4)'
             }}>
-              <Loader message="Reviewing your code…" />
+              <Loader message={progress?.message || 'Reviewing your code…'} />
             </div>
           ) : !activeReview ? (
             <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
