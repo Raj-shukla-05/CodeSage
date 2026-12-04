@@ -362,3 +362,5 @@ select.ap-input option { background: #1b1c1f; color: var(--text); }
 .ap-members__danger h2 { font-size: 15.5px; font-weight: 700; }
 .ap-members__danger p { font-size: 13.5px; color: var(--text-2); }
 .ap-members__danger-btn:hover { border-color: rgba(224, 112, 95, .6) !important; color: #ec9585 !important; }
+.ap-table td.ap-members__actions-cell { width: auto; }
+.ap-members__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Mail, Send, Trash2, LogOut, Users, X } from 'lucide-react';
+import { Mail, Send, Trash2, LogOut, Users, X, Link2, Check } from 'lucide-react';
 import AppShell from '../layouts/AppShell';
 import { authClient } from '@/lib/auth-client';
 import { isPersonalOrg } from '../components/app/WorkspaceSwitcher';
@@ -26,6 +26,20 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
   const [role, setRole] = useState<'member' | 'admin'>('member');
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Same link as in the invite email, for sharing when the email doesn't arrive.
+  const copyInviteLink = async (inviteId: string) => {
+    const url = `${window.location.origin}/accept-invitation/${inviteId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(inviteId);
+      notify('Invite link copied. It only works for the invited email.');
+      setTimeout(() => setCopiedId((c) => (c === inviteId ? null : c)), 2000);
+    } catch {
+      window.prompt('Copy this invite link:', url);
+    }
+  };
 
   const load = useCallback(async () => {
     const { data } = await authClient.organization.getFullOrganization();
@@ -61,7 +75,14 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
     setInviting(true);
     const { error } = await authClient.organization.inviteMember({ email: email.trim(), role });
     setInviting(false);
-    if (error) return setInviteError(error.message || 'Couldn’t send the invite.');
+    if (error) {
+      const msg = /already a member/i.test(error.message ?? '')
+        ? `${email.trim()} is already in this workspace.`
+        : /already invited/i.test(error.message ?? '')
+          ? `${email.trim()} already has a pending invite.`
+          : error.message || 'Couldn’t send the invite.';
+      return setInviteError(msg);
+    }
     notify(`Invite sent to ${email.trim()}.`);
     setEmail('');
     load();
@@ -157,11 +178,16 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
                     <td>{i.email}</td>
                     <td>{i.role ?? 'member'}</td>
                     <td>{new Date(i.expiresAt).toLocaleDateString()}</td>
-                    <td>
-                      <button type="button" className="ap-icon-btn ap-icon-btn--sm" aria-label={`Cancel invite for ${i.email}`}
-                        onClick={() => act(() => authClient.organization.cancelInvitation({ invitationId: i.id }), 'Invite canceled.')}>
-                        <X size={15} />
-                      </button>
+                    <td className="ap-members__actions-cell">
+                      <div className="ap-members__actions">
+                        <button type="button" className="ap-btn ap-btn--ghost ap-btn--xs" onClick={() => copyInviteLink(i.id)}>
+                          {copiedId === i.id ? <><Check size={14} /> Copied</> : <><Link2 size={14} /> Copy link</>}
+                        </button>
+                        <button type="button" className="ap-icon-btn ap-icon-btn--sm" aria-label={`Cancel invite for ${i.email}`}
+                          onClick={() => act(() => authClient.organization.cancelInvitation({ invitationId: i.id }), 'Invite canceled.')}>
+                          <X size={15} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
