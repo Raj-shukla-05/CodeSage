@@ -10,30 +10,34 @@ datasource db {
 // ---------- Better Auth ----------
 
 model User {
-  id            String    @id
+  id            String       @id
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String       @unique
+  emailVerified Boolean      @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
   sessions      Session[]
   accounts      Account[]
   reviews       Review[]
+  members       Member[]
+  invitations   Invitation[]
 
   @@map("user")
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                   String   @id
+  expiresAt            DateTime
+  token                String   @unique
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  ipAddress            String?
+  userAgent            String?
+  /// Workspace the user is currently working in (Better Auth organization plugin)
+  activeOrganizationId String?
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("session")
@@ -71,12 +75,65 @@ model Verification {
   @@map("verification")
 }
 
+// ---------- Workspaces (Better Auth organization plugin) ----------
+
+model Organization {
+  id          String       @id
+  name        String
+  slug        String       @unique
+  logo        String?
+  /// JSON string. { "personal": true } marks a user's automatic personal workspace.
+  metadata    String?
+  createdAt   DateTime
+  members     Member[]
+  invitations Invitation[]
+  reviews     Review[]
+
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// owner | admin | member
+  role           String       @default("member")
+  createdAt      DateTime
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("member")
+}
+
+model Invitation {
+  id             String       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String?
+  /// pending | accepted | rejected | canceled
+  status         String       @default("pending")
+  expiresAt      DateTime
+  createdAt      DateTime     @default(now())
+  inviterId      String
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([email])
+  @@map("invitation")
+}
+
 // ---------- Reviews ----------
 
 model Review {
-  id             String   @id @default(cuid())
+  id             String       @id @default(cuid())
   userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Workspace the review belongs to; userId records who ran it.
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   language       String
   originalCode   String
   improvedCode   String
@@ -86,12 +143,13 @@ model Review {
   suggestions    String[]
   provider       String
   model          String
-  inputTokens    Int      @default(0)
-  outputTokens   Int      @default(0)
-  durationMs     Int      @default(0)
-  cached         Boolean  @default(false)
-  createdAt      DateTime @default(now())
+  inputTokens    Int          @default(0)
+  outputTokens   Int          @default(0)
+  durationMs     Int          @default(0)
+  cached         Boolean      @default(false)
+  createdAt      DateTime     @default(now())
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([organizationId, createdAt(sort: Desc)])
   @@map("review")
 }
