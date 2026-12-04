@@ -10,6 +10,9 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
+  # Optional native speed-up for BullMQ's msgpackr; the prebuilt binary is enough
+  # and msgpackr falls back to pure JS if Smart App Control blocks it.
+  msgpackr-extract: false
 
 # Windows Smart App Control blocks Rollup's native binary; use the WebAssembly build instead.
 overrides:

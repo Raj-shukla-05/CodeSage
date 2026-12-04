@@ -136,13 +136,22 @@ model Review {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   language       String
   originalCode   String
-  improvedCode   String
-  explanation    String
+  /// queued -> running -> done | failed. Rows made before the queue existed are "done".
+  status         String       @default("done")
+  /// User-facing reason when status = failed
+  error          String?
+  /// Attempts used by the worker (retries on provider errors)
+  attempts       Int          @default(0)
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  // Result fields stay empty until the worker finishes.
+  improvedCode   String       @default("")
+  explanation    String       @default("")
   /// Array of { type, severity, line, description, recommendation }
-  detectedIssues Json
-  suggestions    String[]
-  provider       String
-  model          String
+  detectedIssues Json         @default("[]")
+  suggestions    String[]     @default([])
+  provider       String       @default("")
+  model          String       @default("")
   inputTokens    Int          @default(0)
   outputTokens   Int          @default(0)
   durationMs     Int          @default(0)
@@ -151,5 +160,6 @@ model Review {
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([organizationId, createdAt(sort: Desc)])
+  @@index([status])
   @@map("review")
 }

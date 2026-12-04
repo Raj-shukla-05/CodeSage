@@ -1,0 +1,83 @@
+import { UnrecoverableError, Worker } from 'bullmq';
+import { prisma, type Prisma } from '@codesage/db';
+import { reviewCode } from '@codesage/ai';
+import { createLogger } from '@codesage/logger';
+import { REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, publishReviewEvent, type ReviewJobData } from '@codesage/queue';
+import { loadEnv } from './env';
+import { PermanentReviewError, processReview } from './processReview';
+
+const log = createLogger('worker');
+const env = loadEnv();
+const publisher = createRedis();
+
+const worker = new Worker<ReviewJobData>(
+  REVIEW_QUEUE,
+  async (job) => {
+    const max = job.opts.attempts ?? 1;
+    const number = job.attemptsMade + 1;
+    const base = typeof job.opts.backoff === 'object' ? (job.opts.backoff.delay ?? 5_000) : 5_000;
+    try {
+      return await processReview(
+        job.data.reviewId,
+        { number, max, nextDelayMs: base * 2 ** (number - 1) },
+        {
+          loadReview: (id) =>
+            prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true } }),
+          updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
+          runReview: (code, language) => reviewCode(code, language),
+          publish: (id, event) => publishReviewEvent(id, event, publisher),
+          log: log.child({ jobId: job.id }),
+        },
+      );
+    } catch (err) {
+      // Tell BullMQ not to retry setup problems.
+      if (err instanceof PermanentReviewError) throw new UnrecoverableError(err.message);
+      throw err;
+    }
+  },
+  { connection: createRedis(), concurrency: env.WORKER_CONCURRENCY },
+);
+
+worker.on('ready', () => log.info({ queue: REVIEW_QUEUE, concurrency: env.WORKER_CONCURRENCY }, 'worker ready'));
+worker.on('error', (err) => log.error({ err: err.message }, 'worker error'));
+
+/**
+ * Reviews left "queued"/"running" with no job (e.g. Redis was wiped, or the
+ * web app saved the review but couldn't enqueue) get re-queued on start.
+ * The job id is the review id, so live jobs aren't duplicated.
+ */
+async function requeueOrphans() {
+  const stuck = await prisma.review.findMany({
+    where: { status: { in: ['queued', 'running'] } },
+    select: { id: true },
+    take: 500,
+  });
+  let requeued = 0;
+  for (const { id } of stuck) {
+    const job = await getReviewQueue().getJob(id);
+    if (!job || (await job.isFailed()) || (await job.isCompleted())) {
+      if (job) await job.remove().catch(() => {});
+      await prisma.review.update({ where: { id }, data: { status: 'queued' } });
+      await enqueueReview(id);
+      requeued += 1;
+    }
+  }
+  if (requeued) log.warn({ requeued }, 're-queued reviews that had no job');
+}
+requeueOrphans().catch((err) => log.error({ err: err.message }, 'orphan check failed'));
+
+// Finish in-flight jobs before exiting (deploys, Ctrl+C).
+let stopping = false;
+async function shutdown(signal: string) {
+  if (stopping) return;
+  stopping = true;
+  log.info({ signal }, 'shutting down, waiting for running jobs');
+  await worker.close();
+  await getReviewQueue().close();
+  await publisher.quit();
+  await prisma.$disconnect();
+  log.info('worker stopped');
+  process.exit(0);
+}
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));

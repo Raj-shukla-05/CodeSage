@@ -1,0 +1,75 @@
+import { describe, expect, it, vi } from 'vitest';
+import pino from 'pino';
+import { processReview, PermanentReviewError, type ReviewDeps } from '../src/processReview';
+
+const result = {
+  review: { improvedCode: 'fixed', explanation: 'ok', detectedIssues: [{}, {}], suggestions: ['s'] },
+  provider: 'gemini',
+  model: 'gemini-2.5-flash',
+  inputTokens: 10,
+  outputTokens: 20,
+  durationMs: 1234,
+  cached: false,
+} as never;
+
+function deps(overrides: Partial<ReviewDeps> = {}, status = 'queued') {
+  const updates: Record<string, unknown>[] = [];
+  const events: { status: string; message?: string }[] = [];
+  const d: ReviewDeps = {
+    loadReview: async (id) => ({ id, status, originalCode: 'x', language: 'javascript' }),
+    updateReview: async (_id, data) => void updates.push(data),
+    runReview: async () => result,
+    publish: async (_id, e) => void events.push(e),
+    log: pino({ level: 'silent' }),
+    ...overrides,
+  };
+  return { d, updates, events };
+}
+
+const first = { number: 1, max: 3, nextDelayMs: 5000 };
+
+describe('processReview', () => {
+  it('runs a queued review to done and saves the result', async () => {
+    const { d, updates, events } = deps();
+    await expect(processReview('r1', first, d)).resolves.toBe('done');
+    expect(updates[0]).toMatchObject({ status: 'running', attempts: 1 });
+    expect(updates[1]).toMatchObject({ status: 'done', explanation: 'ok', provider: 'gemini', durationMs: 1234 });
+    expect(events.map((e) => e.status)).toEqual(['running', 'done']);
+    expect(events[1].message).toBe('Found 2 issue(s).');
+  });
+
+  it('puts the review back to queued and rethrows when a retry is left', async () => {
+    const { d, updates, events } = deps({ runReview: vi.fn().mockRejectedValue(new Error('503 overloaded')) });
+    await expect(processReview('r1', first, d)).rejects.toThrow('503');
+    expect(updates.at(-1)).toEqual({ status: 'queued' });
+    expect(events.at(-1)).toMatchObject({ status: 'queued', retryInMs: 5000 });
+    expect(events.at(-1)?.message).toContain('Retrying in 5s');
+  });
+
+  it('marks the review failed on the last attempt', async () => {
+    const { d, updates, events } = deps({ runReview: vi.fn().mockRejectedValue(new Error('503 overloaded')) });
+    await expect(processReview('r1', { number: 3, max: 3, nextDelayMs: 0 }, d)).rejects.toThrow('503');
+    expect(updates.at(-1)).toMatchObject({ status: 'failed' });
+    expect(String(updates.at(-1)?.error)).toContain('busy or unavailable');
+    expect(events.at(-1)?.status).toBe('failed');
+  });
+
+  it('fails immediately, without retrying, when no AI provider is configured', async () => {
+    const { d, updates } = deps({ runReview: vi.fn().mockRejectedValue(new Error('No AI provider is configured. Set GEMINI_API_KEY')) });
+    await expect(processReview('r1', first, d)).rejects.toBeInstanceOf(PermanentReviewError);
+    expect(updates.at(-1)).toMatchObject({ status: 'failed' });
+  });
+
+  it('skips reviews that are already finished (safe to run twice)', async () => {
+    const run = vi.fn();
+    const { d, updates } = deps({ runReview: run }, 'done');
+    await expect(processReview('r1', first, d)).resolves.toBe('skipped');
+    expect(run).not.toHaveBeenCalled();
+    expect(updates).toHaveLength(0);
+  });
+
+  it('skips reviews that were deleted', async () => {
+    const { d } = deps({ loadReview: async () => null });
+    await expect(processReview('gone', first, d)).resolves.toBe('skipped');
+  });
+});

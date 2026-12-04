@@ -1,0 +1,96 @@
+import type { ReviewResult } from '@codesage/ai';
+import type { ReviewEvent } from '@codesage/queue';
+import type { Logger } from '@codesage/logger';
+
+/** Everything the job needs, passed in so tests can fake it. */
+export interface ReviewDeps {
+  loadReview: (id: string) => Promise<{ id: string; status: string; originalCode: string; language: string } | null>;
+  updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
+  runReview: (code: string, language: string) => Promise<ReviewResult>;
+  publish: (id: string, event: ReviewEvent) => Promise<unknown>;
+  log: Logger;
+}
+
+export interface Attempt {
+  /** 1-based number of this attempt */
+  number: number;
+  max: number;
+  /** Wait before the next attempt if this one fails */
+  nextDelayMs: number;
+}
+
+/** Errors that a retry can't fix (bad setup), so we stop immediately. */
+export const isPermanent = (err: unknown) =>
+  err instanceof Error && /no ai provider is configured/i.test(err.message);
+
+export class PermanentReviewError extends Error {}
+
+/**
+ * Runs one review job: queued → running → done, or failed after the last
+ * attempt. Safe to run twice for the same review (finished reviews are skipped).
+ */
+export async function processReview(reviewId: string, attempt: Attempt, deps: ReviewDeps): Promise<'done' | 'skipped'> {
+  const { log } = deps;
+  const review = await deps.loadReview(reviewId);
+  if (!review) {
+    log.warn({ reviewId }, 'review no longer exists, skipping');
+    return 'skipped';
+  }
+  if (review.status === 'done' || review.status === 'failed') {
+    log.info({ reviewId, status: review.status }, 'review already finished, skipping');
+    return 'skipped';
+  }
+
+  await deps.updateReview(reviewId, { status: 'running', startedAt: new Date(), attempts: attempt.number, error: null });
+  await deps.publish(reviewId, {
+    status: 'running',
+    message: attempt.number > 1 ? `Analyzing your code (attempt ${attempt.number} of ${attempt.max})…` : 'Analyzing your code…',
+  });
+  log.info({ reviewId, attempt: attempt.number, language: review.language }, 'review started');
+
+  try {
+    const result = await deps.runReview(review.originalCode, review.language);
+    await deps.updateReview(reviewId, {
+      status: 'done',
+      finishedAt: new Date(),
+      improvedCode: result.review.improvedCode,
+      explanation: result.review.explanation,
+      detectedIssues: result.review.detectedIssues,
+      suggestions: result.review.suggestions,
+      provider: result.provider,
+      model: result.model,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      durationMs: result.durationMs,
+      cached: result.cached,
+    });
+    await deps.publish(reviewId, { status: 'done', message: `Found ${result.review.detectedIssues.length} issue(s).` });
+    log.info(
+      { reviewId, provider: result.provider, model: result.model, ms: result.durationMs, cached: result.cached, issues: result.review.detectedIssues.length },
+      'review done',
+    );
+    return 'done';
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const permanent = isPermanent(err);
+    const last = permanent || attempt.number >= attempt.max;
+    log.error({ reviewId, attempt: attempt.number, permanent, err: message }, last ? 'review failed' : 'review attempt failed, will retry');
+
+    if (last) {
+      const userMessage = permanent
+        ? 'The review service isn’t configured right now. Please try again later.'
+        : 'The AI providers are busy or unavailable right now. Please try again in a few minutes.';
+      await deps.updateReview(reviewId, { status: 'failed', finishedAt: new Date(), error: userMessage });
+      await deps.publish(reviewId, { status: 'failed', message: userMessage });
+      throw permanent ? new PermanentReviewError(message) : err;
+    }
+
+    await deps.updateReview(reviewId, { status: 'queued' });
+    await deps.publish(reviewId, {
+      status: 'queued',
+      message: `AI provider busy. Retrying in ${Math.round(attempt.nextDelayMs / 1000)}s…`,
+      retryInMs: attempt.nextDelayMs,
+    });
+    throw err; // BullMQ schedules the retry
+  }
+}
