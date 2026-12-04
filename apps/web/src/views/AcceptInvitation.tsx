@@ -19,12 +19,17 @@ export const AcceptInvitation = ({ id }: { id: string }) => {
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
 
+  const unverified = Boolean(user && !user.emailVerified);
+
+  // Better Auth only shows an invitation to a verified account, so unverified
+  // users get the verify step first (see below) and we load the invite after.
   useEffect(() => {
+    if (authLoading || !user || unverified) return;
     authClient.organization.getInvitation({ query: { id } }).then(({ data, error: err }) => {
       if (err || !data) return setLoadError(err?.message || 'This invitation doesn’t exist or isn’t for this account.');
       setInvite(data as unknown as InviteInfo);
     });
-  }, [id]);
+  }, [id, authLoading, user, unverified]);
 
   const accept = async () => {
     setBusy(true);
@@ -50,6 +55,23 @@ export const AcceptInvitation = ({ id }: { id: string }) => {
     setResent(true);
   };
 
+  if (!authLoading && user && unverified) {
+    return (
+      <AuthLayout title="Verify your email to join" subtitle="Teams only accept verified accounts, so we know the invite reached the right person.">
+        <div className="auth-note auth-note--muted">
+          <MailCheck size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+          {resent
+            ? <>New link sent to <strong>{user.email}</strong>. Open it and you’ll come straight back to this invitation.</>
+            : <>We sent a verification link to <strong>{user.email}</strong> when you signed up. Open it and you’ll come back here to join.</>}
+        </div>
+        {!resent && (
+          <button type="button" className="auth-social__btn" onClick={resend}>Send a new verification link</button>
+        )}
+        <p className="auth__switch">Wrong account? <Link href="/app">Go to your dashboard</Link></p>
+      </AuthLayout>
+    );
+  }
+
   if (loadError) {
     return (
       <AuthLayout title="Invitation not available" subtitle={loadError}>
@@ -63,7 +85,6 @@ export const AcceptInvitation = ({ id }: { id: string }) => {
 
   if (!invite || authLoading) return <AuthLayout title="Loading invitation…" subtitle=""><span /></AuthLayout>;
 
-  const unverified = user && !user.emailVerified;
   const role = invite.role === 'admin' ? 'an admin' : 'a member';
 
   return (
@@ -71,12 +92,6 @@ export const AcceptInvitation = ({ id }: { id: string }) => {
       <FormError message={error} />
       {invite.status !== 'pending' ? (
         <p className="auth-note auth-note--muted">This invitation was already {invite.status}.</p>
-      ) : unverified ? (
-        <div className="auth-note auth-note--muted">
-          <MailCheck size={18} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-          Verify your email (<strong>{user.email}</strong>) before joining a team.{' '}
-          {resent ? 'Link sent — open it and you’ll come back here.' : <button type="button" className="auth-form__link auth-linkbtn" onClick={resend}>Send verification link</button>}
-        </div>
       ) : (
         <div className="auth-form">
           <button type="button" className="btn btn-primary auth-form__submit" onClick={accept} disabled={busy}>
