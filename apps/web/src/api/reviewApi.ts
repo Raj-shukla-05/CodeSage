@@ -72,3 +72,28 @@ export function waitForReview(id: string, onProgress: (p: ReviewProgress) => voi
     };
   });
 }
+
+// ---------- Overview ----------
+
+export interface PeriodTotals { reviews: number; issues: number; serious: number; avgMs: number }
+export interface WorkspaceStats {
+  windowDays: number;
+  totalReviewsAllTime: number;
+  current: PeriodTotals;
+  previous: PeriodTotals;
+  change: Record<keyof PeriodTotals, number | null>;
+  daily: ({ day: string } & PeriodTotals)[];
+}
+export interface RecentReview {
+  id: string; language: string; issues: number; serious: number; critical: number;
+  durationMs: number; author: string; createdAt: string;
+}
+export interface ActivityItem {
+  id: string; kind: 'critical' | 'success' | 'suggestion' | 'info';
+  title: string; detail: string; badge: string; at: string; reviewId: string;
+}
+
+export const overviewApi = {
+  getStats: () => request<{ success: true; stats: WorkspaceStats; recent: RecentReview[] }>('/stats'),
+  getActivity: (limit = 10) => request<{ success: true; items: ActivityItem[] }>(`/activity?limit=${limit}`),
+};

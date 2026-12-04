@@ -364,3 +364,18 @@ select.ap-input option { background: #1b1c1f; color: var(--text); }
 .ap-members__danger-btn:hover { border-color: rgba(224, 112, 95, .6) !important; color: #ec9585 !important; }
 .ap-table td.ap-members__actions-cell { width: auto; }
 .ap-members__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+
+/* ---------- Overview (real data) ---------- */
+.ap-trend { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.ap-trend--good { color: var(--ok); }
+.ap-trend--bad { color: #e0705f; }
+.ap-trend--flat { color: var(--text-2); }
+.ap-stats__note { margin: -8px 0 18px; font-size: 13px; }
+.ap-stat--loading { min-height: 128px; background: linear-gradient(90deg, rgba(255,255,255,.02), rgba(255,255,255,.05), rgba(255,255,255,.02)); background-size: 200% 100%; animation: ap-shimmer 1.4s linear infinite; }
+@keyframes ap-shimmer { to { background-position: -200% 0; } }
+.ap-status--err { color: #ec9585; background: rgba(224, 112, 95, .14); }
+.ap-soon { margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600; color: var(--text-3); border: 1px solid var(--line-2); }
+.ap-activity__empty { padding: 18px 0 14px; font-size: 13.5px; color: var(--text-2); }
+a.ap-tl-body { color: inherit; }
+a.ap-tl-body:hover strong { color: var(--cream); }
+a.ap-notif { color: inherit; text-decoration: none; }

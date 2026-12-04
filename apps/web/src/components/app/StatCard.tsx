@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId } from 'react';
-import { ArrowUp, ArrowDown } from 'lucide-react';
+import { ArrowUp, ArrowDown, Minus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 const Sparkline = ({ points }: { points: number[] }) => {
@@ -9,7 +9,7 @@ const Sparkline = ({ points }: { points: number[] }) => {
   const w = 130; const h = 46;
   const max = Math.max(...points); const min = Math.min(...points);
   const xy: [number, number][] = points.map((p, i) => [
-    (i / (points.length - 1)) * w,
+    (i / Math.max(1, points.length - 1)) * w,
     h - 4 - ((p - min) / (max - min || 1)) * (h - 10),
   ]);
   // Smooth curve through points (Catmull-Rom → Bézier)
@@ -36,17 +36,39 @@ const Sparkline = ({ points }: { points: number[] }) => {
   );
 };
 
-export const StatCard = ({ label, value, change, good, icon: Icon, points }: { label: string; value: string; change: number; good: boolean; icon: LucideIcon; points: number[] }) => {
-  const Arrow = change >= 0 ? ArrowUp : ArrowDown;
+/** Which direction counts as an improvement for this number. */
+export type Better = 'up' | 'down' | 'neither';
+
+export interface StatCardProps {
+  label: string;
+  value: string;
+  /** % vs previous period; null = nothing to compare with */
+  change: number | null;
+  better: Better;
+  icon: LucideIcon;
+  points: number[];
+  periodLabel: string;
+}
+
+export const StatCard = ({ label, value, change, better, icon: Icon, points, periodLabel }: StatCardProps) => {
+  const tone =
+    change === null || change === 0 || better === 'neither' ? 'flat' : (change > 0) === (better === 'up') ? 'good' : 'bad';
+  const Arrow = change === null || change === 0 ? Minus : change > 0 ? ArrowUp : ArrowDown;
   return (
     <div className="ap-card ap-stat">
       <p className="ap-stat__label"><Icon size={26} strokeWidth={1.5} className="ap-gold" /> {label}</p>
       <p className="ap-stat__value">{value}</p>
       <p className="ap-stat__change">
-        <span className={good ? 'ap-up' : 'ap-down'}><Arrow size={14} strokeWidth={2.5} /> {change > 0 ? '+' : ''}{change}%</span>
-        vs last month
+        {change === null ? (
+          <span className="ap-muted">No data for the previous {periodLabel}</span>
+        ) : (
+          <>
+            <span className={`ap-trend ap-trend--${tone}`}><Arrow size={14} strokeWidth={2.5} /> {change > 0 ? '+' : ''}{change}%</span>
+            vs previous {periodLabel}
+          </>
+        )}
       </p>
-      <Sparkline points={points} />
+      {points.some((p) => p > 0) && <Sparkline points={points} />}
     </div>
   );
 };
