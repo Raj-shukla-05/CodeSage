@@ -329,3 +329,36 @@
 .ap-verify__text strong { color: var(--text); font-weight: 600; }
 .ap-verify__text span { color: var(--text-secondary); }
 .ap-verify .ap-btn:disabled { opacity: .6; cursor: default; }
+
+/* ---------- Workspace switcher ---------- */
+.ap-ws__group { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.ap-ws__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-ws__tag { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-3); }
+.ap-ws__create { display: grid; gap: 8px; padding: 8px 6px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
+.ap-ws__create-row { display: flex; justify-content: flex-end; gap: 8px; }
+.ap-ws__error { font-size: 12.5px; color: #ec9585; }
+.ap-input {
+  height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line-2); outline: 0;
+  background: rgba(255, 255, 255, .03); color: var(--text); font: inherit; font-size: 13.5px;
+}
+.ap-input:focus { border-color: rgba(242, 216, 181, .5); }
+select.ap-input option { background: #1b1c1f; color: var(--text); }
+
+/* ---------- Members page ---------- */
+.ap-members { display: grid; gap: 20px; max-width: 920px; }
+.ap-members .ap-welcome { margin-bottom: 0; }
+.ap-members__empty { padding: 36px; display: grid; justify-items: start; gap: 10px; color: var(--text-2); }
+.ap-members__empty h2 { font-family: 'Manrope', 'Inter', sans-serif; font-size: 19px; color: var(--text); }
+.ap-members__invite { padding: 20px; display: grid; gap: 14px; }
+.ap-members__invite-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.ap-members__email { flex: 1; min-width: 220px; }
+.ap-members__role { height: 40px; min-width: 110px; }
+.ap-members__who { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.ap-members__who span:last-child { display: grid; line-height: 1.35; }
+.ap-members__who small { color: var(--text-3); font-size: 12.5px; }
+.ap-avatar--sm { width: 30px; height: 30px; font-size: 12px; }
+.ap-members__role-label { color: var(--text-2); }
+.ap-members__danger { padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-color: rgba(224, 112, 95, .25); }
+.ap-members__danger h2 { font-size: 15.5px; font-weight: 700; }
+.ap-members__danger p { font-size: 13.5px; color: var(--text-2); }
+.ap-members__danger-btn:hover { border-color: rgba(224, 112, 95, .6) !important; color: #ec9585 !important; }

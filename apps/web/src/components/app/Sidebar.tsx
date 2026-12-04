@@ -1,23 +1,18 @@
 'use client';
 
-import React, { useCallback, useRef, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, ChevronRight, Zap, ArrowRight, LogOut, Check, X } from 'lucide-react';
+import { ChevronRight, Zap, ArrowRight, LogOut, X } from 'lucide-react';
 import { LogoMark } from '../landing/Logo';
 import { NAV_GROUPS } from './data';
-import { useClickOutside } from './useClickOutside';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import type { SessionUser } from '@/types';
 
 export const initials = (name = '') =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('') || 'U';
 
 export const Sidebar = ({ user, open, onClose, onLogout, notify }: { user: SessionUser | null; open: boolean; onClose: () => void; onLogout: () => void; notify: (msg: string) => void }) => {
-  const [wsOpen, setWsOpen] = useState(false);
-  const wsRef = useRef<HTMLDivElement>(null);
-  const closeWs = useCallback(() => setWsOpen(false), []);
-  useClickOutside(wsRef, closeWs, wsOpen);
-
   const name = user?.name || 'Developer';
   const pathname = usePathname();
 
@@ -30,27 +25,7 @@ export const Sidebar = ({ user, open, onClose, onLogout, notify }: { user: Sessi
           <button type="button" className="ap-icon-btn ap-side__close" onClick={onClose} aria-label="Close menu"><X size={18} /></button>
         </div>
 
-        <div className="ap-ws" ref={wsRef}>
-          <button type="button" className="ap-ws__btn" aria-expanded={wsOpen} onClick={() => setWsOpen((v) => !v)}>
-            <span className="ap-ws__avatar">{initials(name)[0]}</span>
-            <span className="ap-ws__text">
-              <strong>Personal Workspace</strong>
-              <small>Free Plan</small>
-            </span>
-            <ChevronDown size={16} className={`ap-chev ${wsOpen ? 'is-up' : ''}`} />
-          </button>
-          {wsOpen && (
-            <div className="ap-menu ap-menu--ws">
-              <button type="button" className="ap-menu__item" onClick={closeWs}>
-                <span className="ap-ws__avatar ap-ws__avatar--sm">{initials(name)[0]}</span>
-                Personal Workspace <Check size={14} className="ap-menu__check" />
-              </button>
-              <button type="button" className="ap-menu__item" onClick={() => { closeWs(); notify('Team workspaces are available on the Pro plan.'); }}>
-                + Create team workspace
-              </button>
-            </div>
-          )}
-        </div>
+        <WorkspaceSwitcher notify={notify} />
 
         <nav className="ap-nav">
           {NAV_GROUPS.map((g) => (

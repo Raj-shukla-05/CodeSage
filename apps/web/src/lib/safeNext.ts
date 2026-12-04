@@ -8,3 +8,8 @@ export function safeNext(search: string, fallback = '/app'): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return fallback;
   return next;
 }
+
+/** Appends a query flag to a same-site path, e.g. withFlag('/app', 'verified') → '/app?verified=1'. */
+export function withFlag(path: string, flag: string): string {
+  return `${path}${path.includes('?') ? '&' : '?'}${flag}=1`;
+}

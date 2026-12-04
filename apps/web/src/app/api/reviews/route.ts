@@ -1,30 +1,32 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@codesage/db';
-import { getUser, jsonError } from '@/lib/api';
+import { getContext, jsonError } from '@/lib/api';
 
 export async function GET(req: Request) {
-  const user = await getUser();
-  if (!user) return jsonError(401, 'Please sign in first.');
+  const ctx = await getContext();
+  if (!ctx) return jsonError(401, 'Please sign in first.');
+  // Everything in the active workspace, from every member.
+  const where = { organizationId: ctx.organizationId };
 
   const params = new URL(req.url).searchParams;
   const page = Math.max(1, Number(params.get('page')) || 1);
   const limit = Math.min(50, Math.max(1, Number(params.get('limit')) || 10));
 
   const [total, rows] = await Promise.all([
-    prisma.review.count({ where: { userId: user.id } }),
+    prisma.review.count({ where }),
     prisma.review.findMany({
-      where: { userId: user.id },
+      where,
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
-      select: { id: true, language: true, explanation: true, detectedIssues: true, createdAt: true },
+      select: { id: true, language: true, explanation: true, detectedIssues: true, createdAt: true, user: { select: { name: true } } },
     }),
   ]);
 
   const totalPages = Math.ceil(total / limit);
   return NextResponse.json({
     success: true,
-    items: rows.map((r) => ({ ...r, _id: r.id })),
+    items: rows.map(({ user, ...r }) => ({ ...r, _id: r.id, author: user.name })),
     pagination: {
       totalItems: total,
       totalPages,

@@ -1,6 +1,6 @@
 import {
   Home, FolderGit2, GitPullRequest, ScanSearch, Bug, Zap, History, BarChart3,
-  Blocks, Settings, Code2, ShieldCheck, Clock3,
+  Blocks, Settings, Users, Code2, ShieldCheck, Clock3,
 } from 'lucide-react';
 
 /* `to` = real route; `soon` = not built yet (shows a notice instead of a blank page). */
@@ -26,6 +26,7 @@ export const NAV_GROUPS = [
   {
     title: 'Preferences',
     items: [
+      { label: 'Members', icon: Users, to: '/app/members' },
       { label: 'Integrations', icon: Blocks, soon: true },
       { label: 'Settings', icon: Settings, soon: true },
     ],

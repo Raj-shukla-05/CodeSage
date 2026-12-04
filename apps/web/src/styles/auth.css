@@ -174,3 +174,5 @@
 .auth-form__link { font-size: 13.5px; color: #f2d8b5; font-weight: 500; transition: color .2s; }
 .auth-form__link:hover { color: #c99a4a; }
 a.btn.auth-form__submit { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.auth-note--muted { background: rgba(255, 255, 255, .03); border-color: var(--line-2); }
+.auth-linkbtn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }

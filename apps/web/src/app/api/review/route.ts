@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@codesage/db';
 import { reviewCode, ReviewError, reviewRequestSchema, sanitizeCode } from '@codesage/ai';
-import { getUser, jsonError, rateLimit } from '@/lib/api';
+import { getContext, jsonError, rateLimit } from '@/lib/api';
 import { toReviewDto } from '@/lib/reviews';
 
 export const maxDuration = 120;
 
 export async function POST(req: Request) {
-  const user = await getUser();
-  if (!user) return jsonError(401, 'Please sign in first.');
+  const ctx = await getContext();
+  if (!ctx) return jsonError(401, 'Please sign in first.');
+  const { user, organizationId } = ctx;
   // Reviews cost money per call, so only verified accounts can run them.
   if (!user.emailVerified) {
     return jsonError(403, 'Verify your email to start running reviews. Check your inbox or resend the link.');
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
     const saved = await prisma.review.create({
       data: {
         userId: user.id,
+        organizationId,
         language,
         originalCode: code,
         improvedCode: result.review.improvedCode,

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 import { authClient } from '@/lib/auth-client';
+import { safeNext, withFlag } from '@/lib/safeNext';
 import type { SessionUser } from '@/types';
 
 interface AuthContextValue {
@@ -25,8 +26,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (name: string, email: string, password: string) => {
-    // callbackURL: where the emailed verification link lands after verifying.
-    const { error } = await authClient.signUp.email({ name, email, password, callbackURL: '/app?verified=1' });
+    // callbackURL: where the emailed verification link lands — back to ?next= (e.g. an invite) or /app.
+    const callbackURL = withFlag(safeNext(window.location.search), 'verified');
+    const { error } = await authClient.signUp.email({ name, email, password, callbackURL });
     if (error) throw new Error(error.message || 'Couldn’t create your account. Try a different email.');
     await refetch();
   };

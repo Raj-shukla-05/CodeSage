@@ -1,4 +1,6 @@
-import { betterAuth } from 'better-auth';
+import { betterAuth, APIError } from 'better-auth';
+import { organization } from 'better-auth/plugins';
+import { ensurePersonalWorkspace, isPersonal, memberWorkspaceIds, personalWorkspaceId } from './workspace';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@codesage/db';
@@ -66,7 +68,61 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24, // refresh once a day
   },
-  plugins: [nextCookies()],
+  databaseHooks: {
+    user: {
+      // Every new account (email or GitHub) gets a personal workspace.
+      create: { after: async (user) => void (await ensurePersonalWorkspace(user)) },
+    },
+    session: {
+      // New sign-ins start in the personal workspace. Done after insert because
+      // the plugin treats activeOrganizationId as non-input and drops it in `before`.
+      create: {
+        after: async (session) => {
+          if ((session as { activeOrganizationId?: string | null }).activeOrganizationId) return;
+          const ids = await memberWorkspaceIds(session.userId);
+          const personal = personalWorkspaceId(session.userId);
+          const active = ids.includes(personal) ? personal : ids[0];
+          if (active) await prisma.session.update({ where: { id: session.id }, data: { activeOrganizationId: active } });
+        },
+      },
+    },
+  },
+  plugins: [
+    organization({
+      creatorRole: 'owner',
+      organizationLimit: 10,
+      membershipLimit: 50,
+      invitationExpiresIn: 60 * 60 * 24 * 7, // 7 days
+      cancelPendingInvitationsOnReInvite: true,
+      // The invited email must be verified before accepting, so nobody can
+      // join a team by registering someone else's address.
+      requireEmailVerificationOnInvitation: true,
+      sendInvitationEmail: async ({ id, email, role, organization: org, inviter }) =>
+        fireAndForget(
+          sendActionEmail({
+            to: email,
+            subject: `${inviter.user.name} invited you to ${org.name} on CodeSage`,
+            heading: `Join ${org.name}`,
+            intro: `${inviter.user.name} (${inviter.user.email}) invited you to the ${org.name} workspace on CodeSage as ${role === 'admin' ? 'an admin' : 'a member'}. The invitation expires in 7 days.`,
+            buttonLabel: 'View invitation',
+            url: `${process.env.BETTER_AUTH_URL}/accept-invitation/${id}`,
+            footnote: 'If you weren’t expecting this, you can ignore this email.',
+          }),
+        ),
+      organizationHooks: {
+        // A personal workspace is just yours: no invites, can't be deleted.
+        beforeCreateInvitation: async ({ organization: org }) => {
+          if (isPersonal(org)) {
+            throw new APIError('FORBIDDEN', { message: 'Personal workspaces can’t have members. Create a team workspace to invite people.' });
+          }
+        },
+        beforeDeleteOrganization: async ({ organization: org }) => {
+          if (isPersonal(org)) throw new APIError('FORBIDDEN', { message: 'Your personal workspace can’t be deleted.' });
+        },
+      },
+    }),
+    nextCookies(), // must stay last
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;
