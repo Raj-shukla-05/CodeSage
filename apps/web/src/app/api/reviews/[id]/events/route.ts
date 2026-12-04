@@ -29,25 +29,39 @@ export async function GET(req: Request, { params }: Ctx) {
   if (!review || !member) return jsonError(404, 'Review not found.');
 
   const encoder = new TextEncoder();
+  // Shared by start() and cancel(): the client can disconnect at any moment,
+  // after which writing to or closing the stream throws.
+  let closed = false;
   let cleanup = async () => {};
 
   const stream = new ReadableStream({
     async start(controller) {
-      let closed = false;
       let last = '';
-      const send = (e: ReviewEvent) => {
+      const write = (chunk: string) => {
         if (closed) return;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+        } catch {
+          closed = true; // client went away
+        }
+      };
+      const send = (e: ReviewEvent) => {
         const line = JSON.stringify(e);
-        if (line === last) return;
+        if (closed || line === last) return;
         last = line;
-        controller.enqueue(encoder.encode(`data: ${line}\n\n`));
+        write(`data: ${line}\n\n`);
         if (isFinal(e.status)) void finish();
       };
       const finish = async () => {
-        if (closed) return;
+        const wasOpen = !closed;
         closed = true;
         await cleanup();
-        controller.close();
+        if (!wasOpen) return;
+        try {
+          controller.close();
+        } catch {
+          /* already closed by the client */
+        }
       };
 
       // Subscribe first, then send the current state, so nothing falls in between.
@@ -57,9 +71,12 @@ export async function GET(req: Request, { params }: Ctx) {
         if (!r) return void finish();
         if (isFinal(r.status as ReviewStatus)) send({ status: r.status as ReviewStatus, message: r.error ?? undefined });
       }, POLL_MS);
-      const ping = setInterval(() => !closed && controller.enqueue(encoder.encode(': ping\n\n')), 15_000);
+      const ping = setInterval(() => write(': ping\n\n'), 15_000);
       const timeout = setTimeout(() => void finish(), MAX_STREAM_MS);
+      let cleaned = false;
       cleanup = async () => {
+        if (cleaned) return;
+        cleaned = true;
         clearInterval(poll);
         clearInterval(ping);
         clearTimeout(timeout);
@@ -80,6 +97,7 @@ export async function GET(req: Request, { params }: Ctx) {
       });
     },
     async cancel() {
+      closed = true;
       await cleanup();
     },
   });
