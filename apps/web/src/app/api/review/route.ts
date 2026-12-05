@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@codesage/db';
 import { reviewRequestSchema, sanitizeCode } from '@codesage/ai';
 import { enqueueReview } from '@codesage/queue';
-import { getContext, jsonError, rateLimit } from '@/lib/api';
+import { getContext, jsonError } from '@/lib/api';
+import { reviewLimit, tooManyRequests } from '@/lib/rateLimit';
 import { log } from '@/lib/logger';
 
 /**
@@ -19,9 +20,8 @@ export async function POST(req: Request) {
     return jsonError(403, 'Verify your email to start running reviews. Check your inbox or resend the link.');
   }
 
-  if (!rateLimit(`review:${user.id}`, 10, 60_000)) {
-    return jsonError(429, 'Too many reviews in a short time. Please wait a minute.');
-  }
+  const limited = await reviewLimit(user);
+  if (!limited.ok) return tooManyRequests(limited, 'reviews');
 
   const body = await req.json().catch(() => null);
   const parsed = reviewRequestSchema.safeParse({ ...body, code: sanitizeCode(body?.code) });
