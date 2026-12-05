@@ -5,6 +5,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { nextCookies } from 'better-auth/next-js';
 import { prisma } from '@codesage/db';
 import { sendActionEmail } from './email';
+import { notifyInvited, notifyMemberJoined, notifyRoleChanged } from './notifications';
 
 // Emails are sent without awaiting, so response time doesn't reveal whether an
 // address has an account (and a slow email provider doesn't block the request).
@@ -144,6 +145,16 @@ export const auth = betterAuth({
           if (isPersonal(org)) {
             throw new APIError('FORBIDDEN', { message: 'Personal workspaces can’t have members. Create a team workspace to invite people.' });
           }
+        },
+        // Notifications never block or fail the auth action.
+        afterCreateInvitation: async ({ invitation, organization: org, inviter }) => {
+          await notifyInvited(invitation, org.name, inviter.name).catch(() => {});
+        },
+        afterAcceptInvitation: async ({ user, organization: org }) => {
+          await notifyMemberJoined(org.id, org.name, user).catch(() => {});
+        },
+        afterUpdateMemberRole: async ({ member, organization: org }) => {
+          notifyRoleChanged(member.userId, org.id, org.name, member.role);
         },
         beforeDeleteOrganization: async ({ organization: org }) => {
           if (isPersonal(org)) throw new APIError('FORBIDDEN', { message: 'Your personal workspace can’t be deleted.' });

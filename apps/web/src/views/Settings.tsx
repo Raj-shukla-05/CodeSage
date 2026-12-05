@@ -1,16 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { User, Building2, SlidersHorizontal } from 'lucide-react';
+import { User, Building2, SlidersHorizontal, Bell } from 'lucide-react';
 import AppShell from '../layouts/AppShell';
 import { ProfileTab } from '../components/settings/ProfileTab';
 import { WorkspaceTab } from '../components/settings/WorkspaceTab';
 import { ReviewPreferencesTab } from '../components/settings/ReviewPreferencesTab';
+import { NotificationsTab } from '../components/settings/NotificationsTab';
 
 const TABS = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'workspace', label: 'Workspace', icon: Building2 },
   { id: 'review', label: 'Review preferences', icon: SlidersHorizontal },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -45,6 +47,7 @@ export const Settings = () => {
           {tab === 'profile' && <ProfileTab user={user} notify={notify} />}
           {tab === 'workspace' && <WorkspaceTab user={user} notify={notify} />}
           {tab === 'review' && <ReviewPreferencesTab notify={notify} />}
+          {tab === 'notifications' && <NotificationsTab notify={notify} />}
         </div>
       )}
     </AppShell>

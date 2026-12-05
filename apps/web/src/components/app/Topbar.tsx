@@ -3,27 +3,52 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Search, Bell, CircleHelp, Menu, LogOut, Home, BookOpen, Mail } from 'lucide-react';
-import { overviewApi, type ActivityItem } from '@/api/reviewApi';
+import { notificationsApi, type AppNotification, type NotificationType } from '@/api/notificationsApi';
 import { timeAgo } from '@/lib/statsMath';
 import { initials } from './Sidebar';
 import { useClickOutside } from './useClickOutside';
 import type { SessionUser } from '@/types';
 
+const DOT: Record<NotificationType, string> = {
+  review_done: 'success',
+  review_critical: 'critical',
+  review_failed: 'critical',
+  invited: 'info',
+  member_joined: 'info',
+  role_changed: 'suggestion',
+};
+
 export const Topbar = ({ user, page, search, onSearch, onMenu, onLogout }: { user: SessionUser | null; page: string; search: string; onSearch: ((value: string) => void) | null; onMenu: () => void; onLogout: () => void }) => {
   const [menu, setMenu] = useState<'notif' | 'help' | 'profile' | null>(null);
-  // Real events from the active workspace. "Read" is remembered per browser
-  // until proper notifications (with a server-side read state) exist.
-  const [items, setItems] = useState<ActivityItem[]>([]);
-  const [readAt, setReadAt] = useState('');
+  // The user's inbox: loaded once, then new items arrive live over SSE.
+  const [items, setItems] = useState<AppNotification[]>([]);
+  const [unread, setUnread] = useState(0);
   useEffect(() => {
-    setReadAt(localStorage.getItem('codesage:notifications-read-at') ?? '');
-    overviewApi.getActivity(8).then((d) => setItems(d.items)).catch(() => {});
+    notificationsApi.list(15).then((d) => { setItems(d.items); setUnread(d.unread); }).catch(() => {});
+    const es = new EventSource('/api/notifications/stream');
+    es.onmessage = (e) => {
+      try {
+        const n = JSON.parse(e.data) as AppNotification;
+        setItems((cur) => [n, ...cur.filter((x) => x.id !== n.id)].slice(0, 15));
+        setUnread((u) => u + 1);
+      } catch {
+        /* ignore */
+      }
+    };
+    return () => es.close();
   }, []);
-  const unread = items.filter((a) => a.at > readAt).length;
   const markAllRead = () => {
     const now = new Date().toISOString();
-    localStorage.setItem('codesage:notifications-read-at', now);
-    setReadAt(now);
+    setItems((cur) => cur.map((n) => (n.readAt ? n : { ...n, readAt: now })));
+    setUnread(0);
+    notificationsApi.markRead().then((d) => setUnread(d.unread)).catch(() => {});
+  };
+  const open = (n: AppNotification) => {
+    close();
+    if (n.readAt) return;
+    setItems((cur) => cur.map((x) => (x.id === n.id ? { ...x, readAt: new Date().toISOString() } : x)));
+    setUnread((u) => Math.max(0, u - 1));
+    notificationsApi.markRead([n.id]).catch(() => {});
   };
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -71,7 +96,7 @@ export const Topbar = ({ user, page, search, onSearch, onMenu, onLogout }: { use
         <div className="ap-pop">
           <button type="button" className="ap-icon-btn" aria-label="Notifications" aria-expanded={menu === 'notif'} onClick={() => toggle('notif')}>
             <Bell size={20} strokeWidth={1.7} />
-            {unread > 0 && <span className="ap-badge-dot">{unread}</span>}
+            {unread > 0 && <span className="ap-badge-dot">{unread > 99 ? '99+' : unread}</span>}
           </button>
           {menu === 'notif' && (
             <div className="ap-menu ap-menu--right ap-menu--wide">
@@ -80,15 +105,16 @@ export const Topbar = ({ user, page, search, onSearch, onMenu, onLogout }: { use
                 {unread > 0 && <button type="button" className="ap-link" onClick={markAllRead}>Mark all read</button>}
               </div>
               {items.length === 0 && <p className="ap-notif ap-muted">No notifications yet.</p>}
-              {items.map((a) => (
-                <Link key={a.id} href={`/review/${a.reviewId}`} onClick={close} className={`ap-notif ${a.at > readAt ? 'is-unread' : ''}`}>
-                  <span className={`ap-tl-dot ap-tl-dot--${a.kind}`} />
+              {items.map((n) => (
+                <Link key={n.id} href={n.link ?? '/app'} onClick={() => open(n)} className={`ap-notif ${n.readAt ? '' : 'is-unread'}`}>
+                  <span className={`ap-tl-dot ap-tl-dot--${DOT[n.type]}`} />
                   <span>
-                    <strong>{a.title}</strong>
-                    <small>{a.detail} · {timeAgo(a.at)}</small>
+                    <strong>{n.title}</strong>
+                    <small>{n.body ? `${n.body} · ` : ''}{timeAgo(n.createdAt)}</small>
                   </span>
                 </Link>
               ))}
+              <Link href="/app/settings?tab=notifications" className="ap-menu__item ap-notif__foot" onClick={close}>Email settings</Link>
             </div>
           )}
         </div>

@@ -80,3 +80,18 @@ export async function subscribeReviewEvents(reviewId: string, onEvent: (e: Revie
 }
 
 export const isFinal = (s: ReviewStatus) => s === 'done' || s === 'failed';
+
+// ---------- Notifications (Redis pub/sub, one channel per user) ----------
+
+export const notificationChannel = (userId: string) => `notifications:${userId}`;
+
+/** Listens for new notifications for one user. Returns a function that closes the connection. */
+export async function subscribeNotifications(userId: string, onMessage: (raw: string) => void) {
+  const sub = createRedis({ maxRetriesPerRequest: 1 });
+  sub.on('message', (_channel, raw) => onMessage(raw));
+  await sub.subscribe(notificationChannel(userId));
+  return async () => {
+    sub.removeAllListeners('message');
+    await sub.quit().catch(() => sub.disconnect());
+  };
+}

@@ -3,6 +3,7 @@ import { prisma, type Prisma } from '@codesage/db';
 import { reviewCode, reviewPreferencesSchema } from '@codesage/ai';
 import { createLogger } from '@codesage/logger';
 import { REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, publishReviewEvent, type ReviewJobData } from '@codesage/queue';
+import { cleanupNotifications, notify } from '@codesage/notify';
 import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
 
@@ -22,7 +23,7 @@ const worker = new Worker<ReviewJobData>(
         { number, max, nextDelayMs: base * 2 ** (number - 1) },
         {
           loadReview: (id) =>
-            prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true, organizationId: true } }),
+            prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true, organizationId: true, userId: true } }),
           loadPreferences: async (organizationId) => {
             const row = await prisma.reviewSettings.findUnique({ where: { organizationId } });
             // Re-validate stored settings; anything odd falls back to defaults.
@@ -32,6 +33,7 @@ const worker = new Worker<ReviewJobData>(
           updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
           runReview: (code, language, preferences) => reviewCode(code, language, { preferences }),
           publish: (id, event) => publishReviewEvent(id, event, publisher),
+          notify: (n) => notify(n, { publisher, log }),
           log: log.child({ jobId: job.id }),
         },
       );
@@ -71,6 +73,15 @@ async function requeueOrphans() {
   if (requeued) log.warn({ requeued }, 're-queued reviews that had no job');
 }
 requeueOrphans().catch((err) => log.error({ err: err.message }, 'orphan check failed'));
+
+// Delete old read notifications on start and once a day.
+async function cleanup() {
+  const removed = await cleanupNotifications();
+  if (removed) log.info({ removed }, 'deleted old read notifications');
+}
+cleanup().catch((err) => log.error({ err: err.message }, 'notification cleanup failed'));
+const cleanupTimer = setInterval(() => cleanup().catch((err) => log.error({ err: err.message }, 'notification cleanup failed')), 24 * 60 * 60 * 1000);
+cleanupTimer.unref();
 
 // Finish in-flight jobs before exiting (deploys, Ctrl+C).
 let stopping = false;

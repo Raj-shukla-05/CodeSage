@@ -15,21 +15,53 @@ const result = {
 function deps(overrides: Partial<ReviewDeps> = {}, status = 'queued') {
   const updates: Record<string, unknown>[] = [];
   const events: { status: string; message?: string }[] = [];
+  const notes: { type: string; userId: string; title: string }[] = [];
   const d: ReviewDeps = {
-    loadReview: async (id) => ({ id, status, originalCode: 'x', language: 'javascript', organizationId: 'org1' }),
+    loadReview: async (id) => ({ id, status, originalCode: 'x', language: 'javascript', organizationId: 'org1', userId: 'u1' }),
     loadPreferences: async () => null,
     updateReview: async (_id, data) => void updates.push(data),
     runReview: async () => result,
     publish: async (_id, e) => void events.push(e),
+    notify: async (n) => void notes.push(n),
     log: pino({ level: 'silent' }),
     ...overrides,
   };
-  return { d, updates, events };
+  return { d, updates, events, notes };
 }
 
 const first = { number: 1, max: 3, nextDelayMs: 5000 };
 
 describe('processReview', () => {
+  it('notifies the reviewer when done, as critical when a critical issue is found', async () => {
+    const plain = deps();
+    await processReview('r1', first, plain.d);
+    expect(plain.notes).toMatchObject([{ type: 'review_done', userId: 'u1' }]);
+
+    const critical = deps({ runReview: async () => ({ ...(result as object), review: { ...(result as { review: object }).review, detectedIssues: [{ severity: 'critical' }] } }) as never });
+    await processReview('r1', first, critical.d);
+    expect(critical.notes).toMatchObject([{ type: 'review_critical', title: '1 critical issue found' }]);
+  });
+
+  it('notifies on final failure only, and not when the author was deleted', async () => {
+    const fail = vi.fn().mockRejectedValue(new Error('503 overloaded'));
+    const retry = deps({ runReview: fail });
+    await expect(processReview('r1', first, retry.d)).rejects.toThrow();
+    expect(retry.notes).toEqual([]);
+
+    const last = deps({ runReview: fail });
+    await expect(processReview('r1', { number: 3, max: 3, nextDelayMs: 0 }, last.d)).rejects.toThrow();
+    expect(last.notes).toMatchObject([{ type: 'review_failed' }]);
+
+    const orphan = deps({ loadReview: async (id) => ({ id, status: 'queued', originalCode: 'x', language: 'go', organizationId: 'o', userId: null }) });
+    await processReview('r1', first, orphan.d);
+    expect(orphan.notes).toEqual([]);
+  });
+
+  it('still finishes the review if creating the notification fails', async () => {
+    const { d } = deps({ notify: async () => { throw new Error('db down'); } });
+    await expect(processReview('r1', first, d)).resolves.toBe('done');
+  });
+
   it('runs a queued review to done and saves the result', async () => {
     const { d, updates, events } = deps();
     await expect(processReview('r1', first, d)).resolves.toBe('done');

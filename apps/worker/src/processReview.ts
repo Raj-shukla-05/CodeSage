@@ -1,15 +1,18 @@
 import type { ReviewPreferences, ReviewResult } from '@codesage/ai';
 import type { ReviewEvent } from '@codesage/queue';
 import type { Logger } from '@codesage/logger';
+import { reviewDoneNotification, reviewFailedNotification, type NotificationInput } from '@codesage/notify';
 
 /** Everything the job needs, passed in so tests can fake it. */
 export interface ReviewDeps {
-  loadReview: (id: string) => Promise<{ id: string; status: string; originalCode: string; language: string; organizationId: string } | null>;
+  loadReview: (id: string) => Promise<{ id: string; status: string; originalCode: string; language: string; organizationId: string; userId: string | null } | null>;
   /** The workspace's review preferences (null = defaults) */
   loadPreferences: (organizationId: string) => Promise<ReviewPreferences | null>;
   updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
   runReview: (code: string, language: string, preferences: ReviewPreferences | null) => Promise<ReviewResult>;
   publish: (id: string, event: ReviewEvent) => Promise<unknown>;
+  /** Saves + delivers a notification to the person who ran the review */
+  notify: (n: NotificationInput) => Promise<unknown>;
   log: Logger;
 }
 
@@ -26,6 +29,14 @@ export const isPermanent = (err: unknown) =>
   err instanceof Error && /no ai provider is configured/i.test(err.message);
 
 export class PermanentReviewError extends Error {}
+
+/** Notifies the reviewer; a notification problem must never fail the review. */
+async function tellReviewer(deps: ReviewDeps, review: { userId: string | null; organizationId: string }, n: Omit<NotificationInput, 'userId' | 'organizationId'>) {
+  if (!review.userId) return; // account deleted
+  await deps.notify({ ...n, userId: review.userId, organizationId: review.organizationId }).catch((err: unknown) =>
+    deps.log.warn({ err: err instanceof Error ? err.message : String(err) }, 'could not create notification'),
+  );
+}
 
 /**
  * Runs one review job: queued → running → done, or failed after the last
@@ -68,6 +79,7 @@ export async function processReview(reviewId: string, attempt: Attempt, deps: Re
       cached: result.cached,
     });
     await deps.publish(reviewId, { status: 'done', message: `Found ${result.review.detectedIssues.length} issue(s).` });
+    await tellReviewer(deps, review, reviewDoneNotification(reviewId, review.language, result.review.detectedIssues));
     log.info(
       { reviewId, provider: result.provider, model: result.model, ms: result.durationMs, cached: result.cached, issues: result.review.detectedIssues.length },
       'review done',
@@ -85,6 +97,7 @@ export async function processReview(reviewId: string, attempt: Attempt, deps: Re
         : 'The AI providers are busy or unavailable right now. Please try again in a few minutes.';
       await deps.updateReview(reviewId, { status: 'failed', finishedAt: new Date(), error: userMessage });
       await deps.publish(reviewId, { status: 'failed', message: userMessage });
+      await tellReviewer(deps, review, reviewFailedNotification(reviewId, review.language, userMessage));
       throw permanent ? new PermanentReviewError(message) : err;
     }
 

@@ -10,18 +10,20 @@ datasource db {
 // ---------- Better Auth ----------
 
 model User {
-  id            String       @id
-  name          String
-  email         String       @unique
-  emailVerified Boolean      @default(false)
-  image         String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  reviews       Review[]
-  members       Member[]
-  invitations   Invitation[]
+  id                   String                @id
+  name                 String
+  email                String                @unique
+  emailVerified        Boolean               @default(false)
+  image                String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  sessions             Session[]
+  accounts             Account[]
+  reviews              Review[]
+  members              Member[]
+  invitations          Invitation[]
+  notifications        Notification[]
+  notificationSettings NotificationSettings?
 
   @@map("user")
 }
@@ -182,4 +184,39 @@ model Review {
   @@index([organizationId, createdAt(sort: Desc)])
   @@index([status])
   @@map("review")
+}
+
+/// A message in one user's inbox (the bell). Created by the worker and auth hooks.
+model Notification {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// review_done | review_failed | review_critical | invited | role_changed | member_joined
+  type           String
+  title          String
+  body           String    @default("")
+  /// In-app path to open, e.g. /review/<id>
+  link           String?
+  /// Workspace it relates to (for display); not a foreign key so it survives deletes
+  organizationId String?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@map("notification")
+}
+
+/// Which notifications are also emailed. One row per user; missing row = defaults.
+model NotificationSettings {
+  userId            String   @id
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailCritical     Boolean  @default(true)
+  emailFailed       Boolean  @default(false)
+  emailDone         Boolean  @default(false)
+  emailMemberJoined Boolean  @default(false)
+  emailRoleChanged  Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
+
+  @@map("notification_settings")
 }
