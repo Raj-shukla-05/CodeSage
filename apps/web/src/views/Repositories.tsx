@@ -1,0 +1,173 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { ExternalLink, FolderGit2, Github, Lock, RefreshCw, Unplug } from 'lucide-react';
+import AppShell from '../layouts/AppShell';
+
+interface Repo { id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
+interface Installation {
+  id: number;
+  accountLogin: string;
+  accountType: string;
+  repositorySelection: 'all' | 'selected';
+  suspended: boolean;
+  manageUrl: string | null;
+  repositories: Repo[];
+}
+interface Data { configured: boolean; canManage: boolean; installations: Installation[] }
+
+/** Messages for the ?error= / ?notice= the GitHub callback redirects back with. */
+const CALLBACK_MESSAGES: Record<string, string> = {
+  expired: 'That GitHub link expired or was started in another browser. Please try connecting again.',
+  forbidden: 'Only workspace owners and admins can connect GitHub.',
+  cancelled: 'GitHub connection was cancelled.',
+  not_yours: 'GitHub says your account can’t access that installation, so it wasn’t linked.',
+  not_configured: 'The GitHub App isn’t configured on this server.',
+  github: 'Something went wrong talking to GitHub. Please try again.',
+  requested: 'Install request sent. An owner of that GitHub organization needs to approve it.',
+};
+
+function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
+  const [data, setData] = useState<Data | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch('/api/github/installations');
+    if (!res.ok) return setFailed(true);
+    setData(await res.json());
+  }, []);
+
+  useEffect(() => {
+    load();
+    const q = new URLSearchParams(window.location.search);
+    const msg = q.get('error') ?? q.get('notice');
+    if (msg) notify(CALLBACK_MESSAGES[msg] ?? 'GitHub connection failed.');
+    const n = q.get('connected');
+    if (n) notify(n === '1' ? 'GitHub connected.' : `${n} GitHub accounts connected.`);
+    const elsewhere = q.get('elsewhere');
+    if (elsewhere) notify(`${elsewhere.split(',').join(', ')} is already connected to another workspace. Disconnect it there first.`);
+    if (q.toString()) window.history.replaceState(null, '', window.location.pathname);
+  }, [load, notify]);
+
+  const refresh = async (inst: Installation) => {
+    setBusy(inst.id);
+    const res = await fetch(`/api/github/installations/${inst.id}`, { method: 'POST' });
+    const body = await res.json().catch(() => ({}));
+    setBusy(null);
+    notify(res.ok ? `Repositories refreshed for ${inst.accountLogin}.` : body.error ?? 'Refresh failed.');
+    load();
+  };
+
+  const disconnect = async (inst: Installation) => {
+    if (!window.confirm(`Disconnect ${inst.accountLogin}? This uninstalls the CodeSage app from that GitHub account.`)) return;
+    setBusy(inst.id);
+    const res = await fetch(`/api/github/installations/${inst.id}`, { method: 'DELETE' });
+    const body = await res.json().catch(() => ({}));
+    setBusy(null);
+    notify(res.ok ? `${inst.accountLogin} disconnected.` : body.error ?? 'Disconnect failed.');
+    load();
+  };
+
+  if (failed) return <div className="ap-card ap-members__empty">Couldn’t load repositories.</div>;
+  if (!data) return <div className="ap-card ap-members__empty">Loading…</div>;
+  if (!data.configured) {
+    return (
+      <div className="ap-card ap-members__empty">
+        <Github size={28} className="ap-gold" />
+        <h2>GitHub isn’t set up on this server</h2>
+        <p>Set the GITHUB_APP_* variables in the server environment to enable repository connections.</p>
+      </div>
+    );
+  }
+
+  const connectButtons = data.canManage && (
+    <div className="ap-repo-connect">
+      <a className="ap-btn ap-btn--primary ap-btn--md" href="/api/github/install"><Github size={16} /> Connect GitHub</a>
+      <a className="ap-btn ap-btn--ghost ap-btn--md" href="/api/github/install?mode=link" title="Already installed the app? Sign in with GitHub to link it here.">Link existing install</a>
+    </div>
+  );
+
+  if (data.installations.length === 0) {
+    return (
+      <div className="ap-card ap-members__empty">
+        <FolderGit2 size={28} className="ap-gold" />
+        <h2>No repositories connected</h2>
+        <p>
+          {data.canManage
+            ? 'Install the CodeSage GitHub App on your account or organization and pick the repositories it may read. You can change the selection on GitHub at any time.'
+            : 'Ask an owner or admin of this workspace to connect GitHub.'}
+        </p>
+        {connectButtons}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {data.installations.map((inst) => (
+        <div className="ap-card" key={inst.id}>
+          <div className="ap-repos__head ap-repo-inst">
+            <div className="ap-panel-title">
+              <div>
+                <h2><Github size={17} /> {inst.accountLogin}{inst.suspended && <span className="ap-tag ap-tag--critical">Suspended</span>}</h2>
+                <p>
+                  {inst.accountType === 'Organization' ? 'Organization' : 'Personal account'} ·{' '}
+                  {inst.repositorySelection === 'all' ? 'all repositories' : `${inst.repositories.length} selected ${inst.repositories.length === 1 ? 'repository' : 'repositories'}`}
+                </p>
+              </div>
+            </div>
+            {data.canManage && (
+              <div className="ap-members__actions">
+                {inst.manageUrl && (
+                  <a className="ap-btn ap-btn--ghost ap-btn--xs" href={inst.manageUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Manage on GitHub</a>
+                )}
+                <button type="button" className="ap-btn ap-btn--ghost ap-btn--xs" disabled={busy === inst.id} onClick={() => refresh(inst)}>
+                  <RefreshCw size={14} /> Refresh
+                </button>
+                <button type="button" className="ap-btn ap-btn--ghost ap-btn--xs" disabled={busy === inst.id} onClick={() => disconnect(inst)}>
+                  <Unplug size={14} /> Disconnect
+                </button>
+              </div>
+            )}
+          </div>
+          {inst.repositories.length === 0 ? (
+            <p className="ap-muted ap-repo-none">No repositories yet. Use “Manage on GitHub” to choose some, then Refresh.</p>
+          ) : (
+            <div className="ap-table-wrap">
+              <table className="ap-table">
+                <thead><tr><th>Repository</th><th>Default branch</th><th>Visibility</th></tr></thead>
+                <tbody>
+                  {inst.repositories.map((r) => (
+                    <tr key={r.id}>
+                      <td><a className="ap-link" href={r.htmlUrl} target="_blank" rel="noreferrer">{r.fullName}</a></td>
+                      <td><code>{r.defaultBranch}</code></td>
+                      <td>{r.private ? <span className="ap-repo-vis"><Lock size={13} /> Private</span> : 'Public'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ))}
+      {connectButtons && <div>{connectButtons}</div>}
+      <p className="ap-muted ap-members__foot">
+        Pull request reviews aren’t switched on yet. For now this page only shows which repositories CodeSage can read.
+      </p>
+    </>
+  );
+}
+
+export const Repositories = () => (
+  <AppShell page="Repositories">
+    {({ notify }) => (
+      <div className="ap-members">
+        <div className="ap-welcome"><h1>Repositories</h1><p>GitHub repositories this workspace can review.</p></div>
+        <RepositoriesBody notify={notify} />
+      </div>
+    )}
+  </AppShell>
+);
+
+export default Repositories;

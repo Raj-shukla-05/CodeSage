@@ -21,6 +21,9 @@ importers:
       '@codesage/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@codesage/github':
+        specifier: workspace:*
+        version: link:../../packages/github
       '@codesage/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -154,6 +157,18 @@ importers:
       typescript:
         specifier: ^5.8.0
         version: 5.9.3
+
+  packages/github:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)
 
   packages/logger:
     dependencies:

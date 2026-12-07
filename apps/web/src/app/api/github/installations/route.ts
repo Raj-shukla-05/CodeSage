@@ -1,0 +1,33 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@codesage/db';
+import { getContext, jsonError } from '@/lib/api';
+import { canManage } from '@/lib/workspace';
+import { githubApp } from '@/lib/github';
+
+export const dynamic = 'force-dynamic';
+
+/** GitHub accounts connected to the active workspace, with their repositories. */
+export async function GET() {
+  const ctx = await getContext();
+  if (!ctx) return jsonError(401, 'Please sign in first.');
+  const gh = githubApp();
+  const rows = await prisma.githubInstallation.findMany({
+    where: { organizationId: ctx.organizationId },
+    orderBy: { createdAt: 'asc' },
+    include: { repositories: { orderBy: { fullName: 'asc' } } },
+  });
+  return NextResponse.json({
+    success: true,
+    configured: Boolean(gh),
+    canManage: canManage(ctx.role),
+    installations: rows.map((i) => ({
+      id: i.id,
+      accountLogin: i.accountLogin,
+      accountType: i.accountType,
+      repositorySelection: i.repositorySelection,
+      suspended: Boolean(i.suspendedAt),
+      manageUrl: gh?.manageUrl(i) ?? null,
+      repositories: i.repositories.map((r) => ({ id: r.id, fullName: r.fullName, private: r.private, defaultBranch: r.defaultBranch, htmlUrl: r.htmlUrl, syncedAt: r.syncedAt })),
+    })),
+  });
+}

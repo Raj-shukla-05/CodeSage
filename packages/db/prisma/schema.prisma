@@ -91,6 +91,7 @@ model Organization {
   invitations    Invitation[]
   reviews        Review[]
   reviewSettings ReviewSettings?
+  githubInstallations GithubInstallation[]
 
   @@map("organization")
 }
@@ -219,4 +220,44 @@ model NotificationSettings {
   updatedAt         DateTime @updatedAt
 
   @@map("notification_settings")
+}
+
+// ---------- GitHub App ----------
+
+/// One install of the CodeSage GitHub App on a GitHub user or org, linked to one workspace.
+model GithubInstallation {
+  /// GitHub's installation id
+  id                  Int                @id
+  organizationId      String
+  organization        Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  accountLogin        String
+  accountId           Int
+  /// User | Organization
+  accountType         String
+  /// all | selected
+  repositorySelection String
+  installedById       String?
+  suspendedAt         DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  repositories        GithubRepository[]
+
+  @@index([organizationId])
+  @@map("github_installation")
+}
+
+/// A repository the app can see, refreshed from GitHub on connect and on "Refresh".
+model GithubRepository {
+  /// GitHub's repository id
+  id             Int                @id
+  installationId Int
+  installation   GithubInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  fullName       String
+  private        Boolean
+  defaultBranch  String
+  htmlUrl        String
+  syncedAt       DateTime           @default(now())
+
+  @@index([installationId])
+  @@map("github_repository")
 }

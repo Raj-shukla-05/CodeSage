@@ -9,7 +9,7 @@ export const NAV_GROUPS = [
     title: 'Workspace',
     items: [
       { label: 'Overview', icon: Home, to: '/app' },
-      { label: 'Repositories', icon: FolderGit2, soon: true },
+      { label: 'Repositories', icon: FolderGit2, to: '/app/repositories' },
       { label: 'Pull Requests', icon: GitPullRequest, soon: true },
       { label: 'Code Reviews', icon: ScanSearch, to: '/app/review' },
       { label: 'Issues & Bugs', icon: Bug, soon: true },

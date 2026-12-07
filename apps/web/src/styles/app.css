@@ -439,3 +439,10 @@ a.ap-notif { color: inherit; text-decoration: none; }
 }
 .ap-notif__foot { margin-top: 4px; border-top: 1px solid var(--line, #2a2b2f); justify-content: center; font-size: 13px; color: var(--text-3); }
 .ap-checks--stack { display: grid; gap: 10px; }
+
+/* Repositories (GitHub App) */
+.ap-repo-connect { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.ap-repo-inst { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ap-repo-inst h2 { display: flex; align-items: center; gap: 8px; }
+.ap-repo-none { padding: 0 22px 22px; font-size: 14px; }
+.ap-repo-vis { display: inline-flex; align-items: center; gap: 5px; }
