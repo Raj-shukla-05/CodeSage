@@ -16,6 +16,11 @@ const schema = z
     OPENAI_MODEL: z.string().optional(),
     GITHUB_CLIENT_ID: z.string().optional(),
     GITHUB_CLIENT_SECRET: z.string().optional(),
+    GITHUB_APP_ID: z.string().regex(/^\d+$/, 'GITHUB_APP_ID must be numeric').optional(),
+    GITHUB_APP_SLUG: z.string().optional(),
+    GITHUB_APP_CLIENT_ID: z.string().optional(),
+    GITHUB_APP_CLIENT_SECRET: z.string().optional(),
+    GITHUB_APP_PRIVATE_KEY_PATH: z.string().optional(),
     REDIS_URL: z.string().url().default('redis://localhost:6379'),
     RESEND_API_KEY: z.string().startsWith('re_', 'RESEND_API_KEY should start with re_').optional(),
     EMAIL_FROM: z.string().optional(),
@@ -23,6 +28,13 @@ const schema = z
   .refine((e) => !e.GITHUB_CLIENT_ID === !e.GITHUB_CLIENT_SECRET, {
     message: 'Set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither',
   })
+  .refine(
+    (e) => {
+      const app = [e.GITHUB_APP_ID, e.GITHUB_APP_SLUG, e.GITHUB_APP_CLIENT_ID, e.GITHUB_APP_CLIENT_SECRET, e.GITHUB_APP_PRIVATE_KEY_PATH];
+      return app.every(Boolean) || !app.some(Boolean);
+    },
+    { message: 'Set all GITHUB_APP_* variables (ID, SLUG, CLIENT_ID, CLIENT_SECRET, PRIVATE_KEY_PATH), or none' },
+  )
   .refine((e) => e.GEMINI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY, {
     message: 'Set at least one AI key: GEMINI_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY',
   });
