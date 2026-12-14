@@ -21,6 +21,7 @@ const schema = z
     GITHUB_APP_CLIENT_ID: z.string().optional(),
     GITHUB_APP_CLIENT_SECRET: z.string().optional(),
     GITHUB_APP_PRIVATE_KEY_PATH: z.string().optional(),
+    GITHUB_APP_WEBHOOK_SECRET: z.string().min(20, 'GITHUB_APP_WEBHOOK_SECRET should be at least 20 characters').optional(),
     REDIS_URL: z.string().url().default('redis://localhost:6379'),
     RESEND_API_KEY: z.string().startsWith('re_', 'RESEND_API_KEY should start with re_').optional(),
     EMAIL_FROM: z.string().optional(),

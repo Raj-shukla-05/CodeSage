@@ -261,3 +261,15 @@ model GithubRepository {
   @@index([installationId])
   @@map("github_repository")
 }
+
+/// One row per GitHub webhook delivery we accepted; the id (X-GitHub-Delivery) makes redeliveries no-ops. Pruned after 7 days.
+model GithubWebhookDelivery {
+  id             String   @id
+  event          String
+  action         String?
+  installationId Int?
+  receivedAt     DateTime @default(now())
+
+  @@index([receivedAt])
+  @@map("github_webhook_delivery")
+}
