@@ -35,6 +35,33 @@ export interface GithubRepo {
   html_url: string;
 }
 
+export interface GithubPrFile {
+  filename: string;
+  status: 'added' | 'removed' | 'modified' | 'renamed' | 'copied' | 'changed' | 'unchanged';
+  additions: number;
+  deletions: number;
+  changes: number;
+  /** Missing for binary files and very large diffs. */
+  patch?: string;
+}
+
+export interface GithubReviewComment {
+  path: string;
+  /** Last line of the comment (new file). */
+  line: number;
+  side: 'RIGHT';
+  /** First line, for multi-line comments. */
+  start_line?: number;
+  start_side?: 'RIGHT';
+  body: string;
+}
+
+export interface GithubReviewInput {
+  commit_id: string;
+  body: string;
+  comments: GithubReviewComment[];
+}
+
 type Fetch = typeof fetch;
 
 export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; now?: () => number } = {}) {
@@ -116,6 +143,71 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
         if (res.repositories.length < 100) break;
       }
       return out;
+    },
+
+    /** Changed files of a pull request (GitHub caps this list at 3000 files). */
+    async pullRequestFiles(installationId: number, repo: string, number: number, maxFiles = 300): Promise<GithubPrFile[]> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const out: GithubPrFile[] = [];
+      for (let page = 1; out.length < maxFiles && page <= 30; page++) {
+        const res = await call<GithubPrFile[]>(`/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`, auth);
+        out.push(...res);
+        if (res.length < 100) break;
+      }
+      return out.slice(0, maxFiles);
+    },
+
+    /** Bodies of inline comments this app already left on the PR (to avoid repeating itself). */
+    async ownReviewComments(installationId: number, repo: string, number: number): Promise<string[]> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const bot = `${config.slug}[bot]`;
+      const out: string[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const res = await call<{ body: string; user: { login: string } | null }[]>(`/repos/${repo}/pulls/${number}/comments?per_page=100&page=${page}`, auth);
+        out.push(...res.filter((c) => c.user?.login === bot).map((c) => c.body));
+        if (res.length < 100) break;
+      }
+      return out;
+    },
+
+    /** One review = summary + all inline comments, so the author gets a single notification. */
+    async createReview(installationId: number, repo: string, number: number, review: GithubReviewInput): Promise<{ id: number; html_url: string }> {
+      const auth = `token ${await installationToken(installationId)}`;
+      return call(`/repos/${repo}/pulls/${number}/reviews`, auth, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...review, event: 'COMMENT' }),
+      });
+    },
+
+    async createCheckRun(installationId: number, repo: string, headSha: string, name: string): Promise<number> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const res = await call<{ id: number }>(`/repos/${repo}/check-runs`, auth, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name, head_sha: headSha, status: 'in_progress', started_at: new Date(now()).toISOString() }),
+      });
+      return res.id;
+    },
+
+    async completeCheckRun(
+      installationId: number,
+      repo: string,
+      checkRunId: number,
+      result: { conclusion: 'success' | 'neutral' | 'failure'; title: string; summary: string; detailsUrl?: string },
+    ): Promise<void> {
+      const auth = `token ${await installationToken(installationId)}`;
+      await call(`/repos/${repo}/check-runs/${checkRunId}`, auth, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          status: 'completed',
+          conclusion: result.conclusion,
+          completed_at: new Date(now()).toISOString(),
+          ...(result.detailsUrl ? { details_url: result.detailsUrl } : {}),
+          output: { title: result.title.slice(0, 250), summary: result.summary.slice(0, 60_000) },
+        }),
+      });
     },
 
     /** Uninstall the app from that account. 404 = already gone, treated as success. */

@@ -8,9 +8,14 @@ const schema = z
     GEMINI_API_KEY: z.string().optional(),
     ANTHROPIC_API_KEY: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
+    OPENROUTER_API_KEY: z.string().optional(),
+    OLLAMA_MODEL: z.string().optional(),
+    /** Public URL of the web app, used for links in GitHub comments. */
+    BETTER_AUTH_URL: z.string().url().optional(),
+    PR_MAX_COMMENTS: z.coerce.number().int().min(1).max(50).default(10),
   })
-  .refine((e) => e.GEMINI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY, {
-    message: 'Set at least one AI key: GEMINI_API_KEY, ANTHROPIC_API_KEY or OPENAI_API_KEY',
+  .refine((e) => e.GEMINI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY || e.OPENROUTER_API_KEY || e.OLLAMA_MODEL, {
+    message: 'Set at least one AI provider: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY or OLLAMA_MODEL',
   });
 
 export function loadEnv() {

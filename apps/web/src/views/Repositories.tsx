@@ -153,7 +153,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
       ))}
       {connectButtons && <div>{connectButtons}</div>}
       <p className="ap-muted ap-members__foot">
-        Pull request reviews aren’t switched on yet. For now this page only shows which repositories CodeSage can read.
+        CodeSage reviews every new pull request in these repositories (drafts are skipped) and posts one review with inline comments and a CodeSage check. Results also appear in your review history.
       </p>
     </>
   );

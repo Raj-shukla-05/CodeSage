@@ -1,15 +1,24 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { prisma, type Prisma } from '@codesage/db';
-import { reviewCode, reviewPreferencesSchema } from '@codesage/ai';
+import { reviewCode, reviewPreferencesSchema, reviewPullRequest } from '@codesage/ai';
+import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
-import { PR_REVIEW_QUEUE, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, publishReviewEvent, type PullRequestJobData, type ReviewJobData } from '@codesage/queue';
+import { PR_REVIEW_QUEUE, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, publishReviewEvent, type PullRequestJobData, type ReviewJobData } from '@codesage/queue';
 import { cleanupNotifications, notify } from '@codesage/notify';
 import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
+import { processPullRequest } from './pr/processPullRequest';
 
 const log = createLogger('worker');
 const env = loadEnv();
 const publisher = createRedis();
+
+/** The workspace's review preferences; anything odd in the stored row falls back to defaults. */
+async function loadPreferences(organizationId: string) {
+  const row = await prisma.reviewSettings.findUnique({ where: { organizationId } });
+  const parsed = row && reviewPreferencesSchema.safeParse(row);
+  return parsed && parsed.success ? parsed.data : null;
+}
 
 const worker = new Worker<ReviewJobData>(
   REVIEW_QUEUE,
@@ -24,12 +33,7 @@ const worker = new Worker<ReviewJobData>(
         {
           loadReview: (id) =>
             prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true, organizationId: true, userId: true } }),
-          loadPreferences: async (organizationId) => {
-            const row = await prisma.reviewSettings.findUnique({ where: { organizationId } });
-            // Re-validate stored settings; anything odd falls back to defaults.
-            const parsed = row && reviewPreferencesSchema.safeParse(row);
-            return parsed && parsed.success ? parsed.data : null;
-          },
+          loadPreferences,
           updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
           runReview: (code, language, preferences) => reviewCode(code, language, { preferences }),
           publish: (id, event) => publishReviewEvent(id, event, publisher),
@@ -49,15 +53,55 @@ const worker = new Worker<ReviewJobData>(
 worker.on('ready', () => log.info({ queue: REVIEW_QUEUE, concurrency: env.WORKER_CONCURRENCY }, 'worker ready'));
 worker.on('error', (err) => log.error({ err: err.message }, 'worker error'));
 
-// Pull requests from GitHub webhooks. Placeholder until the PR review itself
-// (fetch diff, review, post comments) is built: it only logs the job.
+// Pull requests from GitHub webhooks: review the diff and post on GitHub.
+const githubConfig = loadGithubAppConfig();
+const github = githubConfig ? createGithubApp(githubConfig) : null;
+if (!github) log.warn('GitHub App not configured: pull request jobs will be skipped');
+
 const prWorker = new Worker<PullRequestJobData>(
   PR_REVIEW_QUEUE,
   async (job) => {
-    const { repoFullName, number, headSha, action } = job.data;
-    log.info({ jobId: job.id, repo: repoFullName, pr: number, sha: headSha.slice(0, 7), action }, 'pull request received (review not built yet)');
+    const jobLog = log.child({ jobId: job.id });
+    if (!github) {
+      jobLog.warn('GitHub App not configured, skipping pull request');
+      return 'skipped';
+    }
+    const max = job.opts.attempts ?? 1;
+    const number = job.attemptsMade + 1;
+    const base = typeof job.opts.backoff === 'object' ? (job.opts.backoff.delay ?? 10_000) : 10_000;
+    try {
+      return await processPullRequest(job.id ?? prJobId(job.data), job.data, { number, max, nextDelayMs: base * 2 ** (number - 1) }, {
+        loadInstallation: async (id) => {
+          const row = await prisma.githubInstallation.findUnique({ where: { id }, select: { organizationId: true, installedById: true, suspendedAt: true } });
+          if (!row) return null;
+          // The installer may have deleted their account since.
+          const installer = row.installedById ? await prisma.user.findUnique({ where: { id: row.installedById }, select: { id: true } }) : null;
+          return { organizationId: row.organizationId, installedById: installer?.id ?? null, suspended: row.suspendedAt !== null };
+        },
+        loadRepository: (id) => prisma.githubRepository.findUnique({ where: { id }, select: { private: true } }),
+        loadPreferences,
+        upsertReview: (externalId, data) =>
+          prisma.review.upsert({
+            where: { externalId },
+            create: { externalId, status: 'queued', ...(data as Omit<Prisma.ReviewUncheckedCreateInput, 'externalId'>) },
+            update: {},
+            select: { id: true, status: true },
+          }),
+        updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
+        github,
+        runReview: (input, opts) => reviewPullRequest(input, opts),
+        notify: (n) => notify(n, { publisher, log }),
+        log: jobLog,
+        appUrl: env.BETTER_AUTH_URL,
+        maxComments: env.PR_MAX_COMMENTS,
+      });
+    } catch (err) {
+      if (err instanceof PermanentReviewError) throw new UnrecoverableError(err.message);
+      throw err;
+    }
   },
-  { connection: createRedis(), concurrency: env.WORKER_CONCURRENCY },
+  // PR reviews are heavier than paste reviews (and may run on a local model): fewer at once.
+  { connection: createRedis(), concurrency: Math.max(1, Math.ceil(env.WORKER_CONCURRENCY / 2)) },
 );
 prWorker.on('error', (err) => log.error({ err: err.message }, 'pr worker error'));
 

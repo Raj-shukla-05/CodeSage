@@ -12,6 +12,7 @@
   "dependencies": {
     "@codesage/ai": "workspace:*",
     "@codesage/db": "workspace:*",
+    "@codesage/github": "workspace:*",
     "@codesage/logger": "workspace:*",
     "@codesage/notify": "workspace:*",
     "@codesage/queue": "workspace:*",

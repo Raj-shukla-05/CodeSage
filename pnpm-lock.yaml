@@ -82,6 +82,9 @@ importers:
       '@codesage/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@codesage/github':
+        specifier: workspace:*
+        version: link:../../packages/github
       '@codesage/logger':
         specifier: workspace:*
         version: link:../../packages/logger

@@ -1,3 +1,4 @@
 export * from './app';
 export * from './config';
 export * from './webhooks';
+export * from './diff';

@@ -1,0 +1,240 @@
+import { describe, expect, it, vi } from 'vitest';
+import pino from 'pino';
+import { parsePatch, GithubError, type GithubPrFile } from '@codesage/github';
+import type { PrFinding } from '@codesage/ai';
+import { applyQualityGate, fingerprint } from '../src/pr/gate';
+import { selectFiles } from '../src/pr/files';
+import { commentBody, extractFingerprints, summaryBody, toReviewComment } from '../src/pr/format';
+import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
+
+const patch = [
+  '@@ -1,3 +1,5 @@',
+  ' function getUser(users, id) {',
+  '-  return users.find(u => u.id === id);',
+  '+  const user = users.find(u => u.id = id);',
+  '+  return user.name;',
+  ' }',
+  '@@ -10,2 +12,3 @@',
+  ' const x = 1;',
+  '+const y = 2;',
+  ' const z = 3;',
+].join('\n');
+const patches = new Map([['src/user.js', parsePatch(patch)]]);
+
+const finding = (over: Partial<PrFinding> = {}): PrFinding => ({
+  path: 'src/user.js',
+  line: 2,
+  severity: 'high',
+  category: 'bug',
+  title: 'Assignment instead of comparison',
+  explanation: 'u.id = id assigns, so the first user always matches.',
+  evidence: 'const user = users.find(u => u.id = id);',
+  suggestion: '  const user = users.find(u => u.id === id);',
+  ...over,
+});
+
+describe('quality gate', () => {
+  it('keeps a finding whose evidence matches an added line', () => {
+    const { kept, rejected } = applyQualityGate([finding()], patches);
+    expect(rejected).toEqual([]);
+    expect(kept[0]).toMatchObject({ line: 2, endLine: 2, suggestion: '  const user = users.find(u => u.id === id);' });
+  });
+
+  it('moves a finding whose line number is off by one to where its evidence is', () => {
+    const { kept } = applyQualityGate([finding({ line: 3 })], patches);
+    expect(kept[0].line).toBe(2);
+  });
+
+  it('rejects made-up evidence, unknown files, lines outside the diff and context-only lines', () => {
+    const { kept, rejected } = applyQualityGate(
+      [
+        finding({ evidence: 'eval(userInput)' }),
+        finding({ path: 'other.js' }),
+        finding({ line: 40, evidence: 'something far away' }),
+        finding({ line: 1, evidence: 'function getUser(users, id) {' }),
+        finding({ evidence: '   ' }),
+      ],
+      patches,
+    );
+    expect(kept).toEqual([]);
+    expect(rejected.map((r) => r.reason)).toEqual(['evidence_mismatch', 'unknown_file', 'evidence_mismatch', 'context_only', 'no_evidence']);
+  });
+
+  it('rejects a range that crosses two hunks', () => {
+    const { rejected } = applyQualityGate([finding({ line: 3, endLine: 13, evidence: 'return user.name;' })], patches);
+    expect(rejected[0].reason).toBe('not_in_diff');
+  });
+
+  it('drops duplicates and findings already posted on an earlier push', () => {
+    const f = finding();
+    const { kept, rejected } = applyQualityGate([f, { ...f }], patches);
+    expect(kept).toHaveLength(1);
+    expect(rejected[0].reason).toBe('duplicate');
+    const again = applyQualityGate([f], patches, { alreadyPosted: new Set([fingerprint(f)]) });
+    expect(again.rejected[0].reason).toBe('already_posted');
+  });
+
+  it('drops a suggestion that changes nothing, keeps the comment', () => {
+    const { kept } = applyQualityGate([finding({ suggestion: '```js\nconst user = users.find(u => u.id = id);\n```' })], patches);
+    expect(kept[0].suggestion).toBeUndefined();
+  });
+
+  it('sorts worst first and caps the number of comments', () => {
+    const findings = [
+      finding({ severity: 'low', title: 'a', line: 13, evidence: 'const y = 2;' }),
+      finding({ severity: 'critical', title: 'b' }),
+      finding({ severity: 'medium', title: 'c', line: 3, evidence: 'return user.name;' }),
+    ];
+    const { kept, overCap } = applyQualityGate(findings, patches, { maxComments: 2 });
+    expect(kept.map((k) => k.severity)).toEqual(['critical', 'medium']);
+    expect(overCap).toBe(1);
+  });
+});
+
+describe('file selection', () => {
+  const f = (filename: string, over: Partial<GithubPrFile> = {}): GithubPrFile => ({ filename, status: 'modified', additions: 1, deletions: 0, changes: 1, patch: '@@ -1 +1 @@\n+x', ...over });
+  it('skips lockfiles, assets, generated, deleted and diff-less files', () => {
+    const { review, skipped } = selectFiles([
+      f('src/a.ts'),
+      f('pnpm-lock.yaml'),
+      f('logo.png'),
+      f('dist/app.js'),
+      f('old.ts', { status: 'removed' }),
+      f('big.bin.txt', { patch: undefined }),
+      f('huge.ts', { patch: 'x'.repeat(50_000) }),
+    ]);
+    expect(review.map((r) => r.filename)).toEqual(['src/a.ts']);
+    expect(skipped.map((s) => s.reason)).toEqual(['lockfile', 'binary_or_asset', 'generated', 'deleted', 'no_diff', 'too_large']);
+  });
+  it('stops at the file limit', () => {
+    const { review, skipped } = selectFiles([f('a.ts'), f('b.ts'), f('c.ts')], { maxFiles: 2 });
+    expect(review).toHaveLength(2);
+    expect(skipped[0]).toEqual({ filename: 'c.ts', reason: 'over_limit' });
+  });
+});
+
+describe('formatting', () => {
+  it('writes a suggestion block and a hidden fingerprint that can be read back', () => {
+    const [k] = applyQualityGate([finding()], patches).kept;
+    const body = commentBody(k);
+    expect(body).toContain('**High · Bug: Assignment instead of comparison**');
+    expect(body).toContain('```suggestion\n  const user = users.find(u => u.id === id);\n```');
+    expect(extractFingerprints([body, 'unrelated'])).toEqual(new Set([k.fingerprint]));
+  });
+  it('uses start_line only for multi-line comments', () => {
+    const [k] = applyQualityGate([finding({ endLine: 3, evidence: 'const user = users.find(u => u.id = id);\nreturn user.name;' })], patches).kept;
+    expect(toReviewComment(k)).toMatchObject({ line: 3, start_line: 2, side: 'RIGHT', start_side: 'RIGHT' });
+    expect(toReviewComment({ ...k, endLine: 2 }).start_line).toBeUndefined();
+  });
+  it('summarises counts, skipped files and filtered findings', () => {
+    const [k] = applyQualityGate([finding()], patches).kept;
+    const s = summaryBody({ summary: 'Adds a helper.', findings: [k], reviewedFiles: 1, skipped: [{ filename: 'yarn.lock', reason: 'lockfile' }], filteredOut: 2, overCap: 0, alreadyPosted: 1, model: 'gemini-2.5-flash' });
+    expect(s).toContain('**1 issue found** (1 high).');
+    expect(s).toContain('`yarn.lock` (lockfile)');
+    expect(s).toContain('2 findings dropped by the quality check');
+    expect(s).toContain('1 issue already reported');
+  });
+});
+
+// ---- the whole job, with GitHub, AI and the database faked ----
+
+const job = { installationId: 7, repositoryId: 9, repoFullName: 'acme/app', number: 1, headSha: 'abc1234def', baseSha: 'b', title: 'Add getUser', authorLogin: 'dev', action: 'opened', deliveryId: 'd' };
+const first = { number: 1, max: 3, nextDelayMs: 10_000 };
+
+function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
+  const updates: Record<string, unknown>[] = [];
+  const notes: { type: string; userId: string }[] = [];
+  const reviews: { body: string; comments: unknown[] }[] = [];
+  const checks: { conclusion: string; title: string }[] = [];
+  const runReview = vi.fn(async () => ({
+    object: { summary: 'Adds a user lookup.', findings: [finding(), finding({ evidence: 'made up' })] },
+    provider: 'gemini' as const,
+    model: 'gemini-2.5-flash',
+    inputTokens: 100,
+    outputTokens: 50,
+    durationMs: 900,
+  }));
+  const d: PrDeps = {
+    loadInstallation: async () => ({ organizationId: 'org1', installedById: 'u1', suspended: false }),
+    loadRepository: async () => ({ private: true }),
+    loadPreferences: async () => null,
+    upsertReview: async () => ({ id: 'r1', status: 'queued' }),
+    updateReview: async (_id, data) => void updates.push(data),
+    github: {
+      pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 3, deletions: 1, changes: 4, patch }],
+      ownReviewComments: async () => [],
+      createReview: async (_i, _r, _n, review) => {
+        reviews.push(review);
+        return { html_url: 'https://github.com/acme/app/pull/1#review' };
+      },
+      createCheckRun: async () => 55,
+      completeCheckRun: async (_i, _r, _id, r) => void checks.push(r),
+      ...gh,
+    },
+    runReview,
+    notify: async (n) => void notes.push(n),
+    log: pino({ level: 'silent' }),
+    appUrl: 'http://localhost:3000',
+    ...over,
+  };
+  return { d, updates, notes, reviews, checks, runReview };
+}
+
+describe('processPullRequest', () => {
+  it('posts one review with the gated comments, completes the check and saves the review', async () => {
+    const t = deps();
+    await expect(processPullRequest('pr-9-1-abc', job, first, t.d)).resolves.toBe('done');
+    expect(t.runReview).toHaveBeenCalledWith(expect.objectContaining({ title: 'Add getUser' }), { preferences: null, privateCode: true });
+    expect(t.reviews).toHaveLength(1);
+    expect(t.reviews[0].comments).toHaveLength(1); // the made-up finding was dropped
+    expect(t.reviews[0].body).toContain('1 finding dropped by the quality check');
+    expect(t.checks).toEqual([expect.objectContaining({ conclusion: 'neutral', title: '1 issue found (1 high)' })]);
+    expect(t.updates.at(-1)).toMatchObject({ status: 'done', githubUrl: 'https://github.com/acme/app/pull/1#review', provider: 'gemini' });
+    expect(t.notes).toMatchObject([{ type: 'review_done', userId: 'u1' }]);
+  });
+
+  it('skips suspended installations and commits that were already reviewed', async () => {
+    const suspended = deps({ loadInstallation: async () => ({ organizationId: 'o', installedById: null, suspended: true }) });
+    await expect(processPullRequest('x', job, first, suspended.d)).resolves.toBe('skipped');
+    const done = deps({ upsertReview: async () => ({ id: 'r1', status: 'done' }) });
+    await expect(processPullRequest('x', job, first, done.d)).resolves.toBe('skipped');
+    expect(done.reviews).toHaveLength(0);
+  });
+
+  it('finishes with success and no AI call when nothing is reviewable', async () => {
+    const t = deps({}, { pullRequestFiles: async () => [{ filename: 'yarn.lock', status: 'modified', additions: 1, deletions: 1, changes: 2, patch: '@@ -1 +1 @@\n+x' }] });
+    await processPullRequest('x', job, first, t.d);
+    expect(t.runReview).not.toHaveBeenCalled();
+    expect(t.checks[0]).toMatchObject({ conclusion: 'success', title: 'Nothing to review' });
+  });
+
+  it('falls back to a summary-only review when GitHub rejects a comment position', async () => {
+    const createReview = vi
+      .fn()
+      .mockRejectedValueOnce(new GithubError('Unprocessable', 422))
+      .mockResolvedValueOnce({ html_url: 'https://github.com/x' });
+    const t = deps({}, { createReview });
+    await processPullRequest('x', job, first, t.d);
+    expect(createReview).toHaveBeenCalledTimes(2);
+    const second = createReview.mock.calls[1][3];
+    expect(second.comments).toEqual([]);
+    expect(second.body).toContain('### Issues');
+  });
+
+  it('keeps going when the check run cannot be created', async () => {
+    const t = deps({}, { createCheckRun: async () => Promise.reject(new Error('no checks permission')) });
+    await expect(processPullRequest('x', job, first, t.d)).resolves.toBe('done');
+    expect(t.checks).toEqual([]);
+  });
+
+  it('re-queues on a temporary failure and marks failed + notifies on the last attempt', async () => {
+    const boom = deps({ runReview: async () => Promise.reject(new Error('503 overloaded')) });
+    await expect(processPullRequest('x', job, first, boom.d)).rejects.toThrow('503');
+    expect(boom.updates.at(-1)).toEqual({ status: 'queued' });
+
+    const last = deps({ runReview: async () => Promise.reject(new Error('503 overloaded')) });
+    await expect(processPullRequest('x', job, { number: 3, max: 3, nextDelayMs: 0 }, last.d)).rejects.toThrow('503');
+    expect(last.updates.at(-1)).toMatchObject({ status: 'failed' });
+    expect(last.notes).toMatchObject([{ type: 'review_failed' }]);
+  });
+});

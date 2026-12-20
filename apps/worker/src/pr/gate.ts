@@ -1,0 +1,142 @@
+import { createHash } from 'node:crypto';
+import type { PrFinding } from '@codesage/ai';
+import type { ParsedPatch } from '@codesage/github';
+
+/**
+ * Quality gate: every AI finding must prove itself before it reaches GitHub.
+ * - the file is part of the PR
+ * - the quoted evidence matches the real code (small line-number slips are corrected)
+ * - the lines are inside the diff, in one hunk, and include at least one added line
+ * - not a duplicate, and not already posted on an earlier push
+ * - a suggestion is kept only when it is a real, small change
+ * - at most `maxComments`, worst first
+ */
+
+export interface GatedFinding extends PrFinding {
+  line: number;
+  endLine: number;
+  fingerprint: string;
+}
+
+export interface RejectedFinding {
+  finding: PrFinding;
+  reason: 'unknown_file' | 'no_evidence' | 'evidence_mismatch' | 'not_in_diff' | 'context_only' | 'duplicate' | 'already_posted';
+}
+
+export interface GateResult {
+  kept: GatedFinding[];
+  rejected: RejectedFinding[];
+  /** Valid findings left out because of the comment cap. */
+  overCap: number;
+}
+
+export interface GateOptions {
+  maxComments?: number;
+  /** Fingerprints of comments already on the PR. */
+  alreadyPosted?: Set<string>;
+  /** How far a finding may be moved to where its evidence really is. */
+  searchWindow?: number;
+}
+
+const SEVERITY_RANK = { critical: 0, high: 1, medium: 2, low: 3 } as const;
+const MAX_SPAN = 30;
+const MAX_SUGGESTION_LINES = 30;
+
+/** Whitespace-insensitive form used to compare code. */
+export const normalize = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+export function fingerprint(f: Pick<PrFinding, 'path' | 'title' | 'evidence'>): string {
+  const key = `${f.path}|${normalize(f.title).toLowerCase()}|${normalize(f.evidence)}`;
+  return createHash('sha1').update(key).digest('hex').slice(0, 12);
+}
+
+/** Removes a ``` fence the model may have wrapped around its suggestion. */
+function cleanSuggestion(s: string | undefined): string | undefined {
+  if (!s) return undefined;
+  const m = /^\s*```[\w-]*\n([\s\S]*?)\n?```\s*$/.exec(s);
+  const out = (m ? m[1] : s).replace(/\s+$/, '');
+  return out.trim() ? out : undefined;
+}
+
+/** Finds where the evidence lines sit, starting at `start`. */
+function matchesAt(patch: ParsedPatch, start: number, evidence: string[]): boolean {
+  return evidence.every((ev, i) => {
+    const l = patch.lines.get(start + i);
+    return l !== undefined && normalize(l.text).includes(ev);
+  });
+}
+
+function locate(patch: ParsedPatch, f: PrFinding, window: number): { line: number; endLine: number } | 'no_evidence' | 'evidence_mismatch' {
+  const evidence = f.evidence.split('\n').map(normalize).filter(Boolean);
+  if (evidence.length === 0) return 'no_evidence';
+  const reportedEnd = Math.max(f.line, f.endLine ?? f.line);
+  const span = Math.min(Math.max(reportedEnd - f.line + 1, evidence.length), MAX_SPAN);
+
+  // The reported range, joined, contains the evidence (also covers a partial quote).
+  const rangeText = Array.from({ length: span }, (_, i) => patch.lines.get(f.line + i)?.text ?? '').join('\n');
+  if (normalize(rangeText).includes(evidence.join(' '))) return { line: f.line, endLine: f.line + span - 1 };
+
+  // Otherwise look nearby: models are often off by a line or two.
+  for (let d = 1; d <= window; d++) {
+    for (const start of [f.line - d, f.line + d]) {
+      if (matchesAt(patch, start, evidence)) {
+        return { line: start, endLine: start + Math.max(evidence.length, span) - 1 };
+      }
+    }
+  }
+  return 'evidence_mismatch';
+}
+
+export function applyQualityGate(findings: PrFinding[], patches: Map<string, ParsedPatch>, opts: GateOptions = {}): GateResult {
+  const maxComments = opts.maxComments ?? 10;
+  const window = opts.searchWindow ?? 3;
+  const alreadyPosted = opts.alreadyPosted ?? new Set<string>();
+  const rejected: RejectedFinding[] = [];
+  const valid: GatedFinding[] = [];
+  const seen = new Set<string>();
+
+  for (const f of findings) {
+    const patch = patches.get(f.path);
+    if (!patch) {
+      rejected.push({ finding: f, reason: 'unknown_file' });
+      continue;
+    }
+    const where = locate(patch, f, window);
+    if (typeof where === 'string') {
+      rejected.push({ finding: f, reason: where });
+      continue;
+    }
+
+    const range = Array.from({ length: where.endLine - where.line + 1 }, (_, i) => patch.lines.get(where.line + i));
+    if (range.some((l) => !l) || new Set(range.map((l) => l!.hunk)).size > 1) {
+      rejected.push({ finding: f, reason: 'not_in_diff' });
+      continue;
+    }
+    if (!range.some((l) => l!.added)) {
+      rejected.push({ finding: f, reason: 'context_only' });
+      continue;
+    }
+
+    const fp = fingerprint(f);
+    if (alreadyPosted.has(fp)) {
+      rejected.push({ finding: f, reason: 'already_posted' });
+      continue;
+    }
+    if (seen.has(fp)) {
+      rejected.push({ finding: f, reason: 'duplicate' });
+      continue;
+    }
+    seen.add(fp);
+
+    let suggestion = cleanSuggestion(f.suggestion);
+    const original = range.map((l) => l!.text).join('\n');
+    if (suggestion && (normalize(suggestion) === normalize(original) || suggestion.split('\n').length > MAX_SUGGESTION_LINES)) {
+      suggestion = undefined;
+    }
+
+    valid.push({ ...f, line: where.line, endLine: where.endLine, suggestion, fingerprint: fp });
+  }
+
+  valid.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.path.localeCompare(b.path) || a.line - b.line);
+  return { kept: valid.slice(0, maxComments), rejected, overCap: Math.max(0, valid.length - maxComments) };
+}

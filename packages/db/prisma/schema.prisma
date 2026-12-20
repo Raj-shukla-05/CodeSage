@@ -179,6 +179,16 @@ model Review {
   outputTokens   Int          @default(0)
   durationMs     Int          @default(0)
   cached         Boolean      @default(false)
+  /// paste | github_pr
+  source         String       @default("paste")
+  /// Pull request reviews: one row per PR commit (the queue job id), so retries reuse it.
+  externalId     String?      @unique
+  repoFullName   String?
+  prNumber       Int?
+  prTitle        String?
+  headSha        String?
+  /// Link to the review posted on GitHub
+  githubUrl      String?
   createdAt      DateTime     @default(now())
 
   @@index([userId, createdAt(sort: Desc)])
