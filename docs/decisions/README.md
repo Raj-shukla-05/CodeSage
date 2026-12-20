@@ -1,0 +1,17 @@
+# Decisions (ADRs)
+
+One short file per lasting decision: what we chose, why, and what it costs us. Add a new file instead of editing an old one; mark replaced ones "Superseded by NNNN".
+
+| # | Decision | Date |
+| --- | --- | --- |
+| [0001](0001-postgres-prisma-pgvector.md) | PostgreSQL + Prisma + pgvector | 2026-12-03 |
+| [0002](0002-nextjs-full-stack.md) | Next.js as the full-stack app, separate worker | 2026-12-03 |
+| [0003](0003-better-auth.md) | Better Auth for auth and workspaces | 2026-12-03 |
+| [0004](0004-multi-provider-ai.md) | Gemini default with provider fallback, no fake reviews | 2026-12-03 |
+| [0005](0005-bullmq-worker.md) | Reviews run as BullMQ jobs with live progress | 2026-12-04 |
+| [0006](0006-unverified-users-cannot-review.md) | Unverified users can sign in but not run reviews | 2026-12-04 |
+| [0007](0007-personal-workspaces.md) | Every user has a personal workspace | 2026-12-04 |
+| [0008](0008-local-dev-before-deploy.md) | Build PR reviews locally with a tunnel; deploy later | 2026-12-05 |
+| [0009](0009-plan-v2-quality-first.md) | Plan v2: quality-first reviews | 2026-12-20 |
+| [0010](0010-local-ai-and-openrouter.md) | Local AI and OpenRouter in a model router | 2026-12-20 |
+| [0011](0011-reuse-reposentinel.md) | Reuse RepoSentinel code where it fits | 2026-12-20 |

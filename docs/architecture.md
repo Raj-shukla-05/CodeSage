@@ -1,0 +1,74 @@
+# Architecture
+
+## Overview
+
+```
+ Browser ──▶ apps/web (Next.js: pages + API routes + Better Auth)
+                │            │                    ▲
+                │ enqueue    │ SQL                │ SSE (progress, notifications)
+                ▼            ▼                    │
+              Redis ◀──── PostgreSQL + pgvector   │
+   (BullMQ queues, pub/sub,  (users, workspaces,  │
+    rate-limit counters)      reviews, GitHub)    │
+                │                                 │
+                ▼                                 │
+         apps/worker (BullMQ) ── publishes events ┘
+                │
+                ├──▶ AI providers (Gemini → Claude → OpenAI fallback)
+                ├──▶ Resend (email)
+                └──▶ GitHub API (installation tokens)
+
+ GitHub ──webhook──▶ /api/github/webhook ──▶ queue "pr-reviews" ──▶ worker
+```
+
+A modular monolith (one Next.js app) plus one background worker. Slow AI work never runs inside a web request.
+
+## Packages
+
+| Package | Role |
+| --- | --- |
+| `apps/web` | UI, REST API, auth, SSE endpoints, webhook receiver |
+| `apps/worker` | Runs review jobs, PR jobs (placeholder), cleanup tasks |
+| `packages/db` | Prisma schema, migrations, client |
+| `packages/ai` | Review schema, prompts, preferences, provider fallback, cache |
+| `packages/queue` | BullMQ queue definitions (`reviews`, `pr-reviews`) |
+| `packages/notify` | Notification inbox, live push, email rules |
+| `packages/github` | GitHub App JWT, installation tokens, API calls, webhook verification |
+| `packages/logger` | Pino logger with redaction |
+
+## Paste review flow
+
+```
+Client            Web API                 Redis/Queue        Worker              AI
+  │ POST /review    │                          │                │                 │
+  │────────────────▶│ save row "queued"        │                │                 │
+  │                 │ enqueue (5 s timeout) ──▶│                │                 │
+  │ 202 {id}        │                          │ job ──────────▶│ status running  │
+  │◀────────────────│                          │                │ review ────────▶│
+  │ GET …/events    │ subscribe review-events  │                │◀────────────────│
+  │────────────────▶│◀──────── progress ───────│◀── publish ────│ save, done      │
+  │ SSE done        │                          │                │ notify()        │
+  │◀────────────────│                          │                │                 │
+```
+3 attempts with backoff; if the stream drops, the endpoint polls the DB every 3 s.
+
+## GitHub App flow
+
+```
+Owner/admin ─▶ /api/github/install ─▶ GitHub install page ─▶ /api/github/callback
+   (signed state + cookie checked, user token used once to list installations, never stored)
+   → installation linked to the workspace → repos synced → /app/repositories
+
+GitHub ─▶ /api/github/webhook
+   signature check → dedupe by delivery id → plan:
+     installation deleted / suspended / repos changed → update DB
+     pull_request opened|reopened|synchronize|ready_for_review → queue "pr-reviews"
+```
+
+## Multi-tenancy
+
+Every user gets a personal workspace; teams are extra workspaces (Better Auth organizations) with owner/admin/member roles. Every query is scoped by `organizationId`, checked against membership in the database.
+
+## Planned (plan v2)
+
+PR review pipeline with a quality gate (evidence check, diff-line check, judge model, comment cap), model router (local Ollama, OpenRouter, Gemini, Claude), scanners in Docker, RAG over Tree-sitter chunks in pgvector, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.

@@ -9,8 +9,9 @@ next-env.d.ts
 .env.*
 !.env.example
 
-# Local AI session notes (kept out of the repo)
-CLAUDE.md
+# Private notes: session memory, plan, worklog, research (kept out of the repo)
+CLAUDE.local.md
+docs/internal/
 plan.md
 .claude/
 

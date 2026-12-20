@@ -1,0 +1,124 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Cursor, Codex, …) working in this repo. Humans: see [README.md](README.md).
+
+## Project
+
+**CodeSage** is an AI code reviewer being grown into a SaaS: a GitHub App that reviews pull requests (inline comments, one-click fixes, summary, Check Run), codebase-aware reviews (RAG), teams and billing. Today: paste code → queued AI review with live progress → saved per workspace; team workspaces with roles and invites; settings; notifications; GitHub App connect + webhooks.
+
+## Working rules
+
+- **Commit after every finished task. Never push** until the user explicitly says "push".
+- Commit messages: plain, describe what changed. **No AI attribution, no Co-Authored-By lines.**
+- Explain a feature to the user in plain language **before** building it. Short answers, diagrams over paragraphs.
+- Before overwriting or deleting anything, look at it first. Don't stop processes you didn't start.
+- Never commit secrets: `.env*`, `secrets/`, `*.pem` are ignored; keep it that way.
+- After each task, do the **end-of-task routine** below without being asked.
+
+### End-of-task routine
+
+1. Tests and typecheck pass (`pnpm test`, `pnpm typecheck`); run the app for real when the change is user-facing.
+2. Add an entry to `docs/internal/worklog.md` (what, commits, how verified, gotchas).
+3. Rewrite the "Current state / Where we stopped / Next up" sections of `CLAUDE.local.md`.
+4. Tick the box in `docs/internal/plan.md`.
+5. New lasting decision → new file in `docs/decisions/`. User-visible change → `CHANGELOG.md`.
+6. Commit.
+
+## Where things live
+
+| File | Purpose | In git? |
+| --- | --- | --- |
+| `README.md` | What CodeSage is, how to run it (humans) | yes |
+| `AGENTS.md` | This file: rules, stack, commands, conventions | yes |
+| `CLAUDE.md` | Claude-specific additions; loads this file | yes |
+| `CLAUDE.local.md` | **Session memory**: current state, where we stopped, next up, local-only setup notes | no |
+| `CHANGELOG.md` | User-visible changes | yes |
+| `docs/architecture.md` | How the system fits together (diagrams) | yes |
+| `docs/decisions/` | One short file per lasting decision (ADRs) | yes |
+| `docs/internal/plan.md` | Roadmap (plan v2, phases A–H) | no |
+| `docs/internal/plan-v1.md` | Original plan (kept for history) | no |
+| `docs/internal/worklog.md` | Detailed log of every session | no |
+| `docs/internal/research/` | Competitor and benchmark studies | no |
+| `friends repo/RepoSentinel` | Friend's project, cloned for reference; code reuse approved | no (`.git/info/exclude`) |
+
+## Tech stack
+
+- **Monorepo:** pnpm 11 workspaces — `apps/web`, `apps/worker`, `packages/db`, `packages/ai`, `packages/queue`, `packages/logger`, `packages/notify`, `packages/github`.
+- **Web (`apps/web`):** Next.js 15.5 App Router, React **19.1.1 (pinned — 19.3 broke Next 15's layout router)**. All TypeScript (allowJs off). Shared types in `src/types.ts`. lucide-react, plain CSS. API client is a typed `fetch` wrapper (`src/api/reviewApi.ts`).
+- **Auth:** Better Auth 1.7 — email/password + GitHub OAuth (account linking), email verification + password reset via Resend, organization plugin (workspaces), changeEmail + deleteUser. Prisma adapter, `nextCookies` plugin (must stay last). Route `src/app/api/auth/[...all]/route.ts`; server `src/lib/auth.ts`; client `src/lib/auth-client.ts` wrapped by `src/context/AuthContext.tsx`. Review state: `src/context/ReviewContext.tsx`. Auth inputs: `components/auth/TextField.tsx` (flex layout so icons never overlap text).
+- **Env validation:** `src/lib/env.ts` (Zod), run at start from `src/instrumentation.ts`.
+- **DB (`packages/db`):** PostgreSQL 17 + pgvector (Docker), Prisma 6.19. Models: Better Auth tables (user, session, account, verification, organization, member, invitation) + review, review_settings, notification, notification_settings, github_installation, github_repository, github_webhook_delivery.
+- **AI (`packages/ai`):** Vercel AI SDK 4.3 (`generateObject` + Zod). Providers: Gemini (default `gemini-2.5-flash`, fallback model `gemini-2.5-flash-lite`), Anthropic (`claude-sonnet-5-5`), OpenAI (`gpt-4.1-mini`). `AI_PROVIDER` is tried first; others with keys are fallbacks. No fake review — 502 if all fail. Review preferences in `preferences.ts`. In-process LRU cache (key includes preferences).
+- **Worker (`apps/worker`):** BullMQ worker run with tsx. Reads `apps/web/.env.local` in dev. `processReview.ts` = job logic (dependency-injected, tested); `index.ts` wires Prisma/AI/Redis, re-queues orphaned reviews on start, graceful shutdown. `WORKER_CONCURRENCY` (5). Has a placeholder `pr-reviews` consumer (Phase A replaces it).
+- **Review flow:** `POST /api/review` → row `queued` → enqueue (job id = review id, 5 s timeout → 503) → worker sets running/done/failed and publishes `review-events:<id>` → `GET /api/reviews/[id]/events` (SSE + 3 s DB poll fallback) → client fetches the review. 3 attempts, backoff 5 s/10 s; "no provider configured" is unrecoverable. History lists `done` only.
+- **Notifications (`packages/notify`):** `notify()` saves a row, publishes on Redis `notifications:<userId>`, emails if `notification_settings` allow (`rules.ts`). Sources: worker (review_done / review_critical / review_failed) and auth org hooks (`apps/web/src/lib/notifications.ts`: invited, member_joined, role_changed). Read notifications older than 90 days pruned by the worker.
+- **Rate limits:** `src/lib/rateLimitCore.ts` (pure, tested) + `src/lib/rateLimit.ts` (Redis Lua, keys `rl:*`, in-memory fallback, 429 + Retry-After). Table below.
+- **GitHub App (`packages/github`, no deps):** app JWT (RS256), cached installation tokens, code exchange, user installations, repos, uninstall, webhook signature check + pure `planWebhook`. Web: `lib/github.ts`, `lib/githubState.ts` (HMAC-signed state + httpOnly cookie `cs_gh_state`), `lib/githubWebhook.ts` (dedupe via `github_webhook_delivery`, install/suspend/repo sync, PR events → queue `pr-reviews`, job id `pr-<repo>-<n>-<sha>`). Routes under `/api/github/*`. Page `/app/repositories`.
+- **Logging:** Pino via `@codesage/logger` (pretty in worker dev, JSON otherwise, redacts code/tokens). Web uses `src/lib/logger.ts`.
+- **Tests:** Vitest in ai, github, queue, notify, worker, web (70 tests). **CI:** `.github/workflows/ci.yml` — install, prisma generate, typecheck, test, build.
+- **Local services:** `docker-compose.yml` → Postgres **localhost:5433** (user/pass/db `codesage`), Redis 6379.
+
+## Commands
+
+```bash
+pnpm db:up          # docker compose up -d (Postgres + Redis)
+pnpm db:migrate     # prisma migrate dev (packages/db)
+pnpm dev            # web (:3000) + worker; pnpm dev:web / pnpm dev:worker separately
+pnpm build | pnpm test | pnpm typecheck
+```
+
+Env: `apps/web/.env.local` (template `apps/web/.env.example`; the worker reads the same file) and `packages/db/.env` (DATABASE_URL for the Prisma CLI).
+
+## Routes
+
+| Route | File |
+| --- | --- |
+| `/` | app/page.tsx → views/Landing (components/landing/*) |
+| `/login`, `/register`, `/forgot-password`, `/reset-password` | views/* + layouts/AuthLayout |
+| `/app` | views/Overview.tsx (real stats via `/api/stats`, `/api/activity`) |
+| `/app/review` | views/Dashboard — review editor + history |
+| `/app/repositories` | views/Repositories.tsx — GitHub installations + repos |
+| `/app/members` | views/Members.tsx |
+| `/app/settings?tab=profile\|workspace\|review\|notifications` | views/Settings.tsx + components/settings/* |
+| `/accept-invitation/[id]` | views/AcceptInvitation.tsx |
+| `/review/[id]` | views/ReviewDetail |
+| API | `POST /api/review` (202), `GET /api/reviews`, `GET/DELETE /api/reviews/[id]`, `GET /api/reviews/[id]/events` (SSE), `GET /api/stats`, `GET /api/activity`, `GET/PUT /api/settings/review`, `GET/PUT /api/settings/notifications`, `GET /api/notifications`, `POST /api/notifications/read`, `GET /api/notifications/stream`, `/api/github/{install,callback,installations,installations/[id],webhook}` |
+
+`src/middleware.ts`: signed-out users on /app, /review → `/login?next=…` (/accept-invitation → `/register?next=…`); signed-in users on /login, /register → `?next` or /app. Cookie check only; routes verify the session.
+
+## Rate limits (keep in sync with `rateLimitCore.ts`)
+
+| What | Per | Free | Pro (not sold yet) |
+| --- | --- | --- | --- |
+| Reviews (`POST /api/review`) | user | 10/min **and** 50/day | 30/min and 1000/day |
+| Sign-in | IP | 10/min | same |
+| Sign-up | IP | 5/hour | same |
+| Email links (reset, verify, change email) | IP | 5/hour | same |
+| Workspace invites | IP | 20/hour | same |
+
+Everyone is on free (`planFor()` returns `free` until billing). Fixed windows; Redis keys `rl:<rule>:<who>:<windowMs>`. Not limited yet: read endpoints, settings updates, token budgets.
+
+## Conventions
+
+- New logic goes in a pure, dependency-injected function with Vitest tests; route/worker files only wire things up.
+- Validate every external input with Zod. Never trust code under review: it's fenced as untrusted data in prompts.
+- API responses keep the old shapes (`success`, `review`, `items`, `pagination`, `_id` alias).
+- Org client calls pass `organizationId` explicitly (a new session starts in the personal workspace).
+
+## Design system
+
+Dark charcoal + champagne/gold. Tokens: bg `#101112`, sidebar `#151618`, card `#1B1C1F`, elevated `#222326`, champagne `#F2D8B5`, gold `#C99A4A`, text `#F5F3EF` / `#A5A5A5`; green `#7CC495`, amber `#D9A441`, red `#E0705F`. Fonts: Manrope, Inter, Fira Code. **No blue/purple, no emoji.** Styles in `apps/web/src/styles/`: globals.css, landing.css (`.lp`), auth.css (`.auth`), app.css (`.ap`).
+
+## Gotchas (Windows dev machine)
+
+- **Smart App Control** blocks freshly downloaded native `.node` binaries → Rollup overridden to `@rollup/wasm-node`. If a native module is blocked, look for a wasm build.
+- pnpm 11 needs `allowBuilds` in `pnpm-workspace.yaml` for packages with install scripts.
+- Native Postgres owns 5432 → Docker uses 5433. Repo-local `core.autocrlf=false`.
+- A background `next dev` can survive its task → kill the PID listening on :3000 (never kill all msedge.exe).
+- Screenshots: headless Edge against a **production** server (`next build && next start`) with its own `--user-data-dir`; dev HMR makes it hang. Signed-in pages → verify with curl + session cookie.
+- After a Prisma schema change a running `pnpm dev` keeps the old client (cached on globalThis) → restart the dev server.
+- `pnpm -r typecheck` may show TS6053 for `.next/types/...` while a dev server restarts — noise.
+- Build warning "Can't resolve '@valkey/valkey-glide'" from bullmq is harmless.
+- Appending to `.env.local` when its last line has no newline glues lines together — check first.
+- Migrations: an unedited migration adding a required column fails → fix SQL, `migrate resolve --rolled-back`, `migrate deploy`, delete the stale row in `_prisma_migrations`.
+- GitHub delivery ids exceed JS number precision → parse as text.
