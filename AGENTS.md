@@ -10,7 +10,8 @@ Instructions for AI coding agents (Claude Code, Cursor, Codex, …) working in t
 
 - **Commit after every finished task. Never push** until the user explicitly says "push".
 - Commit messages: plain, describe what changed. **No AI attribution, no Co-Authored-By lines.**
-- Explain a feature to the user in plain language **before** building it. Short answers, diagrams over paragraphs.
+- **Plan before acting:** before any code change, give a short plain-language plan (what and why, a few bullets). For a new feature or anything risky, **wait for the user's OK** before editing files. Small fixes inside an agreed task can go ahead.
+- Short answers, bullets and diagrams over paragraphs. Challenge the user's assumptions when they look wrong; prefer the simplest MVP that works.
 - Before overwriting or deleting anything, look at it first. Don't stop processes you didn't start.
 - Never commit secrets: `.env*`, `secrets/`, `*.pem` are ignored; keep it that way.
 - After each task, do the **end-of-task routine** below without being asked.
