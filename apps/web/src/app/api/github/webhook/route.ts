@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { Prisma, prisma } from '@codesage/db';
+import { prisma } from '@codesage/db';
 import { enqueuePrReview } from '@codesage/queue';
 import { githubApp, syncRepositories } from '@/lib/github';
 import { handleGithubWebhook } from '@/lib/githubWebhook';
@@ -27,13 +27,9 @@ export async function POST(req: NextRequest) {
       {
         secret,
         recordDelivery: async (d) => {
-          try {
-            await prisma.githubWebhookDelivery.create({ data: d });
-            return true;
-          } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return false;
-            throw e;
-          }
+          // ON CONFLICT DO NOTHING: 0 rows inserted means we've seen this delivery.
+          const { count } = await prisma.githubWebhookDelivery.createMany({ data: [d], skipDuplicates: true });
+          return count === 1;
         },
         forgetDelivery: async (id) => {
           await prisma.githubWebhookDelivery.deleteMany({ where: { id } });

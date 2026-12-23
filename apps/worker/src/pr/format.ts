@@ -24,7 +24,8 @@ export function extractFingerprints(bodies: string[]): Set<string> {
 
 export function commentBody(f: GatedFinding): string {
   const parts = [`**${SEVERITY[f.severity]} · ${CATEGORY[f.category]}: ${f.title}**`, '', f.explanation];
-  if (f.suggestion) parts.push('', '```suggestion', f.suggestion, '```');
+  if (f.suggestion && f.manualFix) parts.push('', 'Suggested fix (apply by hand, it may change nearby lines too):', '', '```', f.suggestion, '```');
+  else if (f.suggestion) parts.push('', '```suggestion', f.suggestion, '```');
   parts.push('', `<!-- codesage:fp=${f.fingerprint} -->`);
   return parts.join('\n');
 }

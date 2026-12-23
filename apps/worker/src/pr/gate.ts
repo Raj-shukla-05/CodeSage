@@ -8,7 +8,8 @@ import type { ParsedPatch } from '@codesage/github';
  * - the quoted evidence matches the real code (small line-number slips are corrected)
  * - the lines are inside the diff, in one hunk, and include at least one added line
  * - not a duplicate, and not already posted on an earlier push
- * - a suggestion is kept only when it is a real, small change
+ * - a suggestion is kept only when it is a real, small change, and is one-click
+ *   only when it can't leave old copies of nearby lines behind
  * - at most `maxComments`, worst first
  */
 
@@ -16,6 +17,8 @@ export interface GatedFinding extends PrFinding {
   line: number;
   endLine: number;
   fingerprint: string;
+  /** The fix may also rewrite lines outside line..endLine: show it as plain code, not a commit button. */
+  manualFix?: boolean;
 }
 
 export interface RejectedFinding {
@@ -56,6 +59,24 @@ function cleanSuggestion(s: string | undefined): string | undefined {
   const m = /^\s*```[\w-]*\n([\s\S]*?)\n?```\s*$/.exec(s);
   const out = (m ? m[1] : s).replace(/\s+$/, '');
   return out.trim() ? out : undefined;
+}
+
+/**
+ * GitHub replaces exactly line..endLine. A longer suggestion is safe only when it
+ * adds lines around the original ones; otherwise the model probably rewrote
+ * neighbouring lines too, and committing it would leave the old ones in place.
+ */
+function mayOverlapNeighbours(patch: ParsedPatch, line: number, endLine: number, suggestion: string): boolean {
+  const suggested = suggestion.split('\n').map(normalize).filter(Boolean);
+  const textAt = (n: number) => normalize(patch.lines.get(n)?.text ?? '');
+  const original = Array.from({ length: endLine - line + 1 }, (_, i) => textAt(line + i)).filter(Boolean);
+  const extra = suggested.length - original.length;
+  if (extra <= 0) return false;
+  if (!original.every((l) => suggested.includes(l))) return true;
+  for (let d = 1; d <= extra; d++) {
+    if ([textAt(line - d), textAt(endLine + d)].some((l) => l && suggested.includes(l))) return true;
+  }
+  return false;
 }
 
 /** Finds where the evidence lines sit, starting at `start`. */
@@ -134,7 +155,8 @@ export function applyQualityGate(findings: PrFinding[], patches: Map<string, Par
       suggestion = undefined;
     }
 
-    valid.push({ ...f, line: where.line, endLine: where.endLine, suggestion, fingerprint: fp });
+    const manualFix = suggestion !== undefined && mayOverlapNeighbours(patch, where.line, where.endLine, suggestion);
+    valid.push({ ...f, line: where.line, endLine: where.endLine, suggestion, manualFix, fingerprint: fp });
   }
 
   valid.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.path.localeCompare(b.path) || a.line - b.line);

@@ -79,6 +79,49 @@ describe('quality gate', () => {
     expect(kept[0].suggestion).toBeUndefined();
   });
 
+  // From the first live review: multi-line fixes anchored to a single line.
+  describe('one-click safety', () => {
+    const py = new Map([
+      [
+        'h.py',
+        parsePatch(
+          [
+            '@@ -0,0 +1,6 @@',
+            '+def find(conn, email):',
+            "+    query = f\"SELECT 1 WHERE email = '{email}'\"",
+            '+    return conn.execute(query).fetchall()',
+            '+def rate(results):',
+            '+    valid = sum(results)',
+            '+    return valid / len(results)',
+          ].join('\n'),
+        ),
+      ],
+    ]);
+    const gate = (over: Partial<PrFinding>) => applyQualityGate([finding({ path: 'h.py', ...over })], py).kept[0];
+    const query = "query = f\"SELECT 1 WHERE email = '{email}'\"";
+    const sqlFix = '    query = "SELECT 1 WHERE email = ?"\n    return conn.execute(query, (email,)).fetchall()';
+
+    it('shows a fix that rewrites the next line as plain code', () => {
+      const f = gate({ line: 2, evidence: query, suggestion: sqlFix });
+      expect(f.manualFix).toBe(true);
+      expect(commentBody(f)).not.toContain('```suggestion');
+      expect(commentBody(f)).toContain(sqlFix);
+    });
+
+    it('shows a fix that repeats the previous line as plain code', () => {
+      const f = gate({ line: 6, evidence: 'return valid / len(results)', suggestion: '    if not results:\n        return 0\n    valid = sum(results)\n    return valid / len(results)' });
+      expect(f.manualFix).toBe(true);
+    });
+
+    it('keeps one-click when the range covers the fix, or lines are only added', () => {
+      const covered = gate({ line: 2, endLine: 3, evidence: query, suggestion: sqlFix });
+      expect(covered.manualFix).toBe(false);
+      expect(commentBody(covered)).toContain('```suggestion');
+      const guard = gate({ line: 6, evidence: 'return valid / len(results)', suggestion: '    if not results:\n        return 0\n    return valid / len(results)' });
+      expect(guard.manualFix).toBe(false);
+    });
+  });
+
   it('sorts worst first and caps the number of comments', () => {
     const findings = [
       finding({ severity: 'low', title: 'a', line: 13, evidence: 'const y = 2;' }),
