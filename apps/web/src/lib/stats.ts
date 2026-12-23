@@ -1,5 +1,6 @@
 import { prisma } from '@codesage/db';
-import { DAY_MS, asIssues, buildActivity, isSerious, percentChange } from './statsMath';
+import { DAY_MS, asIssues, isSerious, percentChange } from './statsMath';
+import { buildActivity } from './activity';
 
 const WINDOW_DAYS = 30;
 
@@ -94,6 +95,9 @@ export async function getRecentReviews(organizationId: string, take = 8) {
     select: {
       id: true,
       language: true,
+      repoFullName: true,
+      prNumber: true,
+      prTitle: true,
       detectedIssues: true,
       durationMs: true,
       createdAt: true,
@@ -105,6 +109,9 @@ export async function getRecentReviews(organizationId: string, take = 8) {
     return {
       id: r.id,
       language: r.language,
+      repoFullName: r.repoFullName,
+      prNumber: r.prNumber,
+      prTitle: r.prTitle,
       issues: issues.length,
       serious: issues.filter(isSerious).length,
       critical: issues.filter((i) => i.severity === 'critical').length,
@@ -125,6 +132,8 @@ export async function getActivity(organizationId: string, limit = 10) {
       id: true,
       status: true,
       language: true,
+      repoFullName: true,
+      prNumber: true,
       detectedIssues: true,
       error: true,
       createdAt: true,

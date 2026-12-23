@@ -47,7 +47,7 @@ export const Overview = () => {
           </div>
           {stats && <p className="ap-stats__note ap-muted">Last {stats.windowDays} days in this workspace · {stats.totalReviewsAllTime} review{stats.totalReviewsAllTime === 1 ? '' : 's'} all time</p>}
           <div className="ap-grid">
-            <RecentReviews reviews={recent} query={search} notify={notify} />
+            <RecentReviews reviews={recent} query={search} />
             <ActivityPanel />
             <ReviewBanner />
             <QuickActions notify={notify} />

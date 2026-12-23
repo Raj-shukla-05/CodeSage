@@ -9,6 +9,7 @@ import ImprovedCode from '../components/review/ImprovedCode';
 import ExplanationPanel from '../components/review/ExplanationPanel';
 import IssueList from '../components/review/IssueList';
 import SuggestionPanel from '../components/review/SuggestionPanel';
+import PullRequestReview from '../components/review/PullRequestReview';
 import Loader from '../components/common/Loader';
 import Toast from '../components/common/Toast';
 import { ArrowLeft, Play } from 'lucide-react';
@@ -50,6 +51,8 @@ export const ReviewDetail = () => {
     );
   }
 
+  const isPr = activeReview.source === 'github_pr';
+
   return (
     <AppShell page="Code Reviews">
       <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -83,14 +86,13 @@ export const ReviewDetail = () => {
             <span>Back to reviews</span>
           </button>
 
-          <div style={{
-            fontSize: '0.82rem',
-            fontWeight: '600',
-            color: 'var(--text-secondary)'
-          }}>
-            Reviewing Language: <strong style={{ textTransform: 'uppercase', color: 'var(--secondary)' }}>{activeReview.language}</strong>
-          </div>
+          {!isPr && (
+            <div style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
+              Reviewing Language: <strong style={{ textTransform: 'uppercase', color: 'var(--secondary)' }}>{activeReview.language}</strong>
+            </div>
+          )}
         </div>
+        {isPr ? <PullRequestReview review={activeReview} /> : <>
         <div className="split-viewer">
           <div className="glass-panel" style={{
             display: 'flex',
@@ -161,6 +163,7 @@ export const ReviewDetail = () => {
           <IssueList issues={activeReview.detectedIssues} />
           <SuggestionPanel suggestions={activeReview.suggestions} />
         </div>
+        </>}
 
       </div>
 

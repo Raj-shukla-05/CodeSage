@@ -7,6 +7,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 ### Pull request reviews (Phase A) — 2026-12-24
 - CodeSage reviews pull requests on GitHub: one review with a summary, inline comments, one-click fixes and a `CodeSage` check.
 - One-click fixes are offered only when they can't leave old code behind; other fixes are shown as plain code.
+- Pull request reviews have their own page: summary, issues by file, suggested fixes, the reviewed diff and a link to GitHub. Lists show the repo and PR number.
+- Repositories page points to the workspace where GitHub is connected, with a Switch button.
+- Fixed: graphs overlapping the text in the Overview cards.
 - Fixed: a redelivered GitHub webhook could answer with a server error instead of being skipped.
 
 ### GitHub App (Phase 2, steps 1–2) — 2026-12-14

@@ -14,6 +14,13 @@ export function toReviewDto(r: Review) {
     suggestions: r.suggestions,
     provider: r.provider,
     model: r.model,
+    source: r.source,
+    repoFullName: r.repoFullName,
+    prNumber: r.prNumber,
+    prTitle: r.prTitle,
+    headSha: r.headSha,
+    githubUrl: r.githubUrl,
+    durationMs: r.durationMs,
     createdAt: r.createdAt,
   };
 }

@@ -1,17 +1,26 @@
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
-export type IssueType = 'bug' | 'security' | 'performance' | 'style' | 'readability';
+export type IssueType = 'bug' | 'security' | 'performance' | 'style' | 'readability' | 'maintainability';
 
 export interface Issue {
   type: IssueType;
   severity: Severity;
   line: number | null;
+  /** Pull request reviews only */
+  path?: string;
   description: string;
   recommendation: string;
 }
 
+/** Set when the review came from a GitHub pull request, null for pasted code. */
+export interface PullRequestInfo {
+  repoFullName: string | null;
+  prNumber: number | null;
+  prTitle: string | null;
+}
+
 export type ReviewStatus = 'queued' | 'running' | 'done' | 'failed';
 
-export interface Review {
+export interface Review extends PullRequestInfo {
   id: string;
   _id: string;
   status: ReviewStatus;
@@ -24,10 +33,14 @@ export interface Review {
   suggestions: string[];
   provider: string;
   model: string;
+  source: 'paste' | 'github_pr';
+  headSha: string | null;
+  githubUrl: string | null;
+  durationMs: number;
   createdAt: string;
 }
 
-export interface HistoryItem {
+export interface HistoryItem extends PullRequestInfo {
   id: string;
   _id: string;
   language: string;

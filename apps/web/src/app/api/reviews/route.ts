@@ -20,7 +20,7 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
-      select: { id: true, language: true, explanation: true, detectedIssues: true, createdAt: true, user: { select: { name: true } } },
+      select: { id: true, language: true, repoFullName: true, prNumber: true, prTitle: true, explanation: true, detectedIssues: true, createdAt: true, user: { select: { name: true } } },
     }),
   ]);
 

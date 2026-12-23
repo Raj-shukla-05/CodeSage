@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { History, Search, RefreshCw, XCircle } from 'lucide-react';
 import { useReview } from '@/context/ReviewContext';
+import { matchesReview } from '@/lib/prReview';
 import HistoryCard from './HistoryCard';
 import Pagination from './Pagination';
 
@@ -30,7 +31,7 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
 
   // Filter history client-side based on search query
   const filteredHistory = history.filter((item) =>
-    (item.language || '').toLowerCase().includes(searchQuery.toLowerCase().trim())
+    matchesReview(item, searchQuery)
   );
 
   return (
@@ -86,7 +87,7 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="custom-input"
-            placeholder="Search language..."
+            placeholder="Search language or repo..."
             style={{
               paddingLeft: '36px',
               paddingTop: '8px',
@@ -139,7 +140,7 @@ export const HistorySidebar = ({ onSelectReview, activeReviewId, onDeleteReview 
           }}>
             <XCircle size={24} color="var(--text-muted)" />
             <span style={{ fontSize: '0.8rem', fontWeight: '500' }}>
-              {searchQuery ? 'No matching language found.' : 'No review history yet.'}
+              {searchQuery ? 'No matching reviews.' : 'No review history yet.'}
             </span>
           </div>
         ) : (

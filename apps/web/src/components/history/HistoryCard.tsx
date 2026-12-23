@@ -1,12 +1,15 @@
 'use client';
 
 import React from 'react';
-import { Terminal, Calendar, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
+import { GitPullRequest, Terminal, Calendar, AlertCircle, Trash2, ArrowRight } from 'lucide-react';
 import { formatDate } from '../../utils/formatDate';
+import { reviewLabel } from '@/lib/prReview';
 import type { HistoryItem } from '@/types';
 
 export const HistoryCard = ({ review, active, onClick, onDelete }: { review: HistoryItem; active: boolean; onClick: (id: string) => void; onDelete: (id: string) => void }) => {
-  const { _id, language, explanation, detectedIssues = [], createdAt } = review;
+  const { _id, detectedIssues = [], createdAt } = review;
+  const isPr = Boolean(review.prNumber);
+  const Icon = isPr ? GitPullRequest : Terminal;
 
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation(); // Avoid triggering card selection click
@@ -44,14 +47,15 @@ export const HistoryCard = ({ review, active, onClick, onDelete }: { review: His
         justifyContent: 'space-between'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <Terminal size={14} color={active ? 'var(--primary)' : 'var(--text-secondary)'} />
+          <Icon size={14} color={active ? 'var(--primary)' : 'var(--text-secondary)'} style={{ flexShrink: 0 }} />
           <span style={{
             fontSize: '0.82rem',
             fontWeight: '700',
-            textTransform: 'uppercase',
-            letterSpacing: '0.05em',
+            textTransform: isPr ? 'none' : 'uppercase',
+            letterSpacing: isPr ? 'normal' : '0.05em',
+            overflowWrap: 'anywhere',
             color: active ? '#f5f3ef' : 'var(--text-secondary)'
-          }}>{language}</span>
+          }}>{isPr ? reviewLabel(review) : review.language}</span>
         </div>
 
         <button

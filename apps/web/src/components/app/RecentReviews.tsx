@@ -4,13 +4,14 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { ScanSearch, ArrowRight, Github } from 'lucide-react';
 import type { RecentReview } from '@/api/reviewApi';
-import { formatDuration, issueLabel, languageName, timeAgo } from '@/lib/statsMath';
+import { matchesReview, reviewLabel } from '@/lib/prReview';
+import { formatDuration, issueLabel, timeAgo } from '@/lib/statsMath';
 
-export const RecentReviews = ({ reviews, query, notify }: { reviews: RecentReview[] | null; query: string; notify: (msg: string) => void }) => {
+export const RecentReviews = ({ reviews, query }: { reviews: RecentReview[] | null; query: string }) => {
   const rows = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return (reviews ?? []).filter((r) =>
-      terms.every((t) => languageName(r.language).toLowerCase().includes(t) || r.author.toLowerCase().includes(t)),
+      terms.every((t) => matchesReview(r, t) || r.author.toLowerCase().includes(t)),
     );
   }, [reviews, query]);
 
@@ -25,10 +26,7 @@ export const RecentReviews = ({ reviews, query, notify }: { reviews: RecentRevie
           </div>
         </div>
         <div className="ap-repos__tools">
-          <button type="button" className="ap-btn ap-btn--ghost ap-btn--md"
-            onClick={() => notify('Connecting GitHub repositories is coming in the next phase.')}>
-            <Github size={17} /> Connect GitHub <span className="ap-soon">Soon</span>
-          </button>
+          <Link href="/app/repositories" className="ap-btn ap-btn--ghost ap-btn--md"><Github size={17} /> Connect GitHub</Link>
           <Link href="/app/review" className="ap-btn ap-btn--primary ap-btn--md">New review <ArrowRight size={15} /></Link>
         </div>
       </header>
@@ -36,7 +34,7 @@ export const RecentReviews = ({ reviews, query, notify }: { reviews: RecentRevie
       <div className="ap-table-wrap">
         <table className="ap-table">
           <thead>
-            <tr><th>Language</th><th>Findings</th><th>Run by</th><th>When</th><th>Time</th><th aria-label="Open" /></tr>
+            <tr><th>Review</th><th>Findings</th><th>Run by</th><th>When</th><th>Time</th><th aria-label="Open" /></tr>
           </thead>
           <tbody>
             {reviews === null && (
@@ -44,12 +42,15 @@ export const RecentReviews = ({ reviews, query, notify }: { reviews: RecentRevie
             )}
             {rows.map((r) => (
               <tr key={r.id}>
-                <td><strong>{languageName(r.language)}</strong></td>
-                <td>
+                <td className="ap-cell-review">
+                  <strong>{reviewLabel(r)}</strong>
+                  {r.prTitle && <small className="ap-muted">{r.prTitle}</small>}
+                </td>
+                <td className="ap-cell-findings">
                   <span className={`ap-status ap-status--${r.critical ? 'err' : r.serious ? 'warn' : 'ok'}`}>
                     {r.critical ? `${r.critical} critical` : r.serious ? `${r.serious} high` : issueLabel(r.issues)}
                   </span>
-                  {(r.critical > 0 || r.serious > 0) && <small className="ap-muted"> · {issueLabel(r.issues)}</small>}
+                  {(r.critical > 0 || r.serious > 0) && <small className="ap-muted">{issueLabel(r.issues)} in total</small>}
                 </td>
                 <td>{r.author}</td>
                 <td>{timeAgo(r.createdAt)}</td>

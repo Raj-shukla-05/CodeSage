@@ -57,7 +57,10 @@ export const StatCard = ({ label, value, change, better, icon: Icon, points, per
   return (
     <div className="ap-card ap-stat">
       <p className="ap-stat__label"><Icon size={26} strokeWidth={1.5} className="ap-gold" /> {label}</p>
-      <p className="ap-stat__value">{value}</p>
+      <div className="ap-stat__row">
+        <p className="ap-stat__value">{value}</p>
+        {points.some((p) => p > 0) && <Sparkline points={points} />}
+      </div>
       <p className="ap-stat__change">
         {change === null ? (
           <span className="ap-muted">No data for the previous {periodLabel}</span>
@@ -68,7 +71,6 @@ export const StatCard = ({ label, value, change, better, icon: Icon, points, per
           </>
         )}
       </p>
-      {points.some((p) => p > 0) && <Sparkline points={points} />}
     </div>
   );
 };

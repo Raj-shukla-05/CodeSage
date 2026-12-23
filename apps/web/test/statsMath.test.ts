@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asIssues, buildActivity, formatDuration, percentChange, timeAgo, type ActivityReview } from '../src/lib/statsMath';
+import { buildActivity, type ActivityReview } from '../src/lib/activity';
+import { asIssues, formatDuration, percentChange, timeAgo } from '../src/lib/statsMath';
 
 describe('percentChange', () => {
   it('compares two periods', () => {
@@ -26,6 +27,10 @@ const review = (over: Partial<ActivityReview>): ActivityReview => ({
 });
 
 describe('buildActivity', () => {
+  it('names pull request reviews by repo and number', () => {
+    const [item] = buildActivity([review({ language: 'diff', repoFullName: 'acme/api', prNumber: 12 })]);
+    expect(item.title).toBe('acme/api #12 review completed');
+  });
   it('adds a critical item before the completed item', () => {
     const items = buildActivity([review({ detectedIssues: [{ severity: 'critical', description: 'SQL injection in query' }, { severity: 'low' }] })]);
     expect(items.map((i) => i.kind)).toEqual(['critical', 'success']);

@@ -11,6 +11,7 @@ import ImprovedCode from '../components/review/ImprovedCode';
 import ExplanationPanel from '../components/review/ExplanationPanel';
 import IssueList from '../components/review/IssueList';
 import SuggestionPanel from '../components/review/SuggestionPanel';
+import PullRequestReview from '../components/review/PullRequestReview';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
 import Loader from '../components/common/Loader';
@@ -76,6 +77,8 @@ export const Dashboard = () => {
       setDeleteTargetId(null);
     }
   };
+
+  const isPr = activeReview?.source === 'github_pr';
 
   return (
     <AppShell page="Code Reviews">
@@ -150,14 +153,13 @@ export const Dashboard = () => {
                   <span>New review</span>
                 </button>
 
-                <div style={{
-                  fontSize: '0.82rem',
-                  fontWeight: '600',
-                  color: 'var(--text-secondary)'
-                }}>
-                  Language: <strong style={{ textTransform: 'uppercase', color: 'var(--secondary)' }}>{activeReview.language}</strong>
-                </div>
+                {!isPr && (
+                  <div style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
+                    Language: <strong style={{ textTransform: 'uppercase', color: 'var(--secondary)' }}>{activeReview.language}</strong>
+                  </div>
+                )}
               </div>
+              {isPr ? <PullRequestReview review={activeReview} /> : <>
               <div className="split-viewer">
                 <div className="glass-panel" style={{
                   display: 'flex',
@@ -228,6 +230,7 @@ export const Dashboard = () => {
                 <IssueList issues={activeReview.detectedIssues} />
                 <SuggestionPanel suggestions={activeReview.suggestions} />
               </div>
+              </>}
 
             </div>
           )}

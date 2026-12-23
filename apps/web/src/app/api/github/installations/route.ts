@@ -16,8 +16,17 @@ export async function GET() {
     orderBy: { createdAt: 'asc' },
     include: { repositories: { orderBy: { fullName: 'asc' } } },
   });
+  // Nothing here: tell people who connected GitHub in another of their workspaces where it is.
+  const elsewhere = rows.length
+    ? []
+    : await prisma.organization.findMany({
+        where: { members: { some: { userId: ctx.user.id } }, githubInstallations: { some: {} } },
+        orderBy: { name: 'asc' },
+        select: { id: true, name: true },
+      });
   return NextResponse.json({
     success: true,
+    connectedElsewhere: elsewhere,
     configured: Boolean(gh),
     canManage: canManage(ctx.role),
     installations: rows.map((i) => ({

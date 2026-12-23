@@ -1,4 +1,4 @@
-import type { HistoryItem, Pagination, Review, ReviewStatus } from '@/types';
+import type { HistoryItem, Pagination, PullRequestInfo, Review, ReviewStatus } from '@/types';
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -84,7 +84,7 @@ export interface WorkspaceStats {
   change: Record<keyof PeriodTotals, number | null>;
   daily: ({ day: string } & PeriodTotals)[];
 }
-export interface RecentReview {
+export interface RecentReview extends PullRequestInfo {
   id: string; language: string; issues: number; serious: number; critical: number;
   durationMs: number; author: string; createdAt: string;
 }

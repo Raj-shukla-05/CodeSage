@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ExternalLink, FolderGit2, Github, Lock, RefreshCw, Unplug } from 'lucide-react';
+import { authClient } from '@/lib/auth-client';
 import AppShell from '../layouts/AppShell';
 
 interface Repo { id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
@@ -14,7 +15,7 @@ interface Installation {
   manageUrl: string | null;
   repositories: Repo[];
 }
-interface Data { configured: boolean; canManage: boolean; installations: Installation[] }
+interface Data { configured: boolean; canManage: boolean; installations: Installation[]; connectedElsewhere: { id: string; name: string }[] }
 
 /** Messages for the ?error= / ?notice= the GitHub callback redirects back with. */
 const CALLBACK_MESSAGES: Record<string, string> = {
@@ -31,6 +32,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
+  const [switching, setSwitching] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/github/installations');
@@ -49,6 +51,14 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
     if (elsewhere) notify(`${elsewhere.split(',').join(', ')} is already connected to another workspace. Disconnect it there first.`);
     if (q.toString()) window.history.replaceState(null, '', window.location.pathname);
   }, [load, notify]);
+
+  // Reload so every part of the page belongs to the new workspace.
+  const switchTo = async (organizationId: string) => {
+    setSwitching(true);
+    const { error } = await authClient.organization.setActive({ organizationId });
+    if (error) { setSwitching(false); return notify(error.message || 'Couldn’t switch workspace.'); }
+    window.location.assign('/app/repositories');
+  };
 
   const refresh = async (inst: Installation) => {
     setBusy(inst.id);
@@ -93,6 +103,12 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
       <div className="ap-card ap-members__empty">
         <FolderGit2 size={28} className="ap-gold" />
         <h2>No repositories connected</h2>
+        {data.connectedElsewhere.map((w) => (
+          <div className="ap-elsewhere" key={w.id}>
+            <span>GitHub is connected in <strong>{w.name}</strong>.</span>
+            <button type="button" className="ap-btn ap-btn--primary ap-btn--xs" disabled={switching} onClick={() => switchTo(w.id)}>Switch</button>
+          </div>
+        ))}
         <p>
           {data.canManage
             ? 'Install the CodeSage GitHub App on your account or organization and pick the repositories it may read. You can change the selection on GitHub at any time.'

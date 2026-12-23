@@ -182,7 +182,9 @@
 .ap-stat__value { font-family: 'Manrope', 'Inter', sans-serif; font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin: 8px 0 4px; }
 .ap-stat__change { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); position: relative; z-index: 1; }
 .ap-up, .ap-down { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--ok); }
-.ap-spark { position: absolute; right: 14px; bottom: 16px; }
+.ap-stat__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ap-stat__value { white-space: nowrap; }
+.ap-spark { flex: 0 1 130px; min-width: 0; height: 40px; overflow: visible; }
 .ap-spark__line { stroke-dasharray: 400; stroke-dashoffset: 400; animation: ap-draw 1.4s cubic-bezier(.3, .7, .3, 1) .2s forwards; }
 @keyframes ap-draw { to { stroke-dashoffset: 0; } }
 
@@ -446,3 +448,40 @@ a.ap-notif { color: inherit; text-decoration: none; }
 .ap-repo-inst h2 { display: flex; align-items: center; gap: 8px; }
 .ap-repo-none { padding: 0 22px 22px; font-size: 14px; }
 .ap-repo-vis { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ---------- Pull request review ---------- */
+.ap-pr { display: grid; gap: 20px; min-width: 0; }
+.ap-pr > * { min-width: 0; }
+.ap-pr h2 { font-family: 'Manrope', 'Inter', sans-serif; font-size: 16px; font-weight: 700; }
+.ap-pr__head { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 20px 22px; }
+.ap-pr__title { display: grid; gap: 6px; min-width: 0; font-size: 13.5px; }
+.ap-pr__title h1 { font-family: 'Manrope', 'Inter', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ap-pr__repo { display: flex; align-items: center; gap: 8px; color: var(--cream); font-weight: 600; }
+.ap-pr code, .ap-pr__code { font-family: 'Fira Code', monospace; font-size: 13px; }
+.ap-pr__section { display: grid; gap: 10px; padding: 18px 22px; font-size: 14.5px; line-height: 1.6; }
+.ap-pr__counts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ap-pr__clean { display: flex; align-items: center; color: #9fd6b0; }
+.ap-pr__file { display: flex; align-items: center; gap: 9px; padding: 16px 22px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.ap-pr__issue { display: grid; gap: 10px; padding: 16px 22px; font-size: 14.5px; line-height: 1.6; }
+.ap-pr__issue > * { min-width: 0; }
+.ap-pr__issue + .ap-pr__issue { border-top: 1px solid var(--line); }
+.ap-pr__meta { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-2); }
+.ap-pr__type { text-transform: capitalize; }
+.ap-pr__fix { font-size: 13px; font-weight: 600; color: var(--cream); }
+.ap-pr__code { padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: #121315; overflow-x: auto; }
+.ap-pr__path { padding: 12px 22px 8px; font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.ap-diff { overflow: auto; max-height: 520px; background: #121315; border-block: 1px solid var(--line); }
+.ap-diff table { border-collapse: collapse; min-width: 100%; }
+.ap-diff td { padding: 0 8px; line-height: 1.65; white-space: pre; }
+.ap-diff td:last-child { width: 100%; }
+.ap-diff__n { min-width: 46px; text-align: right; color: var(--text-3); font: 12.5px 'Fira Code', monospace; user-select: none; }
+.ap-diff__mark { user-select: none; color: var(--text-3); }
+.ap-diff--add { background: rgba(124, 196, 149, .09); }
+.ap-diff--del { background: rgba(224, 112, 95, .1); }
+.ap-diff--hunk code { color: var(--text-3); }
+.ap-diff .is-flagged { background: rgba(217, 164, 65, .2); }
+.ap-diff .is-flagged .ap-diff__n { color: #e6bd6c; box-shadow: inset 3px 0 0 var(--warn); }
+.ap-pr__inline { padding: 1px 5px; border-radius: 4px; background: rgba(242, 216, 181, .1); color: #e6c79a; }
+.ap-table td.ap-cell-review { min-width: 170px; white-space: normal; overflow-wrap: break-word; line-height: 1.35; }
+.ap-cell-review small, .ap-cell-findings small { display: block; }
+.ap-elsewhere { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid rgba(242, 216, 181, .25); border-radius: 12px; background: rgba(242, 216, 181, .05); color: var(--text); font-size: 14px; }

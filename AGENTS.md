@@ -56,7 +56,7 @@ Instructions for AI coding agents (Claude Code, Cursor, Codex, …) working in t
 - **Rate limits:** `src/lib/rateLimitCore.ts` (pure, tested) + `src/lib/rateLimit.ts` (Redis Lua, keys `rl:*`, in-memory fallback, 429 + Retry-After). Table below.
 - **GitHub App (`packages/github`, no deps):** app JWT (RS256), cached installation tokens, code exchange, user installations, repos, uninstall, webhook signature check + pure `planWebhook`. Web: `lib/github.ts`, `lib/githubState.ts` (HMAC-signed state + httpOnly cookie `cs_gh_state`), `lib/githubWebhook.ts` (dedupe via `github_webhook_delivery`, install/suspend/repo sync, PR events → queue `pr-reviews`, job id `pr-<repo>-<n>-<sha>`). Routes under `/api/github/*`. Page `/app/repositories`.
 - **Logging:** Pino via `@codesage/logger` (pretty in worker dev, JSON otherwise, redacts code/tokens). Web uses `src/lib/logger.ts`.
-- **Tests:** Vitest in ai, github, queue, notify, worker, web (100 tests). **CI:** `.github/workflows/ci.yml` — install, prisma generate, typecheck, test, build.
+- **Tests:** Vitest in ai, github, queue, notify, worker, web (107 tests). **CI:** `.github/workflows/ci.yml` — install, prisma generate, typecheck, test, build.
 - **Local services:** `docker-compose.yml` → Postgres **localhost:5433** (user/pass/db `codesage`), Redis 6379.
 
 ## Commands
@@ -82,7 +82,7 @@ Env: `apps/web/.env.local` (template `apps/web/.env.example`; the worker reads t
 | `/app/members` | views/Members.tsx |
 | `/app/settings?tab=profile\|workspace\|review\|notifications` | views/Settings.tsx + components/settings/* |
 | `/accept-invitation/[id]` | views/AcceptInvitation.tsx |
-| `/review/[id]` | views/ReviewDetail |
+| `/review/[id]` | views/ReviewDetail (PR reviews render components/review/PullRequestReview; pure helpers in lib/prReview.ts) |
 | API | `POST /api/review` (202), `GET /api/reviews`, `GET/DELETE /api/reviews/[id]`, `GET /api/reviews/[id]/events` (SSE), `GET /api/stats`, `GET /api/activity`, `GET/PUT /api/settings/review`, `GET/PUT /api/settings/notifications`, `GET /api/notifications`, `POST /api/notifications/read`, `GET /api/notifications/stream`, `/api/github/{install,callback,installations,installations/[id],webhook}` |
 
 `src/middleware.ts`: signed-out users on /app, /review → `/login?next=…` (/accept-invitation → `/register?next=…`); signed-in users on /login, /register → `?next` or /app. Cookie check only; routes verify the session.
