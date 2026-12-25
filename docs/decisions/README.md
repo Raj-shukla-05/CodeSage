@@ -16,3 +16,4 @@ One short file per lasting decision: what we chose, why, and what it costs us. A
 | [0010](0010-local-ai-and-openrouter.md) | Local AI and OpenRouter in a model router | 2026-12-20 |
 | [0011](0011-reuse-reposentinel.md) | Reuse RepoSentinel code where it fits | 2026-12-20 |
 | [0012](0012-opus-5-6-coding-agent.md) | Opus 5.6 as the coding agent | 2026-12-23 |
+| [0013](0013-preview-first-reviews.md) | Pull request reviews are previewed first | 2026-12-25 |

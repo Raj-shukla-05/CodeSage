@@ -36,6 +36,10 @@ export interface Review extends PullRequestInfo {
   source: 'paste' | 'github_pr';
   headSha: string | null;
   githubUrl: string | null;
+  /** Null unless the review was held as a preview */
+  publishState: 'preview' | 'publishing' | 'published' | null;
+  /** Owners and admins of the review's workspace */
+  canPublish: boolean;
   durationMs: number;
   createdAt: string;
 }

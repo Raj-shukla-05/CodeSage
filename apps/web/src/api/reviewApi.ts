@@ -1,7 +1,7 @@
 import type { HistoryItem, Pagination, PullRequestInfo, Review, ReviewStatus } from '@/types';
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
     this.name = 'ApiError';
   }
@@ -15,7 +15,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.success) {
-    throw new ApiError(data?.error ?? `Request failed (${res.status}).`, res.status);
+    throw new ApiError(data?.error ?? `Request failed (${res.status}).`, res.status, data?.code);
   }
   return data as T;
 }
@@ -29,6 +29,9 @@ export const reviewApi = {
   getHistory: (page = 1, limit = 10) =>
     request<{ success: true; items: HistoryItem[]; pagination: Pagination }>(`/reviews?page=${page}&limit=${limit}`),
   getReviewById: (id: string) => request<{ success: true; review: Review }>(`/reviews/${encodeURIComponent(id)}`),
+  /** Posts a previewed review on GitHub. Fails with code "outdated" if the PR has newer commits, unless allowed. */
+  publishReview: (id: string, allowOutdated = false) =>
+    request<{ success: true; review: Review }>(`/reviews/${encodeURIComponent(id)}/publish`, { method: 'POST', body: JSON.stringify({ allowOutdated }) }),
   deleteReview: (id: string) => request<{ success: true }>(`/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 

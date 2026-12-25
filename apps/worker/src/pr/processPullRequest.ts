@@ -1,11 +1,11 @@
 import type { GenerateResult, PrReviewInput, PrReviewOutput, ReviewPreferences } from '@codesage/ai';
-import { numberPatch, parsePatch, GithubError, type GithubPrFile, type GithubReviewInput, type ParsedPatch } from '@codesage/github';
+import { extractFingerprints, numberPatch, parsePatch, postDraft, reviewMarker, type GithubPrFile, type GithubReviewInput, type ParsedPatch, type ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import type { PullRequestJobData } from '@codesage/queue';
-import { reviewDoneNotification, reviewFailedNotification, type NotificationInput } from '@codesage/notify';
+import { reviewDoneNotification, reviewFailedNotification, reviewPreviewNotification, type NotificationInput } from '@codesage/notify';
 import { applyQualityGate } from './gate';
 import { selectFiles } from './files';
-import { extractFingerprints, severityCounts, summaryBody, toReviewComment } from './format';
+import { severityCounts, summaryBody, toReviewComment } from './format';
 import { isPermanent, PermanentReviewError, type Attempt } from '../processReview';
 
 export const CHECK_NAME = 'CodeSage';
@@ -13,7 +13,7 @@ export const CHECK_NAME = 'CodeSage';
 /** Everything the job needs, passed in so tests can fake it. */
 export interface PrDeps {
   loadInstallation: (id: number) => Promise<{ organizationId: string; installedById: string | null; suspended: boolean } | null>;
-  loadRepository: (id: number) => Promise<{ private: boolean } | null>;
+  loadRepository: (id: number) => Promise<{ private: boolean; reviewMode: string } | null>;
   loadPreferences: (organizationId: string) => Promise<ReviewPreferences | null>;
   /** Creates the review row for this PR commit, or returns the existing one (job retries). */
   upsertReview: (externalId: string, data: Record<string, unknown>) => Promise<{ id: string; status: string }>;
@@ -45,8 +45,9 @@ const warn = (log: Logger, msg: string) => (err: unknown) => {
 
 /**
  * Reviews one pull request at one commit: fetch the diff, ask the AI, keep only
- * findings that pass the quality gate, post one GitHub review + a Check, and save
- * it as a CodeSage review. Safe to retry: the row is reused and comments already
+ * findings that pass the quality gate, and save it as a CodeSage review. Then post
+ * one GitHub review + a Check, or in preview mode leave GitHub untouched until
+ * someone publishes it. Safe to retry: the row is reused and comments already
  * on the PR aren't posted again.
  */
 export async function processPullRequest(jobId: string, job: PullRequestJobData, attempt: Attempt, deps: PrDeps): Promise<'done' | 'skipped'> {
@@ -64,6 +65,9 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     log.info({ repo, pr: number }, 'repository no longer linked, skipping');
     return 'skipped';
   }
+
+  // Only an explicit 'auto' may post; anything else waits for approval.
+  const preview = repository.reviewMode !== 'auto';
 
   const row = await deps.upsertReview(jobId, {
     organizationId: installation.organizationId,
@@ -88,7 +92,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       : Promise.resolve(null);
 
   // A failing Check must never stop the review itself.
-  const checkId = await deps.github.createCheckRun(installationId, repo, headSha, CHECK_NAME).catch(warn(log, 'could not create check run'));
+  const checkId = preview ? null : await deps.github.createCheckRun(installationId, repo, headSha, CHECK_NAME).catch(warn(log, 'could not create check run'));
   const finishCheck = (r: { conclusion: 'success' | 'neutral' | 'failure'; title: string; summary: string }) =>
     checkId ? deps.github.completeCheckRun(installationId, repo, checkId, { ...r, detailsUrl }).catch(warn(log, 'could not complete check run')) : null;
 
@@ -127,25 +131,23 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       detailsUrl,
     };
 
-    let githubUrl: string | null = null;
-    try {
-      const res = await deps.github.createReview(installationId, repo, number, {
-        commit_id: headSha,
-        body: summaryBody(summaryInput),
-        comments: gate.kept.map(toReviewComment),
-      });
-      githubUrl = res.html_url;
-    } catch (err) {
-      // 422 = GitHub refused a comment position. Post the issues in the summary instead.
-      if (!(err instanceof GithubError && err.status === 422) || gate.kept.length === 0) throw err;
-      log.warn({ repo, pr: number, err: err.message }, 'inline comments rejected, posting summary only');
-      const res = await deps.github.createReview(installationId, repo, number, {
-        commit_id: headSha,
-        body: summaryBody({ ...summaryInput, inlineFallback: gate.kept }),
-        comments: [],
-      });
-      githubUrl = res.html_url;
-    }
+    const marker = `\n${reviewMarker(row.id)}`;
+    const check = gate.kept.length
+      ? { conclusion: 'neutral' as const, title: `${gate.kept.length} issue${gate.kept.length === 1 ? '' : 's'} found (${severityCounts(gate.kept)})`, summary: ai.object.summary }
+      : { conclusion: 'success' as const, title: 'No issues found', summary: ai.object.summary };
+    const draft: ReviewDraft = {
+      repositoryId: job.repositoryId,
+      headSha,
+      body: summaryBody(summaryInput) + marker,
+      fallbackBody: summaryBody({ ...summaryInput, inlineFallback: gate.kept }) + marker,
+      comments: gate.kept.map(toReviewComment),
+      check: { ...check, detailsUrl },
+    };
+    const githubUrl = preview
+      ? null
+      : await postDraft(draft, (r) => deps.github.createReview(installationId, repo, number, r), (err) =>
+          log.warn({ repo, pr: number, err: err.message }, 'inline comments rejected, posting summary only'),
+        );
 
     const issues = gate.kept.map((f) => ({
       type: f.category,
@@ -167,16 +169,13 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       outputTokens: ai.outputTokens,
       durationMs: ai.durationMs,
       githubUrl,
+      ...(preview ? { publishState: 'preview', githubDraft: draft } : {}),
     });
 
-    await finishCheck(
-      gate.kept.length
-        ? { conclusion: 'neutral', title: `${gate.kept.length} issue${gate.kept.length === 1 ? '' : 's'} found (${severityCounts(gate.kept)})`, summary: ai.object.summary }
-        : { conclusion: 'success', title: 'No issues found', summary: ai.object.summary },
-    );
-    await tell(reviewDoneNotification(row.id, label, issues));
+    await finishCheck(check);
+    await tell((preview ? reviewPreviewNotification : reviewDoneNotification)(row.id, label, issues));
     log.info(
-      { repo, pr: number, provider: ai.provider, model: ai.model, ms: ai.durationMs, found: ai.object.findings.length, posted: gate.kept.length, rejected: gate.rejected.length },
+      { repo, pr: number, provider: ai.provider, model: ai.model, ms: ai.durationMs, found: ai.object.findings.length, preview, kept: gate.kept.length, rejected: gate.rejected.length },
       'pull request reviewed',
     );
     return 'done';

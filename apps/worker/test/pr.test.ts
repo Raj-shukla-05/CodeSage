@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import pino from 'pino';
-import { parsePatch, GithubError, type GithubPrFile } from '@codesage/github';
+import { extractFingerprints, parsePatch, GithubError, type GithubPrFile } from '@codesage/github';
 import type { PrFinding } from '@codesage/ai';
 import { applyQualityGate, fingerprint } from '../src/pr/gate';
 import { selectFiles } from '../src/pr/files';
-import { commentBody, extractFingerprints, summaryBody, toReviewComment } from '../src/pr/format';
+import { commentBody, summaryBody, toReviewComment } from '../src/pr/format';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
 
 const patch = [
@@ -199,7 +199,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
   }));
   const d: PrDeps = {
     loadInstallation: async () => ({ organizationId: 'org1', installedById: 'u1', suspended: false }),
-    loadRepository: async () => ({ private: true }),
+    loadRepository: async () => ({ private: true, reviewMode: 'auto' }),
     loadPreferences: async () => null,
     upsertReview: async () => ({ id: 'r1', status: 'queued' }),
     updateReview: async (_id, data) => void updates.push(data),
@@ -234,6 +234,24 @@ describe('processPullRequest', () => {
     expect(t.checks).toEqual([expect.objectContaining({ conclusion: 'neutral', title: '1 issue found (1 high)' })]);
     expect(t.updates.at(-1)).toMatchObject({ status: 'done', githubUrl: 'https://github.com/acme/app/pull/1#review', provider: 'gemini' });
     expect(t.notes).toMatchObject([{ type: 'review_done', userId: 'u1' }]);
+  });
+
+  it('preview mode saves the exact review and leaves GitHub untouched', async () => {
+    const createCheckRun = vi.fn(async () => 55);
+    const t = deps({ loadRepository: async () => ({ private: true, reviewMode: 'preview' }) }, { createCheckRun });
+    await expect(processPullRequest('pr-9-1-abc', job, first, t.d)).resolves.toBe('done');
+    expect(t.reviews).toEqual([]);
+    expect(createCheckRun).not.toHaveBeenCalled();
+    expect(t.checks).toEqual([]);
+    const saved = t.updates.at(-1) as { githubDraft: { body: string; comments: unknown[] } };
+    expect(saved).toMatchObject({ status: 'done', githubUrl: null, publishState: 'preview', githubDraft: { repositoryId: 9, headSha: 'abc1234def', check: { conclusion: 'neutral' } } });
+    expect(t.notes).toMatchObject([{ title: 'Review ready to publish' }]);
+
+    // Publishing later posts the same thing automatic mode would have.
+    const auto = deps();
+    await processPullRequest('pr-9-1-abc', job, first, auto.d);
+    expect(auto.reviews[0]).toMatchObject({ body: saved.githubDraft.body, comments: saved.githubDraft.comments });
+    expect(auto.updates.at(-1)).not.toHaveProperty('publishState');
   });
 
   it('skips suspended installations and commits that were already reviewed', async () => {

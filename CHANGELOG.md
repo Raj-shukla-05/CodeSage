@@ -4,6 +4,11 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Preview before posting — 2026-12-25
+- Each repository chooses what happens when a review is ready: **Preview first** (the default, also for repositories already connected) or **Post automatically**.
+- Previewed reviews stay in CodeSage until an owner or admin clicks **Publish to GitHub**, with a warning when the pull request has newer commits.
+- Fixed: restarting the worker could re-run an unfinished pull request review as if it were pasted code.
+
 ### Pull request reviews (Phase A) — 2026-12-24
 - CodeSage reviews pull requests on GitHub: one review with a summary, inline comments, one-click fixes and a `CodeSage` check.
 - One-click fixes are offered only when they can't leave old code behind; other fixes are shown as plain code.

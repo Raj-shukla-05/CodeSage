@@ -65,6 +65,12 @@ export function reviewDoneNotification(reviewId: string, language: string, issue
   };
 }
 
+/** Like reviewDoneNotification, for a pull request review that waits for someone to publish it. */
+export function reviewPreviewNotification(reviewId: string, label: string, issues: Issue[]) {
+  const n = reviewDoneNotification(reviewId, label, issues);
+  return { ...n, title: n.type === 'review_critical' ? `${n.title}, ready to publish` : 'Review ready to publish', body: `${n.body} Nothing is on GitHub until you publish it.` };
+}
+
 export function reviewFailedNotification(reviewId: string, language: string, reason: string) {
   return { type: 'review_failed' as const, title: 'Review failed', body: `Your ${language} review couldn’t finish. ${reason}`, link: `/review/${reviewId}` };
 }

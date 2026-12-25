@@ -5,7 +5,8 @@ import { ExternalLink, FolderGit2, Github, Lock, RefreshCw, Unplug } from 'lucid
 import { authClient } from '@/lib/auth-client';
 import AppShell from '../layouts/AppShell';
 
-interface Repo { id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
+type ReviewMode = 'preview' | 'auto';
+interface Repo { reviewMode: ReviewMode; id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
 interface Installation {
   id: number;
   accountLogin: string;
@@ -16,6 +17,8 @@ interface Installation {
   repositories: Repo[];
 }
 interface Data { configured: boolean; canManage: boolean; installations: Installation[]; connectedElsewhere: { id: string; name: string }[] }
+
+const MODE_LABELS: Record<ReviewMode, string> = { preview: 'Preview first', auto: 'Post automatically' };
 
 /** Messages for the ?error= / ?notice= the GitHub callback redirects back with. */
 const CALLBACK_MESSAGES: Record<string, string> = {
@@ -32,6 +35,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
+  const [savingRepo, setSavingRepo] = useState<number | null>(null);
   const [switching, setSwitching] = useState(false);
 
   const load = useCallback(async () => {
@@ -67,6 +71,19 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
     setBusy(null);
     notify(res.ok ? `Repositories refreshed for ${inst.accountLogin}.` : body.error ?? 'Refresh failed.');
     load();
+  };
+
+  const setMode = async (repo: Repo, reviewMode: ReviewMode) => {
+    setSavingRepo(repo.id);
+    const res = await fetch(`/api/github/repositories/${repo.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reviewMode }),
+    }).catch(() => null);
+    const body = await res?.json().catch(() => null);
+    if (res?.ok) await load();
+    setSavingRepo(null);
+    notify(res?.ok ? `${repo.fullName}: ${MODE_LABELS[reviewMode].toLowerCase()}.` : body?.error ?? 'Couldn’t save that.');
   };
 
   const disconnect = async (inst: Installation) => {
@@ -152,13 +169,20 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
           ) : (
             <div className="ap-table-wrap">
               <table className="ap-table">
-                <thead><tr><th>Repository</th><th>Default branch</th><th>Visibility</th></tr></thead>
+                <thead><tr><th>Repository</th><th>Default branch</th><th>Visibility</th><th>When a review is ready</th></tr></thead>
                 <tbody>
                   {inst.repositories.map((r) => (
                     <tr key={r.id}>
                       <td><a className="ap-link" href={r.htmlUrl} target="_blank" rel="noreferrer">{r.fullName}</a></td>
                       <td><code>{r.defaultBranch}</code></td>
                       <td>{r.private ? <span className="ap-repo-vis"><Lock size={13} /> Private</span> : 'Public'}</td>
+                      <td>
+                        {data.canManage ? (
+                          <select className="ap-input" aria-label={`When a review of ${r.fullName} is ready`} value={r.reviewMode} disabled={savingRepo === r.id} onChange={(e) => setMode(r, e.target.value as ReviewMode)}>
+                            {Object.entries(MODE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                          </select>
+                        ) : MODE_LABELS[r.reviewMode]}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -169,7 +193,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
       ))}
       {connectButtons && <div>{connectButtons}</div>}
       <p className="ap-muted ap-members__foot">
-        CodeSage reviews every new pull request in these repositories (drafts are skipped) and posts one review with inline comments and a CodeSage check. Results also appear in your review history.
+        CodeSage reviews every new pull request in these repositories (drafts are skipped). <strong>Preview first</strong> keeps the review in CodeSage until an owner or admin publishes it. <strong>Post automatically</strong> puts it on the pull request straight away. Both appear in your review history.
       </p>
     </>
   );

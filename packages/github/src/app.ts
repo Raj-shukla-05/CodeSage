@@ -170,6 +170,25 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       return out;
     },
 
+    /** Commit the pull request currently points at. */
+    async pullRequestHead(installationId: number, repo: string, number: number): Promise<string> {
+      const auth = `token ${await installationToken(installationId)}`;
+      return (await call<{ head: { sha: string } }>(`/repos/${repo}/pulls/${number}`, auth)).head.sha;
+    },
+
+    /** Reviews this app already posted on the PR. */
+    async ownReviews(installationId: number, repo: string, number: number): Promise<{ body: string; html_url: string }[]> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const bot = `${config.slug}[bot]`;
+      const out: { body: string; html_url: string }[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const res = await call<{ body: string | null; html_url: string; user: { login: string } | null }[]>(`/repos/${repo}/pulls/${number}/reviews?per_page=100&page=${page}`, auth);
+        out.push(...res.filter((r) => r.user?.login === bot).map((r) => ({ body: r.body ?? '', html_url: r.html_url })));
+        if (res.length < 100) break;
+      }
+      return out;
+    },
+
     /** One review = summary + all inline comments, so the author gets a single notification. */
     async createReview(installationId: number, repo: string, number: number, review: GithubReviewInput): Promise<{ id: number; html_url: string }> {
       const auth = `token ${await installationToken(installationId)}`;

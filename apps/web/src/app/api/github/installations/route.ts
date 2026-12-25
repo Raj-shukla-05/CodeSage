@@ -36,7 +36,7 @@ export async function GET() {
       repositorySelection: i.repositorySelection,
       suspended: Boolean(i.suspendedAt),
       manageUrl: gh?.manageUrl(i) ?? null,
-      repositories: i.repositories.map((r) => ({ id: r.id, fullName: r.fullName, private: r.private, defaultBranch: r.defaultBranch, htmlUrl: r.htmlUrl, syncedAt: r.syncedAt })),
+      repositories: i.repositories.map((r) => ({ id: r.id, fullName: r.fullName, private: r.private, defaultBranch: r.defaultBranch, htmlUrl: r.htmlUrl, reviewMode: r.reviewMode, syncedAt: r.syncedAt })),
     })),
   });
 }

@@ -78,7 +78,7 @@ const prWorker = new Worker<PullRequestJobData>(
           const installer = row.installedById ? await prisma.user.findUnique({ where: { id: row.installedById }, select: { id: true } }) : null;
           return { organizationId: row.organizationId, installedById: installer?.id ?? null, suspended: row.suspendedAt !== null };
         },
-        loadRepository: (id) => prisma.githubRepository.findUnique({ where: { id }, select: { private: true } }),
+        loadRepository: (id) => prisma.githubRepository.findUnique({ where: { id }, select: { private: true, reviewMode: true } }),
         loadPreferences,
         upsertReview: (externalId, data) =>
           prisma.review.upsert({
@@ -112,7 +112,8 @@ prWorker.on('error', (err) => log.error({ err: err.message }, 'pr worker error')
  */
 async function requeueOrphans() {
   const stuck = await prisma.review.findMany({
-    where: { status: { in: ['queued', 'running'] } },
+    // Pull request reviews have their own queue; running one here would treat the diff as pasted code.
+    where: { source: 'paste', status: { in: ['queued', 'running'] } },
     select: { id: true },
     take: 500,
   });

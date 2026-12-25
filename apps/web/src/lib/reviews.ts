@@ -1,6 +1,18 @@
-import type { Review } from '@codesage/db';
+import { prisma, type Review } from '@codesage/db';
+import { canManage, type Role } from './workspace';
 
-export function toReviewDto(r: Review) {
+/** A review is visible to members of the workspace it belongs to. */
+export async function findInWorkspace(id: string, userId: string) {
+  const review = await prisma.review.findUnique({ where: { id } });
+  if (!review) return null;
+  const member = await prisma.member.findUnique({
+    where: { organizationId_userId: { organizationId: review.organizationId, userId } },
+    select: { role: true },
+  });
+  return member ? { review, role: member.role as Role } : null;
+}
+
+export function toReviewDto(r: Review, role: Role) {
   return {
     id: r.id,
     _id: r.id, // older UI components read _id
@@ -20,6 +32,8 @@ export function toReviewDto(r: Review) {
     prTitle: r.prTitle,
     headSha: r.headSha,
     githubUrl: r.githubUrl,
+    publishState: r.publishState,
+    canPublish: canManage(role),
     durationMs: r.durationMs,
     createdAt: r.createdAt,
   };

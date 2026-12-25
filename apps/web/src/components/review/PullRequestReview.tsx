@@ -1,7 +1,10 @@
 'use client';
 
-import { CheckCircle2, ExternalLink, FileCode2, GitPullRequest } from 'lucide-react';
-import type { Review } from '@/types';
+import { useState } from 'react';
+import { CheckCircle2, ExternalLink, EyeOff, FileCode2, GitPullRequest, Send } from 'lucide-react';
+import { ApiError } from '@/api/reviewApi';
+import { useReview } from '@/context/ReviewContext';
+import type { Review, ToastType } from '@/types';
 import { issueText, issuesByFile, parseSavedDiff, severityCounts } from '@/lib/prReview';
 import { formatDuration, issueLabel, timeAgo } from '@/lib/statsMath';
 
@@ -10,13 +13,34 @@ const Text = ({ children }: { children: string }) => (
   <p>{children.split(/`([^`]+)`/).map((part, n) => (n % 2 ? <code key={n} className="ap-pr__inline">{part}</code> : part))}</p>
 );
 
-/** A review CodeSage posted on a GitHub pull request. */
-export function PullRequestReview({ review }: { review: Review }) {
+/** A review of a GitHub pull request: already posted, or a preview waiting to be published. */
+export function PullRequestReview({ review, onToast }: { review: Review; onToast: (message: string, type?: ToastType) => void }) {
+  const { publishReview } = useReview();
+  const [publishing, setPublishing] = useState(false);
   const { repoFullName, prNumber, prTitle, headSha } = review;
   const issues = review.detectedIssues ?? [];
   const diff = parseSavedDiff(review.originalCode);
   const flagged = new Set(issues.map((i) => `${i.path}:${i.line}`));
   const finished = review.status === 'done';
+  const unpublished = review.publishState === 'preview' || review.publishState === 'publishing';
+
+  const publish = async () => {
+    setPublishing(true);
+    try {
+      try {
+        await publishReview(review.id);
+      } catch (err) {
+        if (!(err instanceof ApiError && err.code === 'outdated')) throw err;
+        if (!window.confirm('This pull request has newer commits than this review, so some comments may be out of date. Publish anyway?')) return;
+        await publishReview(review.id, true);
+      }
+      onToast('Review published on GitHub.', 'success');
+    } catch (err) {
+      onToast((err instanceof Error && err.message) || 'Couldn’t publish the review.', 'error');
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   return (
     <div className="ap-pr">
@@ -31,10 +55,24 @@ export function PullRequestReview({ review }: { review: Review }) {
             {review.durationMs > 0 && <> · {formatDuration(review.durationMs)}</>}
           </p>
         </div>
-        <a className="ap-btn ap-btn--primary ap-btn--md" href={review.githubUrl ?? `https://github.com/${repoFullName}/pull/${prNumber}`} target="_blank" rel="noreferrer">
-          Open on GitHub <ExternalLink size={15} />
-        </a>
+        <div className="ap-pr__actions">
+          <a className={`ap-btn ap-btn--${unpublished ? 'ghost' : 'primary'} ap-btn--md`} href={review.githubUrl ?? `https://github.com/${repoFullName}/pull/${prNumber}`} target="_blank" rel="noreferrer">
+            {unpublished ? 'View pull request' : 'Open on GitHub'} <ExternalLink size={15} />
+          </a>
+          {unpublished && review.canPublish && (
+            <button type="button" className="ap-btn ap-btn--primary ap-btn--md" disabled={publishing} onClick={publish}>
+              <Send size={15} /> {publishing ? 'Publishing…' : 'Publish to GitHub'}
+            </button>
+          )}
+        </div>
       </header>
+
+      {unpublished && (
+        <p className="ap-elsewhere">
+          <EyeOff size={16} className="ap-gold" />
+          <span><strong>Not posted yet.</strong> Only this workspace can see this review. {review.canPublish ? 'Publishing adds the summary and comments to the pull request.' : 'An owner or admin can publish it.'}</span>
+        </p>
+      )}
 
       <section className="ap-card ap-pr__section">
         <h2>Summary</h2>

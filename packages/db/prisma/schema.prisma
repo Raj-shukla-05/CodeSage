@@ -189,6 +189,12 @@ model Review {
   headSha        String?
   /// Link to the review posted on GitHub
   githubUrl      String?
+  /// Null unless the review was held as a preview: preview -> publishing -> published
+  publishState   String?
+  /// When the current publish attempt started; an old one was left by a crash
+  publishClaimedAt DateTime?
+  /// The exact review to post on Publish (ReviewDraft in @codesage/github)
+  githubDraft    Json?
   createdAt      DateTime     @default(now())
 
   @@index([userId, createdAt(sort: Desc)])
@@ -266,6 +272,8 @@ model GithubRepository {
   private        Boolean
   defaultBranch  String
   htmlUrl        String
+  /// preview (hold until someone publishes) | auto (post straight away)
+  reviewMode     String             @default("preview")
   syncedAt       DateTime           @default(now())
 
   @@index([installationId])

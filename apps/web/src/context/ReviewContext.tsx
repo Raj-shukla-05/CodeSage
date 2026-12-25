@@ -25,6 +25,7 @@ interface ReviewContextValue {
   submitCodeReview: (code: string, language: string) => Promise<Review>;
   fetchHistory: (page?: number, limit?: number) => Promise<void>;
   fetchReviewDetails: (id: string) => Promise<Review>;
+  publishReview: (id: string, allowOutdated?: boolean) => Promise<void>;
   removeReview: (id: string) => Promise<void>;
   resetActiveReview: () => void;
 }
@@ -99,6 +100,12 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const publishReview = async (id: string, allowOutdated = false) => {
+    const { review } = await reviewApi.publishReview(id, allowOutdated);
+    // The user may have opened another review while this one was being posted.
+    setActiveReview((current) => (current?.id === id ? review : current));
+  };
+
   const removeReview = async (id: string) => {
     setError(null);
     try {
@@ -126,6 +133,7 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
         submitCodeReview,
         fetchHistory,
         fetchReviewDetails,
+        publishReview,
         removeReview,
         resetActiveReview,
       }}

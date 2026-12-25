@@ -159,7 +159,7 @@ export const Dashboard = () => {
                   </div>
                 )}
               </div>
-              {isPr ? <PullRequestReview review={activeReview} /> : <>
+              {isPr ? <PullRequestReview review={activeReview} onToast={triggerToast} /> : <>
               <div className="split-viewer">
                 <div className="glass-panel" style={{
                   display: 'flex',

@@ -2,7 +2,6 @@ import type { GithubReviewComment } from '@codesage/github';
 import type { GatedFinding } from './gate';
 import type { SkipReason } from './files';
 
-const MARKER = /<!-- codesage:fp=([0-9a-f]{12}) -->/g;
 const SEVERITY = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as const;
 const CATEGORY = { bug: 'Bug', security: 'Security', performance: 'Performance', maintainability: 'Maintainability' } as const;
 const SKIP_TEXT: Record<SkipReason, string> = {
@@ -14,13 +13,6 @@ const SKIP_TEXT: Record<SkipReason, string> = {
   too_large: 'diff too large',
   over_limit: 'over the per-PR limit',
 };
-
-/** Fingerprints hidden in comments CodeSage posted earlier. */
-export function extractFingerprints(bodies: string[]): Set<string> {
-  const out = new Set<string>();
-  for (const b of bodies) for (const m of b.matchAll(MARKER)) out.add(m[1]);
-  return out;
-}
 
 export function commentBody(f: GatedFinding): string {
   const parts = [`**${SEVERITY[f.severity]} · ${CATEGORY[f.category]}: ${f.title}**`, '', f.explanation];
