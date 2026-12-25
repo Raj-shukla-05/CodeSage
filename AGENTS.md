@@ -108,7 +108,7 @@ Everyone is on free (`planFor()` returns `free` until billing). Fixed windows; R
 
 ## Design system
 
-Dark charcoal + champagne/gold. Tokens: bg `#101112`, sidebar `#151618`, card `#1B1C1F`, elevated `#222326`, champagne `#F2D8B5`, gold `#C99A4A`, text `#F5F3EF` / `#A5A5A5`; green `#7CC495`, amber `#D9A441`, red `#E0705F`. Fonts: Manrope, Inter, Fira Code. **No blue/purple, no emoji.** Styles in `apps/web/src/styles/`: globals.css, landing.css (`.lp`), auth.css (`.auth`), app.css (`.ap`).
+Dark charcoal + champagne/gold. Tokens: bg `#101112`, sidebar `#151618`, card `#1B1C1F`, elevated `#222326`, champagne `#F2D8B5`, gold `#C99A4A`, text `#F5F3EF` / `#A5A5A5`; green `#7CC495`, amber `#D9A441`, red `#E0705F`. Fonts: Manrope, Inter, Fira Code. **No blue/purple, no emoji.** Styles in `apps/web/src/styles/`: globals.css, landing.css (`.lp`), auth.css (`.auth`), app.css (`.ap`). App pages share one centred container (`--page-max` on `.ap-main`); don't give a page its own max-width.
 
 ## Gotchas (Windows dev machine)
 

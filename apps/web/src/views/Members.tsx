@@ -15,9 +15,9 @@ interface InviteRow { id: string; email: string; role: string | null; status: st
 interface FullOrg { id: string; name: string; metadata?: unknown; members: MemberRow[]; invitations: InviteRow[] }
 
 const ROLE_HELP: Record<Role, string> = {
-  owner: 'Full control, including deleting the workspace',
-  admin: 'Can invite and remove people',
-  member: 'Can run and view reviews',
+  owner: 'Everything an admin can do, plus changing or removing admins, transferring ownership and deleting the workspace.',
+  admin: 'Invites and removes members, connects GitHub, sets each repository’s review mode, and publishes reviews.',
+  member: 'Runs and reads reviews.',
 };
 
 function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: string) => void }) {
@@ -165,6 +165,13 @@ function MembersBody({ user, notify }: { user: SessionUser | null; notify: (m: s
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="ap-card">
+        <div className="ap-repos__head"><div className="ap-panel-title"><div><h2>What each role can do</h2><p>Your role here: {myRole}</p></div></div></div>
+        <dl className="ap-roles">
+          {(Object.keys(ROLE_HELP) as Role[]).map((r) => <div key={r}><dt>{r[0].toUpperCase() + r.slice(1)}</dt><dd>{ROLE_HELP[r]}</dd></div>)}
+        </dl>
       </div>
 
       {canManage && pending.length > 0 && (

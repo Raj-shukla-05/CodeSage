@@ -4,6 +4,12 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Layout and roles — 2026-12-25
+- Pages fill large monitors and stay centred on ultra-wide screens; before, they stuck to the left.
+- Members page explains what owners, admins and members can do.
+- Fixed: Settings showed an empty device list when you signed in more than a day ago; it now says why.
+- Fixed: Repositories scrolled sideways on phones.
+
 ### Preview before posting — 2026-12-25
 - Each repository chooses what happens when a review is ready: **Preview first** (the default, also for repositories already connected) or **Post automatically**.
 - Previewed reviews stay in CodeSage until an owner or admin clicks **Publish to GitHub**, with a warning when the pull request has newer commits.

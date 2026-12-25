@@ -30,13 +30,17 @@ export function ProfileTab({ user, notify }: { user: SessionUser | null; notify:
   const currentToken = sessionData?.session.token;
   const [accounts, setAccounts] = useState<AccountRow[] | null>(null);
   const [sessions, setSessions] = useState<SessionRow[] | null>(null);
+  const [sessionsError, setSessionsError] = useState('');
 
   const loadAccounts = useCallback(async () => {
     const { data } = await authClient.listAccounts();
     setAccounts((data as AccountRow[] | null) ?? []);
   }, []);
   const loadSessions = useCallback(async () => {
-    const { data } = await authClient.listSessions();
+    const { data, error } = await authClient.listSessions();
+    // Better Auth only lists sessions to someone who signed in within the last day.
+    if (error) return setSessionsError(error.code === 'SESSION_NOT_FRESH' ? 'For your security, this list only shows within a day of signing in. Log out and sign in again to see it.' : 'Couldn’t load your devices. Refresh to try again.');
+    setSessionsError('');
     setSessions(((data as SessionRow[] | null) ?? []).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))));
   }, []);
 
@@ -78,7 +82,7 @@ export function ProfileTab({ user, notify }: { user: SessionUser | null; notify:
         </div>
       </Section>
       <Section title="Where you’re signed in" description="Sign out devices you don’t recognise or no longer use.">
-        {sessions === null ? <p className="ap-muted">Loading…</p> : (
+        {sessionsError ? <p className="ap-set__text">{sessionsError}</p> : sessions === null ? <p className="ap-muted">Loading…</p> : (
           <>
             <ul className="ap-sessions">
               {sessions.map((s) => {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ExternalLink, FolderGit2, Github, Lock, RefreshCw, Unplug } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 import AppShell from '../layouts/AppShell';
@@ -193,7 +194,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
       ))}
       {connectButtons && <div>{connectButtons}</div>}
       <p className="ap-muted ap-members__foot">
-        CodeSage reviews every new pull request in these repositories (drafts are skipped). <strong>Preview first</strong> keeps the review in CodeSage until an owner or admin publishes it. <strong>Post automatically</strong> puts it on the pull request straight away. Both appear in your review history.
+        CodeSage reviews every new pull request in these repositories (drafts are skipped). <strong>Preview first</strong> keeps the review in CodeSage until an owner or admin publishes it (see roles in <Link href="/app/members" className="ap-link">Members</Link>). <strong>Post automatically</strong> puts it on the pull request straight away. Both appear in your review history.
       </p>
     </>
   );
