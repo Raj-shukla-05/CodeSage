@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GithubError, reviewMarker, type ReviewDraft } from '@codesage/github';
+import { GithubError, reviewMarker, type PostedComment, type ReviewDraft } from '@codesage/github';
 import { publishReview, type PublishDeps } from '../src/lib/publishReview';
 
 const comment = (fp: string) => ({ path: 'a.ts', line: 2, side: 'RIGHT' as const, body: `Bug <!-- codesage:fp=${fp} -->` });
@@ -18,7 +18,7 @@ function setup(gh: Partial<PublishDeps['github']> = {}, over: Partial<PublishDep
   const github = {
     pullRequestHead: vi.fn(async () => 'abc'),
     ownReviews: vi.fn(async () => [] as { body: string; html_url: string }[]),
-    ownReviewComments: vi.fn(async () => [] as string[]),
+    ownReviewComments: vi.fn(async () => [] as PostedComment[]),
     createReview: vi.fn(async () => ({ id: 1, html_url: 'https://gh/new' })),
     createCheckRun: vi.fn(async () => 5),
     completeCheckRun: vi.fn(async () => {}),
@@ -74,9 +74,16 @@ describe('publishReview', () => {
   });
 
   it('leaves out comments that are already on the PR', async () => {
-    const t = setup({ ownReviewComments: vi.fn(async () => [comment('aaaaaaaaaaaa').body]) });
+    const t = setup({ ownReviewComments: vi.fn(async () => [comment('aaaaaaaaaaaa')]) });
     await run(t.deps);
     expect(t.github.createReview).toHaveBeenCalledWith(7, 'acme/app', 1, expect.objectContaining({ comments: [comment('bbbbbbbbbbbb')] }));
+  });
+
+  it('posts nothing when the earlier comments cannot be read', async () => {
+    const t = setup({ ownReviewComments: vi.fn(async () => Promise.reject(new Error('fetch failed'))) });
+    expect(await run(t.deps)).toMatchObject({ ok: false, status: 502 });
+    expect(t.github.createReview).not.toHaveBeenCalled();
+    expect(t.state()).toBe('preview');
   });
 
   it('falls back to a summary when GitHub rejects a comment position', async () => {

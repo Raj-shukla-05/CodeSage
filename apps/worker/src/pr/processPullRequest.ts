@@ -1,11 +1,11 @@
 import type { GenerateResult, PrReviewInput, PrReviewOutput, ReviewPreferences } from '@codesage/ai';
-import { extractFingerprints, numberPatch, parsePatch, postDraft, reviewMarker, type GithubPrFile, type GithubReviewInput, type ParsedPatch, type ReviewDraft } from '@codesage/github';
+import { isAlreadyReported, issuesCheck, numberPatch, parsePatch, postDraft, reviewMarker, type GithubPrFile, type GithubReviewInput, type ParsedPatch, type PostedComment, type ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import type { PullRequestJobData } from '@codesage/queue';
 import { reviewDoneNotification, reviewFailedNotification, reviewPreviewNotification, type NotificationInput } from '@codesage/notify';
 import { applyQualityGate } from './gate';
 import { selectFiles } from './files';
-import { severityCounts, summaryBody, toReviewComment } from './format';
+import { summaryBody, toReviewComment } from './format';
 import { isPermanent, PermanentReviewError, type Attempt } from '../processReview';
 
 export const CHECK_NAME = 'CodeSage';
@@ -20,7 +20,7 @@ export interface PrDeps {
   updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
   github: {
     pullRequestFiles: (installationId: number, repo: string, number: number) => Promise<GithubPrFile[]>;
-    ownReviewComments: (installationId: number, repo: string, number: number) => Promise<string[]>;
+    ownReviewComments: (installationId: number, repo: string, number: number) => Promise<PostedComment[]>;
     createReview: (installationId: number, repo: string, number: number, review: GithubReviewInput) => Promise<{ html_url: string }>;
     createCheckRun: (installationId: number, repo: string, headSha: string, name: string) => Promise<number>;
     completeCheckRun: (
@@ -110,12 +110,14 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       return 'done';
     }
 
+    // If this fails, the job is retried: guessing "no comments yet" would post repeats.
+    const posted = await deps.github.ownReviewComments(installationId, repo, number);
+
     const preferences = await deps.loadPreferences(installation.organizationId);
     const ai = await deps.runReview({ title: job.title, files: numbered }, { preferences, privateCode: repository.private });
 
     const patches = new Map<string, ParsedPatch>(toReview.map((f) => [f.filename, parsePatch(f.patch)]));
-    const posted = extractFingerprints(await deps.github.ownReviewComments(installationId, repo, number).catch(() => []));
-    const gate = applyQualityGate(ai.object.findings, patches, { maxComments: deps.maxComments ?? 10, alreadyPosted: posted });
+    const gate = applyQualityGate(ai.object.findings, patches, { maxComments: deps.maxComments ?? 10, isReported: (f) => isAlreadyReported(toReviewComment(f), posted) });
     const alreadyPosted = gate.rejected.filter((r) => r.reason === 'already_posted').length;
     const filteredOut = gate.rejected.length - alreadyPosted - gate.rejected.filter((r) => r.reason === 'duplicate').length;
 
@@ -132,9 +134,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     };
 
     const marker = `\n${reviewMarker(row.id)}`;
-    const check = gate.kept.length
-      ? { conclusion: 'neutral' as const, title: `${gate.kept.length} issue${gate.kept.length === 1 ? '' : 's'} found (${severityCounts(gate.kept)})`, summary: ai.object.summary }
-      : { conclusion: 'success' as const, title: 'No issues found', summary: ai.object.summary };
+    const check = { ...issuesCheck(gate.kept.map((f) => f.severity), alreadyPosted), summary: ai.object.summary };
     const draft: ReviewDraft = {
       repositoryId: job.repositoryId,
       headSha,
@@ -142,6 +142,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       fallbackBody: summaryBody({ ...summaryInput, inlineFallback: gate.kept }) + marker,
       comments: gate.kept.map(toReviewComment),
       check: { ...check, detailsUrl },
+      alreadyReported: alreadyPosted,
     };
     const githubUrl = preview
       ? null

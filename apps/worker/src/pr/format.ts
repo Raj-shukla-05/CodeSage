@@ -1,4 +1,4 @@
-import type { GithubReviewComment } from '@codesage/github';
+import { issueLinePrefix, issuesHeadline, type GithubReviewComment } from '@codesage/github';
 import type { GatedFinding } from './gate';
 import type { SkipReason } from './files';
 
@@ -35,15 +35,6 @@ export function toReviewComment(f: GatedFinding): GithubReviewComment {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export function severityCounts(findings: Pick<GatedFinding, 'severity'>[]): string {
-  const order = ['critical', 'high', 'medium', 'low'] as const;
-  return order
-    .map((s) => [s, findings.filter((f) => f.severity === s).length] as const)
-    .filter(([, n]) => n > 0)
-    .map(([s, n]) => `${n} ${s}`)
-    .join(', ');
-}
-
 export interface SummaryInput {
   summary: string;
   findings: GatedFinding[];
@@ -60,22 +51,19 @@ export interface SummaryInput {
 
 export function summaryBody(s: SummaryInput): string {
   const lines = ['## CodeSage review', '', s.summary.trim(), ''];
-  lines.push(
-    s.findings.length ? `**${plural(s.findings.length, 'issue')} found** (${severityCounts(s.findings)}).` : '**No issues found** in the changed lines.',
-  );
+  lines.push(issuesHeadline(s.findings.map((f) => f.severity), s.alreadyPosted));
   const notes: string[] = [`Files reviewed: ${s.reviewedFiles}`];
   if (s.skipped.length) {
     const shown = s.skipped.slice(0, 10).map((f) => `\`${f.filename}\` (${SKIP_TEXT[f.reason]})`);
     notes.push(`Skipped: ${shown.join(', ')}${s.skipped.length > 10 ? ` and ${s.skipped.length - 10} more` : ''}`);
   }
   if (s.overCap) notes.push(`${plural(s.overCap, 'lower-priority issue')} not shown (comment limit)`);
-  if (s.alreadyPosted) notes.push(`${plural(s.alreadyPosted, 'issue')} already reported on an earlier commit`);
   if (s.filteredOut) notes.push(`${plural(s.filteredOut, 'finding')} dropped by the quality check (evidence didn't match the code)`);
   lines.push('', ...notes.map((n) => `- ${n}`));
 
   if (s.inlineFallback?.length) {
     lines.push('', '### Issues');
-    for (const f of s.inlineFallback) lines.push(`- **${SEVERITY[f.severity]}** \`${f.path}:${f.line}\` ${f.title}: ${f.explanation}`);
+    for (const f of s.inlineFallback) lines.push(`${issueLinePrefix(f.severity, f.path, f.line, f.title)} ${f.explanation}`);
   }
   lines.push('', `<sub>Model: ${s.model}${s.detailsUrl ? ` · [Open in CodeSage](${s.detailsUrl})` : ''}</sub>`);
   return lines.join('\n');

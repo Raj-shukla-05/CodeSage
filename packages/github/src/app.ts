@@ -1,5 +1,7 @@
 import { createSign } from 'node:crypto';
 import type { GithubAppConfig } from './config';
+import { githubFetch, withRetry } from './http';
+import type { PostedComment } from './reported';
 
 const API = 'https://api.github.com';
 const b64url = (s: string | Buffer) => Buffer.from(s).toString('base64url');
@@ -64,8 +66,8 @@ export interface GithubReviewInput {
 
 type Fetch = typeof fetch;
 
-export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; now?: () => number } = {}) {
-  const doFetch = opts.fetch ?? fetch;
+export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; now?: () => number; retryDelayMs?: number } = {}) {
+  const doFetch = withRetry(opts.fetch ?? githubFetch, { delayMs: opts.retryDelayMs });
   const now = opts.now ?? Date.now;
   const tokens = new Map<number, { token: string; expiresAt: number }>();
 
@@ -158,13 +160,13 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
     },
 
     /** Bodies of inline comments this app already left on the PR (to avoid repeating itself). */
-    async ownReviewComments(installationId: number, repo: string, number: number): Promise<string[]> {
+    async ownReviewComments(installationId: number, repo: string, number: number): Promise<PostedComment[]> {
       const auth = `token ${await installationToken(installationId)}`;
       const bot = `${config.slug}[bot]`;
-      const out: string[] = [];
+      const out: PostedComment[] = [];
       for (let page = 1; page <= 10; page++) {
-        const res = await call<{ body: string; user: { login: string } | null }[]>(`/repos/${repo}/pulls/${number}/comments?per_page=100&page=${page}`, auth);
-        out.push(...res.filter((c) => c.user?.login === bot).map((c) => c.body));
+        const res = await call<(PostedComment & { user: { login: string } | null })[]>(`/repos/${repo}/pulls/${number}/comments?per_page=100&page=${page}`, auth);
+        out.push(...res.filter((c) => c.user?.login === bot).map(({ path, line, start_line, body }) => ({ path, line, start_line, body })));
         if (res.length < 100) break;
       }
       return out;

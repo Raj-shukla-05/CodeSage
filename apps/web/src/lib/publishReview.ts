@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { extractFingerprints, postDraft, reviewMarker, type GithubApp, type ReviewDraft } from '@codesage/github';
+import { postDraft, reviewMarker, withoutReported, type GithubApp, type ReviewDraft } from '@codesage/github';
 
 const draftSchema: z.ZodType<ReviewDraft> = z.object({
   repositoryId: z.number().int(),
@@ -17,6 +17,7 @@ const draftSchema: z.ZodType<ReviewDraft> = z.object({
     }),
   ),
   check: z.object({ conclusion: z.enum(['success', 'neutral', 'failure']), title: z.string(), summary: z.string(), detailsUrl: z.string().optional() }),
+  alreadyReported: z.number().int().optional(),
 });
 
 export interface PublishDeps {
@@ -54,7 +55,7 @@ export async function publishReview(review: PublishableReview, opts: { allowOutd
   if (review.publishState === 'published' && review.githubUrl) return { ok: true, githubUrl: review.githubUrl };
   const parsed = draftSchema.safeParse(review.githubDraft);
   if (!review.publishState || !review.prNumber || !parsed.success) return fail(409, 'This review has nothing to publish.');
-  const draft = parsed.data;
+  let draft = parsed.data;
   const number = review.prNumber;
 
   const target = await deps.loadTarget(draft.repositoryId, review.organizationId);
@@ -82,9 +83,8 @@ export async function publishReview(review: PublishableReview, opts: { allowOutd
       githubUrl = earlier.html_url;
     } else {
       // Another review of this PR may have been published since the preview was made.
-      const posted = extractFingerprints(await gh.ownReviewComments(installationId, repo, number));
-      const comments = draft.comments.filter((c) => ![...extractFingerprints([c.body])].some((fp) => posted.has(fp)));
-      githubUrl = await postDraft({ ...draft, comments }, (r) => gh.createReview(installationId, repo, number, r), (err) =>
+      draft = withoutReported(draft, await gh.ownReviewComments(installationId, repo, number));
+      githubUrl = await postDraft(draft, (r) => gh.createReview(installationId, repo, number, r), (err) =>
         log.warn({ reviewId: review.id, err: err.message }, 'inline comments rejected, posting summary only'),
       );
     }

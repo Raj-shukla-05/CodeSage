@@ -35,8 +35,8 @@ export interface GateResult {
 
 export interface GateOptions {
   maxComments?: number;
-  /** Fingerprints of comments already on the PR. */
-  alreadyPosted?: Set<string>;
+  /** Whether an earlier review already commented on this problem. */
+  isReported?: (f: GatedFinding) => boolean;
   /** How far a finding may be moved to where its evidence really is. */
   searchWindow?: number;
 }
@@ -111,7 +111,6 @@ function locate(patch: ParsedPatch, f: PrFinding, window: number): { line: numbe
 export function applyQualityGate(findings: PrFinding[], patches: Map<string, ParsedPatch>, opts: GateOptions = {}): GateResult {
   const maxComments = opts.maxComments ?? 10;
   const window = opts.searchWindow ?? 3;
-  const alreadyPosted = opts.alreadyPosted ?? new Set<string>();
   const rejected: RejectedFinding[] = [];
   const valid: GatedFinding[] = [];
   const seen = new Set<string>();
@@ -139,10 +138,6 @@ export function applyQualityGate(findings: PrFinding[], patches: Map<string, Par
     }
 
     const fp = fingerprint(f);
-    if (alreadyPosted.has(fp)) {
-      rejected.push({ finding: f, reason: 'already_posted' });
-      continue;
-    }
     if (seen.has(fp)) {
       rejected.push({ finding: f, reason: 'duplicate' });
       continue;
@@ -156,7 +151,9 @@ export function applyQualityGate(findings: PrFinding[], patches: Map<string, Par
     }
 
     const manualFix = suggestion !== undefined && mayOverlapNeighbours(patch, where.line, where.endLine, suggestion);
-    valid.push({ ...f, line: where.line, endLine: where.endLine, suggestion, manualFix, fingerprint: fp });
+    const gated = { ...f, line: where.line, endLine: where.endLine, suggestion, manualFix, fingerprint: fp };
+    if (opts.isReported?.(gated)) rejected.push({ finding: f, reason: 'already_posted' });
+    else valid.push(gated);
   }
 
   valid.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.path.localeCompare(b.path) || a.line - b.line);

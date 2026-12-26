@@ -4,6 +4,11 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### No repeated comments — 2026-12-26
+- Fixed: a problem already commented on could be posted again when the AI worded it differently, or when GitHub couldn't be reached to check.
+- Review summaries and checks count only new issues and say how many were already reported.
+- CodeSage retries when the connection to GitHub drops, instead of failing the first time.
+
 ### Layout and roles — 2026-12-25
 - Pages fill large monitors and stay centred on ultra-wide screens; before, they stuck to the left.
 - Members page explains what owners, admins and members can do.

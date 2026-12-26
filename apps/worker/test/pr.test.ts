@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import pino from 'pino';
-import { extractFingerprints, parsePatch, GithubError, type GithubPrFile } from '@codesage/github';
+import { isAlreadyReported, parsePatch, GithubError, type GithubPrFile } from '@codesage/github';
 import type { PrFinding } from '@codesage/ai';
-import { applyQualityGate, fingerprint } from '../src/pr/gate';
+import { applyQualityGate } from '../src/pr/gate';
 import { selectFiles } from '../src/pr/files';
 import { commentBody, summaryBody, toReviewComment } from '../src/pr/format';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
@@ -70,7 +70,8 @@ describe('quality gate', () => {
     const { kept, rejected } = applyQualityGate([f, { ...f }], patches);
     expect(kept).toHaveLength(1);
     expect(rejected[0].reason).toBe('duplicate');
-    const again = applyQualityGate([f], patches, { alreadyPosted: new Set([fingerprint(f)]) });
+    const again = applyQualityGate([f], patches, { isReported: () => true });
+    expect(again.kept).toEqual([]);
     expect(again.rejected[0].reason).toBe('already_posted');
   });
 
@@ -162,7 +163,8 @@ describe('formatting', () => {
     const body = commentBody(k);
     expect(body).toContain('**High · Bug: Assignment instead of comparison**');
     expect(body).toContain('```suggestion\n  const user = users.find(u => u.id === id);\n```');
-    expect(extractFingerprints([body, 'unrelated'])).toEqual(new Set([k.fingerprint]));
+    // An outdated comment (no line any more) is still recognised by its fingerprint.
+    expect(isAlreadyReported(toReviewComment(k), [{ path: k.path, line: null, body }])).toBe(true);
   });
   it('uses start_line only for multi-line comments', () => {
     const [k] = applyQualityGate([finding({ endLine: 3, evidence: 'const user = users.find(u => u.id = id);\nreturn user.name;' })], patches).kept;
@@ -172,10 +174,9 @@ describe('formatting', () => {
   it('summarises counts, skipped files and filtered findings', () => {
     const [k] = applyQualityGate([finding()], patches).kept;
     const s = summaryBody({ summary: 'Adds a helper.', findings: [k], reviewedFiles: 1, skipped: [{ filename: 'yarn.lock', reason: 'lockfile' }], filteredOut: 2, overCap: 0, alreadyPosted: 1, model: 'gemini-2.5-flash' });
-    expect(s).toContain('**1 issue found** (1 high).');
+    expect(s).toContain('**1 new issue found** (1 high). 1 issue already reported on an earlier commit.');
     expect(s).toContain('`yarn.lock` (lockfile)');
     expect(s).toContain('2 findings dropped by the quality check');
-    expect(s).toContain('1 issue already reported');
   });
 });
 
@@ -252,6 +253,24 @@ describe('processPullRequest', () => {
     await processPullRequest('pr-9-1-abc', job, first, auto.d);
     expect(auto.reviews[0]).toMatchObject({ body: saved.githubDraft.body, comments: saved.githubDraft.comments });
     expect(auto.updates.at(-1)).not.toHaveProperty('publishState');
+  });
+
+  it('leaves out a problem commented on earlier, even when the AI words it differently', async () => {
+    const [k] = applyQualityGate([finding({ title: 'Lookup always matches the first user' })], patches).kept;
+    const earlier = { path: k.path, line: k.line, body: commentBody(k) };
+    const t = deps({}, { ownReviewComments: async () => [earlier] });
+    await processPullRequest('x', job, first, t.d);
+    expect(t.reviews[0].comments).toEqual([]);
+    expect(t.reviews[0].body).toContain('**No new issues found.** 1 issue already reported');
+    expect(t.checks[0]).toMatchObject({ conclusion: 'neutral', title: 'No new issues, 1 already reported' });
+  });
+
+  it('tries again later when the earlier comments cannot be read, without posting or calling the AI', async () => {
+    const t = deps({}, { ownReviewComments: async () => Promise.reject(new Error('fetch failed')) });
+    await expect(processPullRequest('x', job, first, t.d)).rejects.toThrow('fetch failed');
+    expect(t.runReview).not.toHaveBeenCalled();
+    expect(t.reviews).toEqual([]);
+    expect(t.updates.at(-1)).toEqual({ status: 'queued' });
   });
 
   it('skips suspended installations and commits that were already reviewed', async () => {
