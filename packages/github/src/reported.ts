@@ -18,11 +18,14 @@ export function commentHead(body: string): { severity: string; category: string;
   return m && { severity: m[1].toLowerCase(), category: m[2].toLowerCase(), title: m[3] };
 }
 
+/** Longest range (in lines) that counts as a repeat just because one lies inside the other: a longer one could hide a different problem. */
+const MAX_NESTED_LINES = 5;
+
 /**
  * Has this problem been commented on before? The AI words the same problem
  * differently on every run, so the place and the kind of problem decide, not the
- * title. Ranges match when they start or end on the same line, because the AI
- * also varies how many lines it quotes.
+ * title. The AI also varies how many lines it quotes, so ranges match when they
+ * start or end on the same line, or when one lies inside the other and both are short.
  */
 export function isAlreadyReported(comment: GithubReviewComment, posted: PostedComment[]): boolean {
   const fingerprint = FINGERPRINT.exec(comment.body)?.[1];
@@ -31,6 +34,9 @@ export function isAlreadyReported(comment: GithubReviewComment, posted: PostedCo
   return posted.some((p) => {
     if (fingerprint && FINGERPRINT.exec(p.body)?.[1] === fingerprint) return true;
     if (p.line === null || p.path !== comment.path || !category || commentHead(p.body)?.category !== category) return false;
-    return p.line === comment.line || (p.start_line ?? p.line) === start;
+    const postedStart = p.start_line ?? p.line;
+    if (p.line === comment.line || postedStart === start) return true;
+    const nested = (start < postedStart && comment.line > p.line) || (postedStart < start && p.line > comment.line);
+    return nested && Math.max(comment.line - start, p.line - postedStart) < MAX_NESTED_LINES;
   });
 }

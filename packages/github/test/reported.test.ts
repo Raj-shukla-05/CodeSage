@@ -18,6 +18,20 @@ describe('isAlreadyReported', () => {
     expect(isAlreadyReported(comment('High · Security: Unsafe query', 8, { start_line: 7, fp: 'aaaaaaaaaaaa' }), [december23])).toBe(true);
   });
 
+  it('recognises it when one selection lies inside the other, whichever came first', () => {
+    const wider = comment('Critical · Security: SQL Injection in find_results', 8, { start_line: 6, fp: 'fcabfa7b9ef5' });
+    expect(isAlreadyReported(wider, [december23])).toBe(true);
+    expect(isAlreadyReported(december23, [wider])).toBe(true);
+  });
+
+  it('keeps a nested one that is long or another kind of problem, and ranges that only overlap', () => {
+    const at = (start_line: number, line: number, kind = 'Security') => comment(`High · ${kind}: Other`, line, { start_line, fp: 'aaaaaaaaaaaa' });
+    expect(isAlreadyReported(at(5, 9), [december23])).toBe(true);
+    expect(isAlreadyReported(at(5, 10), [december23])).toBe(false);
+    expect(isAlreadyReported(at(6, 8, 'Bug'), [december23])).toBe(false);
+    expect(isAlreadyReported(at(6, 8), [{ ...at(7, 9), body: december23.body }])).toBe(false);
+  });
+
   it('keeps other kinds of problems, other lines and other files', () => {
     expect(isAlreadyReported(comment('High · Bug: Wrong column', 7, { fp: 'aaaaaaaaaaaa' }), [december23])).toBe(false);
     expect(isAlreadyReported(comment('High · Security: Other', 12, { fp: 'aaaaaaaaaaaa' }), [december23])).toBe(false);

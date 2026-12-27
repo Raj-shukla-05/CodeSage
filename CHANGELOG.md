@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Fewer repeated comments (Phase C) — 2026-12-27
+- A problem already commented on is recognised when the AI selects a few lines more or fewer than last time.
+
 ### Missing imports (Phase C) — 2026-12-27
 - Pull request reviews check newly added files for names that are used but never imported or defined. Files shown only in part are left out, because the import may just be out of view.
 
