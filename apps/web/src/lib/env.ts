@@ -6,7 +6,7 @@ const schema = z
     DATABASE_URL: z.string().url('DATABASE_URL must be a postgres connection URL'),
     BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
     BETTER_AUTH_URL: z.string().url(),
-    AI_PROVIDER: z.enum(['gemini', 'anthropic', 'openai', 'openrouter', 'ollama']).default('gemini'),
+    AI_PROVIDER: z.enum(['gemini', 'anthropic', 'openai', 'groq', 'openrouter', 'ollama']).default('gemini'),
     /** Provider order, e.g. "ollama,gemini". AI_ORDER_PR overrides it for pull request reviews. */
     AI_ORDER: z.string().optional(),
     AI_ORDER_PR: z.string().optional(),
@@ -19,6 +19,9 @@ const schema = z
     ANTHROPIC_MODEL: z.string().optional(),
     OPENAI_API_KEY: z.string().optional(),
     OPENAI_MODEL: z.string().optional(),
+    GROQ_API_KEY: z.string().optional(),
+    GROQ_MODEL: z.string().optional(),
+    GROQ_PLAN: z.enum(['free', 'paid']).optional(),
     OPENROUTER_API_KEY: z.string().optional(),
     OPENROUTER_MODEL: z.string().optional(),
     OLLAMA_MODEL: z.string().optional(),
@@ -45,8 +48,8 @@ const schema = z
     },
     { message: 'Set all GITHUB_APP_* variables (ID, SLUG, CLIENT_ID, CLIENT_SECRET, PRIVATE_KEY_PATH), or none' },
   )
-  .refine((e) => e.GEMINI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY || e.OPENROUTER_API_KEY || e.OLLAMA_MODEL, {
-    message: 'Set at least one AI provider: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY or OLLAMA_MODEL',
+  .refine((e) => e.GEMINI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY || e.GROQ_API_KEY || e.OPENROUTER_API_KEY || e.OLLAMA_MODEL, {
+    message: 'Set at least one AI provider: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY or OLLAMA_MODEL',
   });
 
 export type Env = z.infer<typeof schema>;

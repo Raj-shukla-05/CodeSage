@@ -9,6 +9,8 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 - Owners and admins see what each review used and cost, retries included, and the workspace's AI cost for the last 30 days on Overview. Costs we don't know are shown as unknown, never as free.
 - When an AI answer fails basic checks (quotes code that isn't there, leaves code out), CodeSage can ask a stronger model once and keep the better answer. Off until `AI_ESCALATION_MODEL` is set.
 - `OPENROUTER_MODEL` accepts a list of models, tried in order, so a busy free model no longer ends the backup chain.
+- Groq is a new AI provider. It can back up pull request and pasted-code reviews; private repositories stay off its free plan.
+- Fixed: `openrouter/free` was asked for a strict answer format that doesn't fit our reviews.
 
 ### No repeated comments — 2026-12-26
 - Fixed: a problem already commented on could be posted again when the AI worded it differently, or when GitHub couldn't be reached to check.

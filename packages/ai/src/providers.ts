@@ -3,7 +3,7 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAI } from '@ai-sdk/openai';
 
-export type ProviderId = 'gemini' | 'anthropic' | 'openai' | 'openrouter' | 'ollama';
+export type ProviderId = 'gemini' | 'anthropic' | 'openai' | 'groq' | 'openrouter' | 'ollama';
 /** What the model is used for. Each task can have its own provider order (AI_ORDER_<TASK>). */
 export type AiTask = 'review' | 'pr';
 
@@ -19,8 +19,17 @@ interface ProviderConfig {
   timeoutMs: number;
   /** OpenAI-compatible endpoints don't all support JSON schema output: ask for plain JSON instead. */
   jsonMode: boolean;
+  /** True while the account is on a free plan: costs nothing, but keep private code away. */
+  freePlan?: (env: NodeJS.ProcessEnv) => boolean;
   create: (env: NodeJS.ProcessEnv, model: string) => LanguageModelV1;
 }
+
+/**
+ * For OpenAI-compatible endpoints. Without it the SDK takes any model id starting with
+ * "o" (openai/gpt-oss-120b, openrouter/free) for an OpenAI reasoning model and sends a
+ * strict schema, which refuses our optional fields.
+ */
+const PLAIN_JSON = { structuredOutputs: false };
 
 const PROVIDERS: Record<ProviderId, ProviderConfig> = {
   gemini: {
@@ -51,6 +60,19 @@ const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     jsonMode: false,
     create: (env, model) => createOpenAI({ apiKey: env.OPENAI_API_KEY })(model),
   },
+  // Groq (not xAI's Grok): open models on fast hardware. The free plan allows about
+  // 8K tokens a minute, so large pull requests are refused and move on to the next model.
+  groq: {
+    id: 'groq',
+    enableEnv: 'GROQ_API_KEY',
+    modelEnv: 'GROQ_MODEL',
+    defaultModel: 'openai/gpt-oss-120b',
+    timeoutMs: 60_000,
+    jsonMode: true,
+    freePlan: (env) => env.GROQ_PLAN?.trim().toLowerCase() !== 'paid',
+    create: (env, model) =>
+      createOpenAI({ apiKey: env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1', compatibility: 'compatible', name: 'groq' })(model, PLAIN_JSON),
+  },
   openrouter: {
     id: 'openrouter',
     enableEnv: 'OPENROUTER_API_KEY',
@@ -60,7 +82,7 @@ const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     timeoutMs: 120_000,
     jsonMode: true,
     create: (env, model) =>
-      createOpenAI({ apiKey: env.OPENROUTER_API_KEY, baseURL: 'https://openrouter.ai/api/v1', compatibility: 'compatible', name: 'openrouter' })(model),
+      createOpenAI({ apiKey: env.OPENROUTER_API_KEY, baseURL: 'https://openrouter.ai/api/v1', compatibility: 'compatible', name: 'openrouter' })(model, PLAIN_JSON),
   },
   ollama: {
     id: 'ollama',
@@ -71,7 +93,7 @@ const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     timeoutMs: 600_000,
     jsonMode: true,
     create: (env, model) =>
-      createOpenAI({ apiKey: 'ollama', baseURL: `${(env.OLLAMA_BASE_URL || 'http://localhost:11434').replace(/\/$/, '')}/v1`, compatibility: 'compatible', name: 'ollama' })(model),
+      createOpenAI({ apiKey: 'ollama', baseURL: `${(env.OLLAMA_BASE_URL || 'http://localhost:11434').replace(/\/$/, '')}/v1`, compatibility: 'compatible', name: 'ollama' })(model, PLAIN_JSON),
   },
 };
 
@@ -81,7 +103,7 @@ export interface ResolvedModel {
   model: LanguageModelV1;
   timeoutMs: number;
   jsonMode: boolean;
-  /** Free endpoints may log prompts: never send private code to them. */
+  /** Free endpoints and plans: cost nothing, but never get private code. */
   free: boolean;
 }
 
@@ -105,7 +127,7 @@ export function providerOrder(env: NodeJS.ProcessEnv, task: AiTask): ProviderId[
     return [...new Set(ids)];
   }
   const preferred = (env.AI_PROVIDER ?? 'gemini').toLowerCase();
-  const cloud: ProviderId[] = ['gemini', 'anthropic', 'openai', 'openrouter'];
+  const cloud: ProviderId[] = ['gemini', 'anthropic', 'openai', 'groq', 'openrouter'];
   return [...(isProvider(preferred) ? [preferred] : []), ...cloud.filter((p) => p !== preferred)];
 }
 
@@ -118,7 +140,7 @@ const resolve = (cfg: ProviderConfig, env: NodeJS.ProcessEnv, modelId: string): 
   model: cfg.create(env, modelId),
   timeoutMs: cfg.timeoutMs,
   jsonMode: cfg.jsonMode,
-  free: isFreeModel(cfg.id, modelId),
+  free: isFreeModel(cfg.id, modelId) || Boolean(cfg.freePlan?.(env)),
 });
 
 /**
@@ -129,8 +151,9 @@ const resolve = (cfg: ProviderConfig, env: NodeJS.ProcessEnv, modelId: string): 
 export function resolveEscalation(env: NodeJS.ProcessEnv): ResolvedModel | null {
   const [, id = '', modelId = ''] = /^\s*(\w+):(.+?)\s*$/.exec(env.AI_ESCALATION_MODEL ?? '') ?? [];
   const provider = id.toLowerCase();
-  if (!isProvider(provider) || !env[PROVIDERS[provider].enableEnv] || isFreeModel(provider, modelId)) return null;
-  return resolve(PROVIDERS[provider], env, modelId);
+  if (!isProvider(provider) || !env[PROVIDERS[provider].enableEnv] ) return null;
+  const model = resolve(PROVIDERS[provider], env, modelId);
+  return model.free ? null : model;
 }
 
 /**

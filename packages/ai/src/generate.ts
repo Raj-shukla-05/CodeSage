@@ -40,7 +40,7 @@ export class ReviewError extends Error {
 }
 
 export const NO_PROVIDER_MESSAGE =
-  'No AI provider is configured. Set GEMINI_API_KEY (or ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY / OLLAMA_MODEL).';
+  'No AI provider is configured. Set GEMINI_API_KEY (or ANTHROPIC_API_KEY / OPENAI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY / OLLAMA_MODEL).';
 
 type Usage = { promptTokens?: number; completionTokens?: number } | undefined;
 

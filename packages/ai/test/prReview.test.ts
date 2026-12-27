@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { providerOrder, resolveModels } from '../src/providers';
+import { describe, expect, it, vi } from 'vitest';
+import { providerOrder, resolveEscalation, resolveModels } from '../src/providers';
 import { buildPrPrompt, reviewPullRequest } from '../src/prReview';
 
 describe('provider order', () => {
@@ -10,7 +10,7 @@ describe('provider order', () => {
   });
 
   it('defaults to cloud providers only (local Ollama must be listed explicitly)', () => {
-    expect(providerOrder({}, 'review')).toEqual(['gemini', 'anthropic', 'openai', 'openrouter']);
+    expect(providerOrder({}, 'review')).toEqual(['gemini', 'anthropic', 'openai', 'groq', 'openrouter']);
     const models = resolveModels({ GEMINI_API_KEY: 'g', OLLAMA_MODEL: 'qwen2.5-coder:7b' });
     expect(models.map((m) => m.provider)).toEqual(['gemini']);
   });
@@ -22,6 +22,15 @@ describe('provider order', () => {
       ['openrouter', 'openrouter/free', true, true],
     ]);
     expect(models[0].timeoutMs).toBeGreaterThan(models[1].timeoutMs);
+  });
+
+  it('treats Groq as free, so without private code, until the paid plan is set', () => {
+    const env = { AI_ORDER: 'groq', GROQ_API_KEY: 'k' };
+    expect(resolveModels(env)).toMatchObject([{ provider: 'groq', modelId: 'openai/gpt-oss-120b', free: true }]);
+    expect(resolveModels({ ...env, GROQ_PLAN: 'paid' })[0].free).toBe(false);
+    const escalation = { ...env, AI_ESCALATION_MODEL: 'groq:openai/gpt-oss-120b' };
+    expect(resolveEscalation(escalation)).toBeNull();
+    expect(resolveEscalation({ ...escalation, GROQ_PLAN: 'paid' })).toMatchObject({ provider: 'groq' });
   });
 
   it('tries a list of models in order, and keeps private code away from every free one', () => {
@@ -44,6 +53,27 @@ describe('PR review', () => {
     expect(p).toContain('<file path="a.ts">');
     expect(p).toContain('<\\/file>');
     expect(p).toContain('<\\/pr_description>');
+  });
+
+  it('asks OpenAI-compatible providers for plain JSON, whatever the model is called', async () => {
+    const formats: unknown[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      formats.push(JSON.parse(init.body).response_format);
+      return Response.json({
+        id: 'x', created: 1, model: 'm',
+        choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: '{"summary":"ok","findings":[]}' } }],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      });
+    });
+    try {
+      for (const id of ['groq', 'openrouter', 'ollama']) {
+        const models = resolveModels({ AI_ORDER: id, GROQ_API_KEY: 'k', OPENROUTER_API_KEY: 'k', OLLAMA_MODEL: 'openai/local' });
+        await reviewPullRequest({ title: 't', files: [] }, { models, escalation: null });
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(formats).toEqual(Array(3).fill({ type: 'json_object' }));
   });
 
   it('never sends private code to free models', async () => {
