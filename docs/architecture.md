@@ -28,10 +28,10 @@ A modular monolith (one Next.js app) plus one background worker. Slow AI work ne
 | Package | Role |
 | --- | --- |
 | `apps/web` | UI, REST API, auth, SSE endpoints, webhook receiver |
-| `apps/worker` | Runs review jobs, PR jobs (placeholder), cleanup tasks |
+| `apps/worker` | Runs review jobs, pull request reviews and answers, cleanup tasks |
 | `packages/db` | Prisma schema, migrations, client |
 | `packages/ai` | Review schema, prompts, preferences, provider fallback, cache |
-| `packages/queue` | BullMQ queue definitions (`reviews`, `pr-reviews`) |
+| `packages/queue` | BullMQ queue definitions (`reviews`, `pr-reviews`, `pr-comments`) |
 | `packages/notify` | Notification inbox, live push, email rules |
 | `packages/github` | GitHub App JWT, installation tokens, API calls, webhook verification |
 | `packages/logger` | Pino logger with redaction |
@@ -63,6 +63,8 @@ GitHub ─▶ /api/github/webhook
    signature check → dedupe by delivery id → plan:
      installation deleted / suspended / repos changed → update DB
      pull_request opened|reopened|synchronize|ready_for_review → queue "pr-reviews"
+     pull_request closed → queue "pr-comments" (read 👍/👎)
+     issue_comment | pull_request_review_comment with "/codesage …" → queue "pr-comments" (answer)
 ```
 
 ## Multi-tenancy
