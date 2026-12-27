@@ -1,0 +1,274 @@
+{
+  "date": "2026-12-27",
+  "model": "gemini-3.5-flash-lite",
+  "cases": [
+    {
+      "id": "bugs-go-health-check",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "map-race",
+          "what": "Goroutines write to one map without a lock, which can crash the program",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        },
+        {
+          "id": "body-not-closed",
+          "what": "The response body is never closed, so connections leak",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0006123999999999999,
+      "durationMs": 1344
+    },
+    {
+      "id": "bugs-py-coupon",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "expiry-reversed",
+          "what": "The expiry check is reversed: valid coupons are refused, expired ones work",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "percent-not-divided",
+          "what": "The percentage isn't divided by 100, so every order becomes free",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010523,
+      "durationMs": 1506
+    },
+    {
+      "id": "bugs-py-download",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "absolute-path",
+          "what": "An absolute name such as /etc/passwd replaces the upload folder in os.path.join",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0007665,
+      "durationMs": 1197
+    },
+    {
+      "id": "bugs-py-shared-cache",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "cache-ignores-viewer",
+          "what": "The cache key leaves out the viewer, so a manager's rows are served to everyone",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0006005,
+      "durationMs": 3209
+    },
+    {
+      "id": "bugs-react-polling",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "interval-not-cleared",
+          "what": "The interval is never cleared, so old jobs keep polling and overwrite the new one",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0006533999999999999,
+      "durationMs": 1360
+    },
+    {
+      "id": "bugs-ts-foreach-async",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "foreach-not-awaited",
+          "what": "forEach doesn't wait, so the month closes before any charge finishes and failures are never seen",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0006716000000000001,
+      "durationMs": 4627
+    },
+    {
+      "id": "bugs-ts-pagination",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "skips-first-page",
+          "what": "skip uses page instead of page - 1, so the first page is never shown",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "max-not-min",
+          "what": "Math.max turns the size limit into a minimum",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011684,
+      "durationMs": 4392
+    },
+    {
+      "id": "bugs-ts-project-access",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "no-membership-check",
+          "what": "Any signed-in user can change any project: membership is never checked",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "mass-assignment",
+          "what": "The whole request body is saved, so any column can be overwritten",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010775,
+      "durationMs": 4781
+    },
+    {
+      "id": "clean-go-word-count",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0003457,
+      "durationMs": 844
+    },
+    {
+      "id": "clean-py-sorted-query",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0002959,
+      "durationMs": 941
+    },
+    {
+      "id": "clean-ts-etag",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0003119,
+      "durationMs": 3898
+    },
+    {
+      "id": "clean-ts-slow-loop",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.00033,
+      "durationMs": 4349
+    },
+    {
+      "id": "partial-import-out-of-view",
+      "type": "partial",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0002331,
+      "durationMs": 3882
+    },
+    {
+      "id": "partial-missing-import",
+      "type": "partial",
+      "expected": [
+        {
+          "id": "re-not-imported",
+          "what": "re is used but never imported; the import block is outside the diff",
+          "kind": "gap",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0002631,
+      "durationMs": 4561
+    },
+    {
+      "id": "repeated-py-export",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "file-not-closed",
+          "what": "A file opened for reading is never closed explicitly",
+          "kind": "old_minor",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0003275,
+      "durationMs": 595
+    },
+    {
+      "id": "repeated-ts-templates",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "preview-wrong-end",
+          "what": "slice(max) keeps the end of the text instead of the first characters",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "sync-read",
+          "what": "A small template is read synchronously inside an async function",
+          "kind": "old_minor",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0007032999999999999,
+      "durationMs": 1615
+    }
+  ],
+  "notMeasured": []
+}
