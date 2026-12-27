@@ -38,6 +38,28 @@ describe('installation tokens', () => {
   });
 });
 
+describe('changesSince and repoFile', () => {
+  const withAnswer = (body: unknown, status = 200) => {
+    const fetch = vi.fn(async (url: string) => (url.includes('access_tokens') ? json({ token: 't', expires_at: '2099-01-01T00:00:00Z' }) : json(body, status)));
+    return { gh: createGithubApp(config, { fetch: fetch as unknown as typeof globalThis.fetch }), fetch };
+  };
+  it('returns the files only when the old commit is an ancestor', async () => {
+    const files = [{ filename: 'a.ts' }];
+    expect(await withAnswer({ status: 'ahead', files }).gh.changesSince(1, 'a/b', 'x', 'y')).toEqual(files);
+    expect(await withAnswer({ status: 'diverged', files }).gh.changesSince(1, 'a/b', 'x', 'y')).toBeNull();
+    expect(await withAnswer({ status: 'ahead', files: Array(300).fill(files[0]) }).gh.changesSince(1, 'a/b', 'x', 'y')).toBeNull();
+    expect(await withAnswer({ message: 'Not Found' }, 404).gh.changesSince(1, 'a/b', 'x', 'y')).toBeNull();
+    await expect(withAnswer({ message: 'oops' }, 500).gh.changesSince(1, 'a/b', 'x', 'y')).rejects.toMatchObject({ status: 500 });
+  });
+  it('reads a file from the default branch', async () => {
+    const { gh, fetch } = withAnswer({ type: 'file', content: Buffer.from('strictness: strict').toString('base64') });
+    expect(await gh.repoFile(1, 'a/b', '.codesage.yml')).toBe('strictness: strict');
+    expect(fetch).toHaveBeenLastCalledWith('https://api.github.com/repos/a/b/contents/.codesage.yml', expect.anything());
+    expect(await withAnswer({ message: 'Not Found' }, 404).gh.repoFile(1, 'a/b', '.codesage.yml')).toBeNull();
+    await expect(withAnswer({ message: 'oops' }, 500).gh.repoFile(1, 'a/b', 'x')).rejects.toMatchObject({ status: 500 });
+  });
+});
+
 describe('userInstallations', () => {
   it('keeps only installations of this app', async () => {
     const fetch = vi.fn(async () => json({ installations: [

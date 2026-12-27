@@ -41,6 +41,9 @@ export interface NotesInput {
   skipped: { filename: string; reason: SkipReason }[];
   filteredOut?: number;
   overCap?: number;
+  /** Repeated reviews: the commit reviewed last, and smaller findings left out because they are about older code */
+  since?: string;
+  oldCode?: number;
   /** Extra lines, e.g. about .codesage.yml */
   extra?: string[];
 }
@@ -48,10 +51,12 @@ export interface NotesInput {
 /** What was and wasn't looked at. Shown on GitHub and on the review page, so nothing is left out silently. */
 export function reviewNotes(n: NotesInput): string[] {
   const notes = [`Files reviewed: ${n.reviewedFiles}`];
+  if (n.since) notes.push(`Looked mainly at what changed since \`${n.since.slice(0, 7)}\`; in older code only high and critical issues are reported`);
   if (n.skipped.length) {
     const shown = n.skipped.slice(0, 10).map((f) => `\`${f.filename}\` (${SKIP_TEXT[f.reason]})`);
     notes.push(`Skipped: ${shown.join(', ')}${n.skipped.length > 10 ? ` and ${n.skipped.length - 10} more` : ''}`);
   }
+  if (n.oldCode) notes.push(`${plural(n.oldCode, 'smaller issue')} in older code not shown`);
   if (n.overCap) notes.push(`${plural(n.overCap, 'lower-priority issue')} not shown (comment limit)`);
   if (n.filteredOut) notes.push(`${plural(n.filteredOut, 'finding')} dropped by the quality check (evidence didn't match the code)`);
   return [...notes, ...(n.extra ?? [])];

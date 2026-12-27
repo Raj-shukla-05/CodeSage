@@ -18,4 +18,4 @@ One short file per lasting decision: what we chose, why, and what it costs us. A
 | [0012](0012-opus-5-6-coding-agent.md) | Opus 5.6 as the coding agent | 2026-12-23 |
 | [0013](0013-preview-first-reviews.md) | Pull request reviews are previewed first | 2026-12-25 |
 | [0014](0014-ai-call-log-and-quality-switch.md) | Own AI call log and a rule-based quality switch | 2026-12-27 |
-| [0015](0015-repo-config-file.md) | `.codesage.yml` can tighten a review, never loosen it |
+| [0015](0015-repo-config-file.md) | `.codesage.yml` can tighten a review, never loosen it | 2026-12-27 |

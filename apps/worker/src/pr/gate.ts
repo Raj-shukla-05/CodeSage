@@ -8,6 +8,7 @@ import type { ParsedPatch } from '@codesage/github';
  * - the quoted evidence matches the real code (small line-number slips are corrected)
  * - the lines are inside the diff, in one hunk, and include at least one added line
  * - not a duplicate, and not already posted on an earlier push
+ * - on a repeated review: about new lines, unless it is high or critical
  * - a suggestion is kept only when it is a real, small change, and is one-click
  *   only when it can't leave old copies of nearby lines behind
  * - at most `maxComments`, worst first
@@ -23,7 +24,7 @@ export interface GatedFinding extends PrFinding {
 
 export interface RejectedFinding {
   finding: PrFinding;
-  reason: 'unknown_file' | 'no_evidence' | 'evidence_mismatch' | 'not_in_diff' | 'context_only' | 'duplicate' | 'already_posted';
+  reason: 'unknown_file' | 'no_evidence' | 'evidence_mismatch' | 'not_in_diff' | 'context_only' | 'duplicate' | 'already_posted' | 'old_code';
 }
 
 export interface GateResult {
@@ -37,6 +38,8 @@ export interface GateOptions {
   maxComments?: number;
   /** Whether an earlier review already commented on this problem. */
   isReported?: (f: GatedFinding) => boolean;
+  /** Repeated reviews: whether a line changed since the last one. Elsewhere only high and critical findings count. */
+  isNew?: (path: string, line: number) => boolean;
   /** How far a finding may be moved to where its evidence really is. */
   searchWindow?: number;
 }
@@ -168,6 +171,7 @@ export function applyQualityGate(findings: PrFinding[], patches: Map<string, Par
     const manualFix = suggestion !== undefined && mayOverlapNeighbours(patch, where.line, where.endLine, suggestion);
     const gated = { ...f, line: where.line, endLine: where.endLine, suggestion, manualFix, fingerprint: fp };
     if (opts.isReported?.(gated)) rejected.push({ finding: f, reason: 'already_posted' });
+    else if (opts.isNew && SEVERITY_RANK[f.severity] > SEVERITY_RANK.high && !range.some((l) => opts.isNew!(f.path, l!.line))) rejected.push({ finding: f, reason: 'old_code' });
     else valid.push(gated);
   }
 

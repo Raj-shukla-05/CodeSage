@@ -54,6 +54,33 @@ export function parsePatch(patch: string | null | undefined): ParsedPatch {
 }
 
 /**
+ * New-file lines a patch touched: every added line, plus the lines on both sides of
+ * a deletion, because removing a check breaks the code around it.
+ */
+export function touchedLines(patch: string): Set<number> {
+  const touched = new Set<number>();
+  let newLine = 0;
+  let inHunk = false;
+  for (const raw of patch.split('\n')) {
+    const header = HUNK_HEADER.exec(raw);
+    if (header) {
+      inHunk = true;
+      newLine = Number(header[1]);
+      continue;
+    }
+    if (!inHunk || raw.startsWith('\\')) continue;
+    if (raw[0] === '-') {
+      if (newLine > 1) touched.add(newLine - 1);
+      touched.add(newLine);
+    } else {
+      if (raw[0] === '+') touched.add(newLine);
+      newLine += 1;
+    }
+  }
+  return touched;
+}
+
+/**
  * The patch rewritten for the AI: new-file line numbers in front of every line the
  * model may comment on, `+` for added lines, removed lines shown without a number.
  */

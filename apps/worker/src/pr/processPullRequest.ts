@@ -6,6 +6,7 @@ import { reviewDoneNotification, reviewFailedNotification, reviewPreviewNotifica
 import { applyQualityGate, checkFindings } from './gate';
 import { selectFiles } from './files';
 import { reviewNotes, summaryBody, toReviewComment } from './format';
+import { sinceLastReview } from './incremental';
 import { CONFIG_FILE, ignoreMatcher, mergePreferences, parseRepoConfig } from './repoConfig';
 import { isPermanent, PermanentReviewError, recordCall, type Attempt } from '../processReview';
 
@@ -19,7 +20,11 @@ export interface PrDeps {
   /** Creates the review row for this PR commit, or returns the existing one (job retries). */
   upsertReview: (externalId: string, data: Record<string, unknown>) => Promise<{ id: string; status: string }>;
   updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
+  /** Commit of the newest review of this pull request that is on GitHub. Unpublished previews don't count: their findings would be lost. */
+  lastPostedSha: (job: PullRequestJobData, organizationId: string) => Promise<string | null>;
   github: {
+    pullRequestHead: (installationId: number, repo: string, number: number) => Promise<string>;
+    changesSince: (installationId: number, repo: string, base: string, head: string) => Promise<GithubPrFile[] | null>;
     /** A file on the default branch; null when it doesn't exist. */
     repoFile: (installationId: number, repo: string, path: string) => Promise<string | null>;
     pullRequestFiles: (installationId: number, repo: string, number: number) => Promise<GithubPrFile[]>;
@@ -42,6 +47,9 @@ export interface PrDeps {
   appUrl?: string;
   maxComments?: number;
 }
+
+/** The pull request moved on (or GitHub's answer lags behind the push): its files aren't the ones this job is about. */
+class HeadMovedError extends Error {}
 
 const warn = (log: Logger, msg: string) => (err: unknown) => {
   log.warn({ err: err instanceof Error ? err.message : String(err) }, msg);
@@ -109,7 +117,15 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     if (!preview) checkId = await deps.github.createCheckRun(installationId, repo, headSha, CHECK_NAME).catch(warn(log, 'could not create check run'));
 
     const files = await deps.github.pullRequestFiles(installationId, repo, number);
-    const { review: toReview, skipped } = selectFiles(files, { isIgnored: ignoreMatcher(config.ignore) });
+    // GitHub lists the files of the newest commit, whichever that is. Checked after reading them, so they can't change in between.
+    const head = await deps.github.pullRequestHead(installationId, repo, number);
+    if (head !== headSha) throw new HeadMovedError(`pull request is at ${head.slice(0, 7)}, not ${headSha.slice(0, 7)}`);
+
+    const lastSha = await deps.lastPostedSha(job, installation.organizationId);
+    const changes = lastSha && lastSha !== headSha ? await deps.github.changesSince(installationId, repo, lastSha, headSha) : null;
+    const since = lastSha && changes ? sinceLastReview(lastSha, changes) : null;
+
+    const { review: toReview, skipped } = selectFiles(files, { isIgnored: ignoreMatcher(config.ignore), isUrgent: since?.hasNew });
     const extra = [...config.notes];
     if (files.some((f) => f.filename === CONFIG_FILE)) extra.push(`Changes to \`${CONFIG_FILE}\` count only once they are on the default branch`);
     const numbered = toReview.map((f) => ({ path: f.filename, numberedPatch: numberPatch(f.patch) }));
@@ -129,7 +145,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const preferences = mergePreferences(await deps.loadPreferences(installation.organizationId), config);
     const patches = new Map<string, ParsedPatch>(toReview.map((f) => [f.filename, parsePatch(f.patch)]));
     const ai = await deps.runReview(
-      { title: job.title, files: numbered },
+      { title: job.title, files: since ? numbered.map((f) => ({ ...f, newLines: since.ranges(f.path) })) : numbered },
       {
         preferences,
         privateCode: repository.private,
@@ -138,11 +154,13 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       },
     );
 
-    const gate = applyQualityGate(ai.object.findings, patches, { maxComments: deps.maxComments ?? 10, isReported: (f) => isAlreadyReported(toReviewComment(f), posted) });
-    const alreadyPosted = gate.rejected.filter((r) => r.reason === 'already_posted').length;
-    const filteredOut = gate.rejected.length - alreadyPosted - gate.rejected.filter((r) => r.reason === 'duplicate').length;
+    const gate = applyQualityGate(ai.object.findings, patches, { maxComments: deps.maxComments ?? 10, isReported: (f) => isAlreadyReported(toReviewComment(f), posted), isNew: since?.isNew });
+    const rejectedAs = (reason: string) => gate.rejected.filter((r) => r.reason === reason).length;
+    const alreadyPosted = rejectedAs('already_posted');
+    const oldCode = rejectedAs('old_code');
+    const filteredOut = gate.rejected.length - alreadyPosted - oldCode - rejectedAs('duplicate');
 
-    const notes = reviewNotes({ reviewedFiles: toReview.length, skipped, filteredOut, overCap: gate.overCap, extra });
+    const notes = reviewNotes({ reviewedFiles: toReview.length, skipped, filteredOut, overCap: gate.overCap, since: since?.sha, oldCode, extra });
     const summaryInput = {
       summary: ai.object.summary,
       findings: gate.kept,
@@ -189,6 +207,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       inputTokens: ai.inputTokens,
       outputTokens: ai.outputTokens,
       durationMs: ai.durationMs,
+      comparedToSha: since?.sha ?? null,
       githubUrl,
       ...(preview ? { publishState: 'preview', githubDraft: draft } : {}),
     });
@@ -204,6 +223,14 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const message = err instanceof Error ? err.message : String(err);
     const permanent = isPermanent(err);
     const last = permanent || attempt.number >= attempt.max;
+    if (last && err instanceof HeadMovedError) {
+      // The newer commit has its own job.
+      log.info({ repo, pr: number, headSha }, 'a newer commit replaced this one, skipping');
+      const replaced = 'A newer commit was pushed before this one was reviewed.';
+      await deps.updateReview(row.id, { status: 'failed', finishedAt: new Date(), error: replaced });
+      await finishCheck({ conclusion: 'neutral', title: 'Replaced by a newer commit', summary: replaced });
+      return 'skipped';
+    }
     log.error({ repo, pr: number, attempt: attempt.number, permanent, err: message }, last ? 'pull request review failed' : 'pull request review attempt failed, will retry');
     if (last) {
       const userMessage = permanent ? 'The review service isn’t configured right now.' : 'The AI providers or GitHub were unavailable. Push a new commit to try again.';

@@ -81,6 +81,9 @@ export const PLAN_REVIEW_LIMITS: Record<Plan, Window[]> = {
   ],
 };
 
+/** Pull request reviews per repository. On a public one anybody can open pull requests, and each review costs money. */
+export const PR_REVIEW_LIMIT: Window[] = [{ limit: 50, windowMs: DAY, label: 'per day' }];
+
 /** Per-IP limits on Better Auth endpoints (path after /api/auth). */
 export const AUTH_IP_LIMITS: { paths: string[]; name: string; windows: Window[] }[] = [
   { name: 'sign-in', paths: ['/sign-in/email', '/sign-in/social'], windows: [{ limit: 10, windowMs: MINUTE, label: 'per minute' }] },

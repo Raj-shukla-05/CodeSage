@@ -40,6 +40,7 @@ export function toReviewDto(r: Review, role: Role, usage: AiUsage | null) {
     prNumber: r.prNumber,
     prTitle: r.prTitle,
     headSha: r.headSha,
+    comparedToSha: r.comparedToSha,
     githubUrl: r.githubUrl,
     publishState: r.publishState,
     canPublish: canManage(role),

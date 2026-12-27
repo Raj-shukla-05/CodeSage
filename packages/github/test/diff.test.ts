@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numberPatch, parsePatch } from '../src/diff';
+import { numberPatch, parsePatch, touchedLines } from '../src/diff';
 
 const patch = [
   '@@ -1,4 +1,5 @@',
@@ -29,6 +29,13 @@ describe('parsePatch', () => {
 
   it('handles a missing patch', () => {
     expect(parsePatch(undefined).lines.size).toBe(0);
+  });
+});
+
+describe('touchedLines', () => {
+  it('has the added lines and the lines around a deletion', () => {
+    expect([...touchedLines(patch)].sort((a, b) => a - b)).toEqual([1, 2, 3, 22]);
+    expect([...touchedLines('@@ -5,3 +5,2 @@\n a\n-check()\n use()')]).toEqual([5, 6]);
   });
 });
 

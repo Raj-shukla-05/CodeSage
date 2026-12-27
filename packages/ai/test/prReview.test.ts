@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { providerOrder, resolveEscalation, resolveModels } from '../src/providers';
 import { buildPrPrompt, reviewPullRequest } from '../src/prReview';
 
+describe('repeated reviews', () => {
+  it('lists the new lines of each file, and says nothing about them on a first review', () => {
+    const file = { path: 'a.ts', numberedPatch: '1 + x' };
+    expect(buildPrPrompt({ title: 't', files: [file] })).not.toContain('new_lines');
+    const prompt = buildPrPrompt({ title: 't', files: [{ ...file, newLines: '3-5' }, { ...file, path: 'b.ts', newLines: '' }] });
+    expect(prompt).toContain('<file path="a.ts" new_lines="3-5">');
+    expect(prompt).toContain('<file path="b.ts" new_lines="none">');
+    expect(prompt).toContain('was reviewed before');
+  });
+});
+
 describe('provider order', () => {
   it('uses AI_ORDER_<TASK>, then AI_ORDER, ignoring unknown names and duplicates', () => {
     const env = { AI_ORDER: 'ollama,gemini', AI_ORDER_PR: 'gemini, openrouter ,bogus,gemini' };

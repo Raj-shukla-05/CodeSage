@@ -3,7 +3,7 @@ import { prisma, type Prisma } from '@codesage/db';
 import { resolveEscalation, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
-import { PR_REVIEW_QUEUE, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, publishReviewEvent, type PullRequestJobData, type ReviewJobData } from '@codesage/queue';
+import { PR_REVIEW_QUEUE, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type PullRequestJobData, type ReviewJobData } from '@codesage/queue';
 import { cleanupNotifications, notify } from '@codesage/notify';
 import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
@@ -96,6 +96,14 @@ const prWorker = new Worker<PullRequestJobData>(
             select: { id: true, status: true },
           }),
         updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
+        lastPostedSha: async (pr, organizationId) => {
+          const row = await prisma.review.findFirst({
+            where: { organizationId, externalId: { startsWith: prJobPrefix(pr) }, status: 'done', githubUrl: { not: null } },
+            orderBy: { createdAt: 'desc' },
+            select: { headSha: true },
+          });
+          return row?.headSha ?? null;
+        },
         github,
         runReview: (input, opts) => reviewPullRequest(input, opts),
         saveCall: saveCall('pr'),

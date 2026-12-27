@@ -22,6 +22,8 @@ export interface SelectOptions {
   maxTotalChars?: number;
   /** Paths the repository asked to leave out (.codesage.yml). */
   isIgnored?: (path: string) => boolean;
+  /** Files that get a place first when there are too many. */
+  isUrgent?: (path: string) => boolean;
 }
 
 /** Decides which changed files are worth sending to the AI. */
@@ -33,7 +35,9 @@ export function selectFiles(files: GithubPrFile[], opts: SelectOptions = {}): Fi
   const skipped: FileSelection['skipped'] = [];
   let total = 0;
 
-  for (const f of files) {
+  const { isUrgent } = opts;
+  const ordered = isUrgent ? [...files].sort((a, b) => Number(isUrgent(b.filename)) - Number(isUrgent(a.filename))) : files;
+  for (const f of ordered) {
     const base = f.filename.split('/').pop() ?? f.filename;
     let reason: SkipReason | null = null;
     if (f.status === 'removed') reason = 'deleted';

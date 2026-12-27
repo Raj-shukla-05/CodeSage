@@ -5,6 +5,7 @@ import type { PrFinding } from '@codesage/ai';
 import { applyQualityGate, checkFindings } from '../src/pr/gate';
 import { selectFiles } from '../src/pr/files';
 import { commentBody, reviewNotes, summaryBody, toReviewComment } from '../src/pr/format';
+import { sinceLastReview } from '../src/pr/incremental';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
 
 const patch = [
@@ -150,10 +151,25 @@ describe('file selection', () => {
     expect(review.map((r) => r.filename)).toEqual(['src/a.ts']);
     expect(skipped.map((s) => s.reason)).toEqual(['lockfile', 'binary_or_asset', 'generated', 'deleted', 'no_diff', 'too_large']);
   });
+  it('gives files with new changes a place first', () => {
+    const { review } = selectFiles([f('a.ts'), f('b.ts'), f('c.ts')], { maxFiles: 2, isUrgent: (p) => p === 'c.ts' });
+    expect(review.map((r) => r.filename)).toEqual(['c.ts', 'a.ts']);
+  });
   it('stops at the file limit', () => {
     const { review, skipped } = selectFiles([f('a.ts'), f('b.ts'), f('c.ts')], { maxFiles: 2 });
     expect(review).toHaveLength(2);
     expect(skipped[0]).toEqual({ filename: 'c.ts', reason: 'over_limit' });
+  });
+});
+
+describe('sinceLastReview', () => {
+  const at = (p: string | undefined): GithubPrFile => ({ filename: 'a.ts', status: 'modified', additions: 1, deletions: 0, changes: 1, patch: p });
+  it('writes line ranges, and counts a file without a patch as all new', () => {
+    const s = sinceLastReview('abc', [at('@@ -1 +1,5 @@\n+a\n+b\n+c\n d\n+e')]);
+    expect(s.ranges('a.ts')).toBe('1-3, 5');
+    expect([s.isNew('a.ts', 2), s.isNew('a.ts', 4), s.isNew('b.ts', 2), s.hasNew('b.ts')]).toEqual([true, false, false, false]);
+    const all = sinceLastReview('abc', [at(undefined)]);
+    expect([all.ranges('a.ts'), all.isNew('a.ts', 99)]).toEqual(['all', true]);
   });
 });
 
@@ -218,8 +234,11 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
     loadPreferences: async () => null,
     upsertReview: async () => ({ id: 'r1', status: 'queued' }),
     updateReview: async (_id, data) => void updates.push(data),
+    lastPostedSha: async () => null,
     github: {
       repoFile: async () => null,
+      pullRequestHead: async () => job.headSha,
+      changesSince: async () => null,
       pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 3, deletions: 1, changes: 4, patch }],
       ownReviewComments: async () => [],
       createReview: async (_i, _r, _n, review) => {
@@ -269,6 +288,52 @@ describe('processPullRequest', () => {
     await processPullRequest('pr-9-1-abc', job, first, auto.d);
     expect(auto.reviews[0]).toMatchObject({ body: saved.githubDraft.body, comments: saved.githubDraft.comments });
     expect(auto.updates.at(-1)).not.toHaveProperty('publishState');
+  });
+
+  describe('after an earlier review', () => {
+    const file = (p: string): GithubPrFile => ({ filename: 'src/user.js', status: 'modified', additions: 1, deletions: 0, changes: 1, patch: p });
+    // Only line 13 is new since the last review; the finding sits on line 2.
+    const later = '@@ -12,2 +12,3 @@\n const x = 1;\n+const y = 2;\n const z = 3;';
+    const again = (severity: PrFinding['severity'], changes: GithubPrFile[] | null = [file(later)]) => {
+      const t = deps({ lastPostedSha: async () => 'old1234567' }, { changesSince: async () => changes });
+      t.d.runReview = vi.fn(async () => ({ object: { summary: 's', findings: [finding({ severity }), finding({ title: 'new', severity: 'low', line: 13, evidence: 'const y = 2;' })] }, provider: 'gemini' as const, model: 'm', inputTokens: 1, outputTokens: 1, durationMs: 1 }));
+      return t;
+    };
+
+    it('shows the AI the whole pull request with the new lines marked, and drops small issues in older code', async () => {
+      const t = again('medium');
+      await processPullRequest('x', job, first, t.d);
+      expect(t.d.runReview).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.objectContaining({ newLines: '13', numberedPatch: expect.stringContaining('2 + ') })] }), expect.anything());
+      expect(t.reviews[0].comments).toMatchObject([{ line: 13 }]);
+      expect(t.reviews[0].body).toContain('since `old1234`');
+      expect(t.reviews[0].body).toContain('1 smaller issue in older code not shown');
+      expect(t.updates.at(-1)).toMatchObject({ comparedToSha: 'old1234567' });
+    });
+
+    it('still reports serious problems in older code', async () => {
+      const t = again('high');
+      await processPullRequest('x', job, first, t.d);
+      expect(t.reviews[0].comments).toMatchObject([{ line: 2 }, { line: 13 }]);
+    });
+
+    it('reviews everything after a force-push', async () => {
+      const t = again('medium', null);
+      await processPullRequest('x', job, first, t.d);
+      expect(t.reviews[0].comments).toHaveLength(2);
+      expect(t.updates.at(-1)).toMatchObject({ comparedToSha: null });
+    });
+  });
+
+  it('waits when the pull request is at another commit, then leaves it to the newer job', async () => {
+    const moved = () => deps({}, { pullRequestHead: async () => 'fff0000' });
+    const t = moved();
+    await expect(processPullRequest('x', job, first, t.d)).rejects.toThrow('pull request is at fff0000');
+    expect(t.updates.at(-1)).toEqual({ status: 'queued' });
+    const last = moved();
+    await expect(processPullRequest('x', job, { number: 3, max: 3, nextDelayMs: 0 }, last.d)).resolves.toBe('skipped');
+    expect(last.runReview).not.toHaveBeenCalled();
+    expect(last.reviews).toEqual([]);
+    expect(last.notes).toEqual([]);
   });
 
   describe('.codesage.yml', () => {

@@ -39,6 +39,8 @@ export interface Review extends PullRequestInfo {
   model: string;
   source: 'paste' | 'github_pr';
   headSha: string | null;
+  /** Repeated reviews: the commit reviewed before this one */
+  comparedToSha: string | null;
   githubUrl: string | null;
   /** Null unless the review was held as a preview */
   publishState: 'preview' | 'publishing' | 'published' | null;

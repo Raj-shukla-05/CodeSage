@@ -190,6 +190,8 @@ model Review {
   prNumber       Int?
   prTitle        String?
   headSha        String?
+  /// Repeated reviews: the commit reviewed last, whose changes since then were looked at
+  comparedToSha  String?
   /// Link to the review posted on GitHub
   githubUrl      String?
   /// Null unless the review was held as a preview: preview -> publishing -> published

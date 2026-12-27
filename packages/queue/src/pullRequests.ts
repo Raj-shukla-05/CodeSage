@@ -24,8 +24,11 @@ export const PR_REVIEW_JOB_OPTIONS: JobsOptions = {
   removeOnFail: { age: 60 * 60 * 24 * 14 },
 };
 
+/** Start of every job id (and review.externalId) of one pull request. */
+export const prJobPrefix = (d: Pick<PullRequestJobData, 'repositoryId' | 'number'>) => `pr-${d.repositoryId}-${d.number}-`;
+
 /** Same PR at the same commit = same job, so a repeated event can't queue it twice. */
-export const prJobId = (d: Pick<PullRequestJobData, 'repositoryId' | 'number' | 'headSha'>) => `pr-${d.repositoryId}-${d.number}-${d.headSha}`;
+export const prJobId = (d: Pick<PullRequestJobData, 'repositoryId' | 'number' | 'headSha'>) => `${prJobPrefix(d)}${d.headSha}`;
 
 const g = globalThis as unknown as { prReviewQueue?: Queue<PullRequestJobData> };
 

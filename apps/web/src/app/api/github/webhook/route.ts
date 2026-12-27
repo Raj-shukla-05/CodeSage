@@ -4,6 +4,9 @@ import { enqueuePrReview } from '@codesage/queue';
 import { githubApp, syncRepositories } from '@/lib/github';
 import { handleGithubWebhook } from '@/lib/githubWebhook';
 import { log } from '@/lib/logger';
+import { notifyReviewLimit } from '@/lib/notifications';
+import { limit } from '@/lib/rateLimit';
+import { DAY, PR_REVIEW_LIMIT } from '@/lib/rateLimitCore';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +53,13 @@ export async function POST(req: NextRequest) {
         },
         hasRepository: async (installationId, repositoryId) =>
           (await prisma.githubRepository.count({ where: { id: repositoryId, installationId } })) > 0,
+        allowPrReview: async ({ repositoryId, repoFullName }) => {
+          if ((await limit(`pr-review:repo:${repositoryId}`, PR_REVIEW_LIMIT)).ok) return true;
+          log.warn({ repositoryId }, 'pull request not reviewed: daily limit reached');
+          // Tell the person who connected GitHub, once a day.
+          if ((await limit(`pr-review-notice:repo:${repositoryId}`, [{ limit: 1, windowMs: DAY, label: 'per day' }])).ok) await notifyReviewLimit(repositoryId, repoFullName);
+          return false;
+        },
         enqueuePrReview: (data) => enqueuePrReview(data),
         log,
       },

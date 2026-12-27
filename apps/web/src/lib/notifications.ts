@@ -48,6 +48,20 @@ export async function notifyMemberJoined(organizationId: string, orgName: string
   }
 }
 
+/** Tell whoever connected GitHub that a repository used up its pull request reviews for today. */
+export async function notifyReviewLimit(repositoryId: number, repoFullName: string) {
+  const repo = await prisma.githubRepository.findUnique({ where: { id: repositoryId }, select: { installation: { select: { organizationId: true, installedById: true } } } });
+  if (!repo?.installation.installedById) return;
+  notifyInBackground({
+    userId: repo.installation.installedById,
+    organizationId: repo.installation.organizationId,
+    type: 'review_failed',
+    title: 'Daily review limit reached',
+    body: `${repoFullName} used all its pull request reviews for today. New pushes are reviewed again when the limit resets, within 24 hours.`,
+    link: '/app/repositories',
+  });
+}
+
 export function notifyRoleChanged(userId: string, organizationId: string, orgName: string, role: string) {
   notifyInBackground({
     userId,

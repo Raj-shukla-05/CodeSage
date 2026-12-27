@@ -14,6 +14,8 @@ export interface WebhookDeps {
   syncRepositories: (installationId: number, repositorySelection: string | undefined, removedRepoIds: number[]) => Promise<number>;
   /** False when the repository isn't stored for that installation. */
   hasRepository: (installationId: number, repositoryId: number) => Promise<boolean>;
+  /** False once the repository used up its reviews for today. */
+  allowPrReview: (job: { repositoryId: number; repoFullName: string }) => Promise<boolean>;
   enqueuePrReview: (data: PullRequestJobData) => Promise<unknown>;
   log: { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
 }
@@ -94,6 +96,7 @@ async function apply(plan: WebhookPlan, deliveryId: string, deps: WebhookDeps): 
     case 'review_pull_request': {
       if (inst.suspendedAt) return 'ignored: installation suspended';
       if (!(await deps.hasRepository(installationId, plan.job.repositoryId))) return 'ignored: repository not connected';
+      if (!(await deps.allowPrReview(plan.job))) return 'ignored: daily review limit reached';
       await deps.enqueuePrReview({ ...plan.job, deliveryId });
       return 'pull request queued';
     }

@@ -48,6 +48,8 @@ export interface PrReviewFileInput {
   path: string;
   /** Patch with new-file line numbers (see numberPatch in @codesage/github). */
   numberedPatch: string;
+  /** Set on a repeated review: lines changed since the last one ("3-9, 14"), empty for none. */
+  newLines?: string;
 }
 
 export interface PrReviewInput {
@@ -56,14 +58,19 @@ export interface PrReviewInput {
   files: PrReviewFileInput[];
 }
 
+const REPEATED = `This pull request was reviewed before. "new_lines" on each file lists the lines that changed since then.
+- Look hardest at the new lines, and at how they affect the older code (and the other way round): a new line can break something that was fine before.
+- Report a problem outside the new lines only when it is high or critical.`;
+
 const fence = (s: string) => s.replace(/<\/(file|pr_description)>/gi, '<\\/$1>');
 
 export function buildPrPrompt(input: PrReviewInput, prefs?: ReviewPreferences | null): string {
   const preferences = buildPreferencesPrompt(prefs);
   const description = (input.body ?? '').trim().slice(0, 2000);
-  const files = input.files.map((f) => `<file path="${f.path.replace(/"/g, '')}">\n${fence(f.numberedPatch)}\n</file>`).join('\n\n');
+  const repeated = input.files.some((f) => f.newLines !== undefined);
+  const files = input.files.map((f) => `<file path="${f.path.replace(/"/g, '')}"${f.newLines === undefined ? '' : ` new_lines="${f.newLines || 'none'}"`}>\n${fence(f.numberedPatch)}\n</file>`).join('\n\n');
   return `Pull request title: ${fence(input.title)}
-${description ? `<pr_description>\n${fence(description)}\n</pr_description>\n` : ''}${preferences ? `\n${preferences}\n` : ''}
+${description ? `<pr_description>\n${fence(description)}\n</pr_description>\n` : ''}${preferences ? `\n${preferences}\n` : ''}${repeated ? `\n${REPEATED}\n` : ''}
 Changed files (line number, "+" = added line, "-" = removed line):
 
 ${files}`;

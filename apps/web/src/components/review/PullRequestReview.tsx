@@ -49,7 +49,7 @@ export function PullRequestReview({ review, onToast }: { review: Review; onToast
           <p className="ap-pr__repo"><GitPullRequest size={16} className="ap-gold" /> {repoFullName} #{prNumber}</p>
           <h1>{prTitle || `Pull request #${prNumber}`}</h1>
           <p className="ap-muted">
-            {headSha && <>Commit <code>{headSha.slice(0, 7)}</code> · </>}
+            {headSha && <>Commit <code>{headSha.slice(0, 7)}</code>{review.comparedToSha && <>, changes since <code>{review.comparedToSha.slice(0, 7)}</code></>} · </>}
             {timeAgo(review.createdAt)}
             {review.model && <> · {review.model}</>}
             {review.durationMs > 0 && <> · {formatDuration(review.durationMs)}</>}

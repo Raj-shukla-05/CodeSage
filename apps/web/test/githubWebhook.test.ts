@@ -16,6 +16,7 @@ function setup(over: Partial<WebhookDeps> = {}) {
     setSuspended: vi.fn(async () => {}),
     syncRepositories: vi.fn(async () => 2),
     hasRepository: vi.fn(async (_i, repo) => repo === 99),
+    allowPrReview: vi.fn(async () => true),
     enqueuePrReview: vi.fn(async () => ({})),
     log: { info: vi.fn(), warn: vi.fn() },
     ...over,
@@ -59,6 +60,12 @@ describe('handleGithubWebhook', () => {
     expect((await send(deps, 'pull_request', { ...prOpened(), installation: { id: 8 } }, 'b')).body.result).toBe('ignored: installation not linked');
     const suspended = setup({ findInstallation: async () => ({ id: 7, suspendedAt: new Date() }) });
     expect((await send(suspended, 'pull_request', prOpened(), 'c')).body.result).toBe('ignored: installation suspended');
+    expect(deps.enqueuePrReview).not.toHaveBeenCalled();
+  });
+
+  it('stops queueing once the repository used up its daily reviews', async () => {
+    const deps = setup({ allowPrReview: async () => false });
+    expect((await send(deps, 'pull_request', prOpened())).body.result).toBe('ignored: daily review limit reached');
     expect(deps.enqueuePrReview).not.toHaveBeenCalled();
   });
 

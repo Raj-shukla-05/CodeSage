@@ -4,6 +4,11 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Repeated reviews (Phase C) — 2026-12-27
+- A new push gets a review focused on what changed since the last review posted on GitHub. The AI still sees the whole pull request, and serious problems in older code are still reported. After a force-push or rebase everything is reviewed again.
+- Fixed: after two quick pushes, the review of the first commit could be about the files of the second.
+- At most 50 pull request reviews per repository per day.
+
 ### Repository settings file (Phase C) — 2026-12-27
 - A `.codesage.yml` on the default branch can set ignored paths, strictness and extra rules, and can hold reviews back for approval. It can't switch automatic posting on, and a pull request can't change the rules for its own review.
 - Pull request reviews list what was skipped and why, in CodeSage as well as on GitHub.

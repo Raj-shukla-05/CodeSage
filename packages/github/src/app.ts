@@ -185,6 +185,23 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       return out;
     },
 
+    /**
+     * What changed from `base` to `head`, or null when that can't be told: the old
+     * commit is gone or not an ancestor any more (force-push, rebase), or the list of
+     * files is cut off (GitHub returns at most 300).
+     */
+    async changesSince(installationId: number, repo: string, base: string, head: string): Promise<GithubPrFile[] | null> {
+      const auth = `token ${await installationToken(installationId)}`;
+      try {
+        // per_page counts commits, which we don't need; the files all come on page 1.
+        const res = await call<{ status: string; files?: GithubPrFile[] }>(`/repos/${repo}/compare/${base}...${head}?per_page=1&page=1`, auth);
+        return res.status === 'ahead' && res.files && res.files.length < 300 ? res.files : null;
+      } catch (e) {
+        if (e instanceof GithubError && (e.status === 404 || e.status === 422)) return null;
+        throw e;
+      }
+    },
+
     /** Commit the pull request currently points at. */
     async pullRequestHead(installationId: number, repo: string, number: number): Promise<string> {
       const auth = `token ${await installationToken(installationId)}`;
