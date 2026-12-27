@@ -159,6 +159,19 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       return out.slice(0, maxFiles);
     },
 
+    /** Text of one file on the default branch, or null when it doesn't exist. */
+    async repoFile(installationId: number, repo: string, path: string): Promise<string | null> {
+      const auth = `token ${await installationToken(installationId)}`;
+      try {
+        // No `ref`: GitHub then reads the default branch, never the pull request.
+        const res = await call<{ type?: string; content?: string }>(`/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`, auth);
+        return res.type === 'file' ? Buffer.from(res.content ?? '', 'base64').toString('utf8') : null;
+      } catch (e) {
+        if (e instanceof GithubError && e.status === 404) return null;
+        throw e;
+      }
+    },
+
     /** Bodies of inline comments this app already left on the PR (to avoid repeating itself). */
     async ownReviewComments(installationId: number, repo: string, number: number): Promise<PostedComment[]> {
       const auth = `token ${await installationToken(installationId)}`;

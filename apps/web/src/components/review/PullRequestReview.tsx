@@ -10,9 +10,8 @@ import { usageLabel } from '@/lib/aiCost';
 import { formatDuration, issueLabel, timeAgo } from '@/lib/statsMath';
 
 /** Shows `code` in AI text as code. Plain React nodes, so nothing in the text can inject HTML. */
-const Text = ({ children }: { children: string }) => (
-  <p>{children.split(/`([^`]+)`/).map((part, n) => (n % 2 ? <code key={n} className="ap-pr__inline">{part}</code> : part))}</p>
-);
+const inlineCode = (text: string) => text.split(/`([^`]+)`/).map((part, n) => (n % 2 ? <code key={n} className="ap-pr__inline">{part}</code> : part));
+const Text = ({ children }: { children: string }) => <p>{inlineCode(children)}</p>;
 
 /** A review of a GitHub pull request: already posted, or a preview waiting to be published. */
 export function PullRequestReview({ review, onToast }: { review: Review; onToast: (message: string, type?: ToastType) => void }) {
@@ -85,6 +84,9 @@ export function PullRequestReview({ review, onToast }: { review: Review; onToast
               <strong>{issueLabel(issues.length)}</strong>
               {severityCounts(issues).map((c) => <span key={c.severity} className={`badge badge-${c.severity}`}>{c.count} {c.severity}</span>)}
             </div>
+            {review.notes?.length > 0 && (
+              <ul className="ap-pr__notes ap-muted">{review.notes.map((note) => <li key={note}>{inlineCode(note)}</li>)}</ul>
+            )}
           </>
         ) : (
           <p>{review.status === 'failed' ? review.error || 'This review failed.' : 'This review is still running. Refresh in a moment.'}</p>

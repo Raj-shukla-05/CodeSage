@@ -12,6 +12,7 @@ const SKIP_TEXT: Record<SkipReason, string> = {
   binary_or_asset: 'binary/asset',
   too_large: 'diff too large',
   over_limit: 'over the per-PR limit',
+  ignored: 'ignored in .codesage.yml',
 };
 
 export function commentBody(f: GatedFinding): string {
@@ -35,13 +36,31 @@ export function toReviewComment(f: GatedFinding): GithubReviewComment {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+export interface NotesInput {
+  reviewedFiles: number;
+  skipped: { filename: string; reason: SkipReason }[];
+  filteredOut?: number;
+  overCap?: number;
+  /** Extra lines, e.g. about .codesage.yml */
+  extra?: string[];
+}
+
+/** What was and wasn't looked at. Shown on GitHub and on the review page, so nothing is left out silently. */
+export function reviewNotes(n: NotesInput): string[] {
+  const notes = [`Files reviewed: ${n.reviewedFiles}`];
+  if (n.skipped.length) {
+    const shown = n.skipped.slice(0, 10).map((f) => `\`${f.filename}\` (${SKIP_TEXT[f.reason]})`);
+    notes.push(`Skipped: ${shown.join(', ')}${n.skipped.length > 10 ? ` and ${n.skipped.length - 10} more` : ''}`);
+  }
+  if (n.overCap) notes.push(`${plural(n.overCap, 'lower-priority issue')} not shown (comment limit)`);
+  if (n.filteredOut) notes.push(`${plural(n.filteredOut, 'finding')} dropped by the quality check (evidence didn't match the code)`);
+  return [...notes, ...(n.extra ?? [])];
+}
+
 export interface SummaryInput {
   summary: string;
   findings: GatedFinding[];
-  reviewedFiles: number;
-  skipped: { filename: string; reason: SkipReason }[];
-  filteredOut: number;
-  overCap: number;
+  notes: string[];
   alreadyPosted: number;
   model: string;
   detailsUrl?: string;
@@ -52,14 +71,7 @@ export interface SummaryInput {
 export function summaryBody(s: SummaryInput): string {
   const lines = ['## CodeSage review', '', s.summary.trim(), ''];
   lines.push(issuesHeadline(s.findings.map((f) => f.severity), s.alreadyPosted));
-  const notes: string[] = [`Files reviewed: ${s.reviewedFiles}`];
-  if (s.skipped.length) {
-    const shown = s.skipped.slice(0, 10).map((f) => `\`${f.filename}\` (${SKIP_TEXT[f.reason]})`);
-    notes.push(`Skipped: ${shown.join(', ')}${s.skipped.length > 10 ? ` and ${s.skipped.length - 10} more` : ''}`);
-  }
-  if (s.overCap) notes.push(`${plural(s.overCap, 'lower-priority issue')} not shown (comment limit)`);
-  if (s.filteredOut) notes.push(`${plural(s.filteredOut, 'finding')} dropped by the quality check (evidence didn't match the code)`);
-  lines.push('', ...notes.map((n) => `- ${n}`));
+  lines.push('', ...s.notes.map((n) => `- ${n}`));
 
   if (s.inlineFallback?.length) {
     lines.push('', '### Issues');

@@ -5,7 +5,8 @@ import type { PullRequestJobData } from '@codesage/queue';
 import { reviewDoneNotification, reviewFailedNotification, reviewPreviewNotification, type NotificationInput } from '@codesage/notify';
 import { applyQualityGate, checkFindings } from './gate';
 import { selectFiles } from './files';
-import { summaryBody, toReviewComment } from './format';
+import { reviewNotes, summaryBody, toReviewComment } from './format';
+import { CONFIG_FILE, ignoreMatcher, mergePreferences, parseRepoConfig } from './repoConfig';
 import { isPermanent, PermanentReviewError, recordCall, type Attempt } from '../processReview';
 
 export const CHECK_NAME = 'CodeSage';
@@ -19,6 +20,8 @@ export interface PrDeps {
   upsertReview: (externalId: string, data: Record<string, unknown>) => Promise<{ id: string; status: string }>;
   updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
   github: {
+    /** A file on the default branch; null when it doesn't exist. */
+    repoFile: (installationId: number, repo: string, path: string) => Promise<string | null>;
     pullRequestFiles: (installationId: number, repo: string, number: number) => Promise<GithubPrFile[]>;
     ownReviewComments: (installationId: number, repo: string, number: number) => Promise<PostedComment[]>;
     createReview: (installationId: number, repo: string, number: number, review: GithubReviewInput) => Promise<{ html_url: string }>;
@@ -69,7 +72,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
   }
 
   // Only an explicit 'auto' may post; anything else waits for approval.
-  const preview = repository.reviewMode !== 'auto';
+  let preview = repository.reviewMode !== 'auto';
 
   const row = await deps.upsertReview(jobId, {
     organizationId: installation.organizationId,
@@ -93,20 +96,28 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       ? deps.notify({ ...n, userId: installation.installedById, organizationId: installation.organizationId }).catch(warn(log, 'could not create notification'))
       : Promise.resolve(null);
 
-  // A failing Check must never stop the review itself.
-  const checkId = preview ? null : await deps.github.createCheckRun(installationId, repo, headSha, CHECK_NAME).catch(warn(log, 'could not create check run'));
+  let checkId: number | null = null;
   const finishCheck = (r: { conclusion: 'success' | 'neutral' | 'failure'; title: string; summary: string }) =>
     checkId ? deps.github.completeCheckRun(installationId, repo, checkId, { ...r, detailsUrl }).catch(warn(log, 'could not complete check run')) : null;
 
   try {
+    // Read from the default branch, so a pull request can't change the rules for its own review.
+    // If this fails, the job is retried: guessing "no file" could post what should have waited.
+    const config = parseRepoConfig(await deps.github.repoFile(installationId, repo, CONFIG_FILE));
+    preview ||= config.forcePreview;
+    // A failing Check must never stop the review itself.
+    if (!preview) checkId = await deps.github.createCheckRun(installationId, repo, headSha, CHECK_NAME).catch(warn(log, 'could not create check run'));
+
     const files = await deps.github.pullRequestFiles(installationId, repo, number);
-    const { review: toReview, skipped } = selectFiles(files);
+    const { review: toReview, skipped } = selectFiles(files, { isIgnored: ignoreMatcher(config.ignore) });
+    const extra = [...config.notes];
+    if (files.some((f) => f.filename === CONFIG_FILE)) extra.push(`Changes to \`${CONFIG_FILE}\` count only once they are on the default branch`);
     const numbered = toReview.map((f) => ({ path: f.filename, numberedPatch: numberPatch(f.patch) }));
     const diffText = numbered.map((f) => `--- ${f.path}\n${f.numberedPatch}`).join('\n\n').slice(0, 200_000);
 
     if (toReview.length === 0) {
-      const explanation = 'No reviewable source changes (only deleted, generated, binary or lock files).';
-      await deps.updateReview(row.id, { status: 'done', finishedAt: new Date(), explanation, originalCode: diffText });
+      const explanation = 'No reviewable source changes (only deleted, ignored, generated, binary or lock files).';
+      await deps.updateReview(row.id, { status: 'done', finishedAt: new Date(), explanation, originalCode: diffText, notes: reviewNotes({ reviewedFiles: 0, skipped, extra }) });
       await finishCheck({ conclusion: 'success', title: 'Nothing to review', summary: explanation });
       log.info({ repo, pr: number, skipped: skipped.length }, 'no reviewable files');
       return 'done';
@@ -115,7 +126,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     // If this fails, the job is retried: guessing "no comments yet" would post repeats.
     const posted = await deps.github.ownReviewComments(installationId, repo, number);
 
-    const preferences = await deps.loadPreferences(installation.organizationId);
+    const preferences = mergePreferences(await deps.loadPreferences(installation.organizationId), config);
     const patches = new Map<string, ParsedPatch>(toReview.map((f) => [f.filename, parsePatch(f.patch)]));
     const ai = await deps.runReview(
       { title: job.title, files: numbered },
@@ -131,13 +142,11 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const alreadyPosted = gate.rejected.filter((r) => r.reason === 'already_posted').length;
     const filteredOut = gate.rejected.length - alreadyPosted - gate.rejected.filter((r) => r.reason === 'duplicate').length;
 
+    const notes = reviewNotes({ reviewedFiles: toReview.length, skipped, filteredOut, overCap: gate.overCap, extra });
     const summaryInput = {
       summary: ai.object.summary,
       findings: gate.kept,
-      reviewedFiles: toReview.length,
-      skipped,
-      filteredOut,
-      overCap: gate.overCap,
+      notes,
       alreadyPosted,
       model: ai.model,
       detailsUrl,
@@ -173,6 +182,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       finishedAt: new Date(),
       originalCode: diffText,
       explanation: ai.object.summary,
+      notes,
       detectedIssues: issues,
       provider: ai.provider,
       model: ai.model,

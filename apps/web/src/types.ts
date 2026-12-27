@@ -33,6 +33,8 @@ export interface Review extends PullRequestInfo {
   explanation: string;
   detectedIssues: Issue[];
   suggestions: string[];
+  /** Pull request reviews: what was and wasn't looked at */
+  notes: string[];
   provider: string;
   model: string;
   source: 'paste' | 'github_pr';

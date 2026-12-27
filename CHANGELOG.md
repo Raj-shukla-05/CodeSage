@@ -4,6 +4,10 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Repository settings file (Phase C) — 2026-12-27
+- A `.codesage.yml` on the default branch can set ignored paths, strictness and extra rules, and can hold reviews back for approval. It can't switch automatic posting on, and a pull request can't change the rules for its own review.
+- Pull request reviews list what was skipped and why, in CodeSage as well as on GitHub.
+
 ### Model router and AI costs (Phase B) — 2026-12-27
 - Reviews use `gemini-3.5-flash-lite`: Google retired the previous model. Each review records the model that really answered.
 - Owners and admins see what each review used and cost, retries included, and the workspace's AI cost for the last 30 days on Overview. Costs we don't know are shown as unknown, never as free.

@@ -1,6 +1,6 @@
 import type { GithubPrFile } from '@codesage/github';
 
-export type SkipReason = 'deleted' | 'no_diff' | 'lockfile' | 'generated' | 'binary_or_asset' | 'too_large' | 'over_limit';
+export type SkipReason = 'deleted' | 'no_diff' | 'lockfile' | 'generated' | 'binary_or_asset' | 'too_large' | 'over_limit' | 'ignored';
 
 export interface FileSelection {
   review: GithubPrFile[];
@@ -20,6 +20,8 @@ export interface SelectOptions {
   maxPatchChars?: number;
   /** Total patch size sent to the AI. */
   maxTotalChars?: number;
+  /** Paths the repository asked to leave out (.codesage.yml). */
+  isIgnored?: (path: string) => boolean;
 }
 
 /** Decides which changed files are worth sending to the AI. */
@@ -35,6 +37,7 @@ export function selectFiles(files: GithubPrFile[], opts: SelectOptions = {}): Fi
     const base = f.filename.split('/').pop() ?? f.filename;
     let reason: SkipReason | null = null;
     if (f.status === 'removed') reason = 'deleted';
+    else if (opts.isIgnored?.(f.filename)) reason = 'ignored';
     else if (LOCKFILES.has(base)) reason = 'lockfile';
     else if (ASSET.test(f.filename)) reason = 'binary_or_asset';
     else if (GENERATED.test(f.filename)) reason = 'generated';

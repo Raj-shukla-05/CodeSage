@@ -32,6 +32,7 @@ export function toReviewDto(r: Review, role: Role, usage: AiUsage | null) {
     explanation: r.explanation,
     detectedIssues: r.detectedIssues,
     suggestions: r.suggestions,
+    notes: r.notes,
     provider: r.provider,
     model: r.model,
     source: r.source,

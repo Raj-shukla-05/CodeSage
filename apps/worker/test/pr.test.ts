@@ -4,7 +4,7 @@ import { isAlreadyReported, parsePatch, GithubError, type GithubPrFile } from '@
 import type { PrFinding } from '@codesage/ai';
 import { applyQualityGate, checkFindings } from '../src/pr/gate';
 import { selectFiles } from '../src/pr/files';
-import { commentBody, summaryBody, toReviewComment } from '../src/pr/format';
+import { commentBody, reviewNotes, summaryBody, toReviewComment } from '../src/pr/format';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
 
 const patch = [
@@ -173,7 +173,7 @@ describe('formatting', () => {
   });
   it('summarises counts, skipped files and filtered findings', () => {
     const [k] = applyQualityGate([finding()], patches).kept;
-    const s = summaryBody({ summary: 'Adds a helper.', findings: [k], reviewedFiles: 1, skipped: [{ filename: 'yarn.lock', reason: 'lockfile' }], filteredOut: 2, overCap: 0, alreadyPosted: 1, model: 'gemini-2.5-flash' });
+    const s = summaryBody({ summary: 'Adds a helper.', findings: [k], notes: reviewNotes({ reviewedFiles: 1, skipped: [{ filename: 'yarn.lock', reason: 'lockfile' }], filteredOut: 2, overCap: 0 }), alreadyPosted: 1, model: 'gemini-2.5-flash' });
     expect(s).toContain('**1 new issue found** (1 high). 1 issue already reported on an earlier commit.');
     expect(s).toContain('`yarn.lock` (lockfile)');
     expect(s).toContain('2 findings dropped by the quality check');
@@ -219,6 +219,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
     upsertReview: async () => ({ id: 'r1', status: 'queued' }),
     updateReview: async (_id, data) => void updates.push(data),
     github: {
+      repoFile: async () => null,
       pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 3, deletions: 1, changes: 4, patch }],
       ownReviewComments: async () => [],
       createReview: async (_i, _r, _n, review) => {
@@ -268,6 +269,55 @@ describe('processPullRequest', () => {
     await processPullRequest('pr-9-1-abc', job, first, auto.d);
     expect(auto.reviews[0]).toMatchObject({ body: saved.githubDraft.body, comments: saved.githubDraft.comments });
     expect(auto.updates.at(-1)).not.toHaveProperty('publishState');
+  });
+
+  describe('.codesage.yml', () => {
+    const withConfig = (text: string, mode = 'auto') => deps({ loadRepository: async () => ({ private: false, reviewMode: mode }) }, { repoFile: async () => text });
+
+    it('adds its strictness and rules to the workspace settings', async () => {
+      const t = withConfig('strictness: strict\nrules: Money is in cents.');
+      t.d.loadPreferences = async () => ({ strictness: 'relaxed', focusAreas: ['bug'], defaultLanguage: null, customInstructions: 'Be kind.' });
+      await processPullRequest('x', job, first, t.d);
+      expect(t.runReview).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ preferences: { strictness: 'strict', focusAreas: ['bug'], defaultLanguage: null, customInstructions: 'Be kind.\nMoney is in cents.' } }));
+    });
+
+    it('skips ignored files, says so, and never calls the AI when nothing is left', async () => {
+      const t = withConfig('ignore: ["src/**"]');
+      await processPullRequest('x', job, first, t.d);
+      expect(t.runReview).not.toHaveBeenCalled();
+      expect(t.updates.at(-1)).toMatchObject({ notes: ['Files reviewed: 0', 'Skipped: `src/user.js` (ignored in .codesage.yml)'] });
+    });
+
+    it('can hold a review back but never switch posting on', async () => {
+      const held = withConfig('auto_post: false');
+      await processPullRequest('x', job, first, held.d);
+      expect(held.reviews).toEqual([]);
+      expect(held.checks).toEqual([]);
+      expect(held.updates.at(-1)).toMatchObject({ publishState: 'preview' });
+
+      const pushy = withConfig('auto_post: true', 'preview');
+      await processPullRequest('x', job, first, pushy.d);
+      expect(pushy.reviews).toEqual([]);
+      expect(pushy.updates.at(-1)).toMatchObject({ publishState: 'preview' });
+    });
+
+    it('holds the review back when the file is broken, and retries when it cannot be read', async () => {
+      const t = withConfig('auto_post: "nope"');
+      await processPullRequest('x', job, first, t.d);
+      expect(t.reviews).toEqual([]);
+      expect((t.updates.at(-1) as { notes: string[] }).notes.at(-1)).toContain('auto_post: use true or false');
+
+      const down = deps({}, { repoFile: async () => Promise.reject(new Error('fetch failed')) });
+      await expect(processPullRequest('x', job, first, down.d)).rejects.toThrow('fetch failed');
+      expect(down.reviews).toEqual([]);
+    });
+
+    it('tells the author that a pull request cannot change its own rules', async () => {
+      const t = deps({}, { pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 3, deletions: 1, changes: 4, patch }, { filename: '.codesage.yml', status: 'added', additions: 1, deletions: 0, changes: 1, patch: '@@ -0,0 +1 @@\n+ignore: ["**"]' }] });
+      await processPullRequest('x', job, first, t.d);
+      expect(t.reviews[0].comments).toHaveLength(1);
+      expect(t.reviews[0].body).toContain('count only once they are on the default branch');
+    });
   });
 
   it('leaves out a problem commented on earlier, even when the AI words it differently', async () => {
