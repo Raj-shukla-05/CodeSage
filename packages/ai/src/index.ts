@@ -4,6 +4,7 @@ export * from './prompt';
 export * from './sanitize';
 export * from './cache';
 export * from './generate';
+export * from './usage';
 export * from './review';
 export * from './preferences';
 export * from './prReview';

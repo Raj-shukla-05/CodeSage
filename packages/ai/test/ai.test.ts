@@ -3,6 +3,7 @@ import { LruCache, reviewCacheKey } from '../src/cache';
 import { resolveModels } from '../src/providers';
 import { reviewRequestSchema } from '../src/schema';
 import { sanitizeCode } from '../src/sanitize';
+import { servedModel } from '../src/usage';
 
 describe('sanitizeCode', () => {
   it('removes null bytes and control characters but keeps whitespace', () => {
@@ -42,22 +43,27 @@ describe('reviewRequestSchema', () => {
   });
 });
 
+describe('servedModel', () => {
+  it('prefers what the provider says answered over the name we asked for', () => {
+    expect(servedModel({ modelId: 'gemini-2.5-flash', body: { modelVersion: 'gemini-3.5-flash-lite' } }, 'gemini-2.5-flash')).toBe('gemini-3.5-flash-lite');
+    expect(servedModel({ modelId: 'vendor/some-model:free', body: {} }, 'openrouter/free')).toBe('vendor/some-model:free');
+    expect(servedModel(undefined, 'x')).toBe('x');
+  });
+});
+
 describe('resolveModels', () => {
   it('puts the preferred provider first and skips providers without keys', () => {
     const models = resolveModels({ AI_PROVIDER: 'openai', GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o' });
-    expect(models.map((m) => m.provider)).toEqual(['openai', 'gemini', 'gemini']);
+    expect(models.map((m) => m.provider)).toEqual(['openai', 'gemini']);
   });
-  it('adds the Gemini fallback model right after the main one', () => {
-    const models = resolveModels({ GEMINI_API_KEY: 'g' });
-    expect(models.map((m) => m.modelId)).toEqual(['gemini-2.5-flash', 'gemini-2.5-flash-lite']);
-  });
-  it('lets the fallback model be overridden or disabled', () => {
-    expect(resolveModels({ GEMINI_API_KEY: 'g', GEMINI_FALLBACK_MODEL: 'x' })[1].modelId).toBe('x');
+  it('adds the Gemini fallback model right after the main one, only when set', () => {
+    expect(resolveModels({ GEMINI_API_KEY: 'g', GEMINI_FALLBACK_MODEL: 'x' }).map((m) => m.modelId)).toEqual(['gemini-3.5-flash-lite', 'x']);
+    expect(resolveModels({ GEMINI_API_KEY: 'g' })).toHaveLength(1);
     expect(resolveModels({ GEMINI_API_KEY: 'g', GEMINI_FALLBACK_MODEL: 'none' })).toHaveLength(1);
   });
   it('defaults to gemini with its default model', () => {
     const [m] = resolveModels({ GEMINI_API_KEY: 'g' });
     expect(m.provider).toBe('gemini');
-    expect(m.modelId).toBe('gemini-2.5-flash');
+    expect(m.modelId).toBe('gemini-3.5-flash-lite');
   });
 });

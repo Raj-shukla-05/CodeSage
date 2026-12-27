@@ -1,10 +1,12 @@
 import { generateObject } from 'ai';
 import type { z } from 'zod';
 import type { ProviderId, ResolvedModel } from './providers';
+import { servedModel } from './usage';
 
 export interface GenerateResult<T> {
   object: T;
   provider: ProviderId;
+  /** The model that really answered: providers may redirect retired names, and routers pick one. */
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -35,7 +37,7 @@ export async function generateWithFallback<T>(
   for (const m of models) {
     const started = Date.now();
     try {
-      const { object, usage } = await generateObject({
+      const { object, usage, response } = await generateObject({
         model: m.model,
         schema: req.schema,
         system: req.system,
@@ -47,7 +49,7 @@ export async function generateWithFallback<T>(
       return {
         object: object as T,
         provider: m.provider,
-        model: m.modelId,
+        model: servedModel(response, m.modelId),
         inputTokens: usage?.promptTokens ?? 0,
         outputTokens: usage?.completionTokens ?? 0,
         durationMs: Date.now() - started,

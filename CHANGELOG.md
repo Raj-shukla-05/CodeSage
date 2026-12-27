@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Model router and AI costs (Phase B) — 2026-12-27
+- Reviews use `gemini-3.5-flash-lite`: Google retired the previous model. Each review records the model that really answered.
+
 ### No repeated comments — 2026-12-26
 - Fixed: a problem already commented on could be posted again when the AI worded it differently, or when GitHub couldn't be reached to check.
 - Review summaries and checks count only new issues and say how many were already reported.

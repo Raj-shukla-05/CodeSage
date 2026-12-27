@@ -12,7 +12,7 @@ describe('provider order', () => {
   it('defaults to cloud providers only (local Ollama must be listed explicitly)', () => {
     expect(providerOrder({}, 'review')).toEqual(['gemini', 'anthropic', 'openai', 'openrouter']);
     const models = resolveModels({ GEMINI_API_KEY: 'g', OLLAMA_MODEL: 'qwen2.5-coder:7b' });
-    expect(models.map((m) => m.provider)).toEqual(['gemini', 'gemini']);
+    expect(models.map((m) => m.provider)).toEqual(['gemini']);
   });
 
   it('switches on OpenRouter (free router by default) and Ollama with their own settings', () => {

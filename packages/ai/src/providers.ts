@@ -15,7 +15,6 @@ interface ProviderConfig {
   defaultModel: string;
   /** Env var for a second model of the same provider, tried when the main one fails (e.g. overloaded). */
   fallbackModelEnv?: string;
-  defaultFallbackModel?: string;
   /** Local and free models are slow or rate limited: give them longer. */
   timeoutMs: number;
   /** OpenAI-compatible endpoints don't all support JSON schema output: ask for plain JSON instead. */
@@ -28,9 +27,8 @@ const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     id: 'gemini',
     enableEnv: 'GEMINI_API_KEY',
     modelEnv: 'GEMINI_MODEL',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
     fallbackModelEnv: 'GEMINI_FALLBACK_MODEL',
-    defaultFallbackModel: 'gemini-2.5-flash-lite',
     timeoutMs: 90_000,
     jsonMode: false,
     create: (env, model) => createGoogleGenerativeAI({ apiKey: env.GEMINI_API_KEY })(model),
@@ -57,7 +55,7 @@ const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     id: 'openrouter',
     enableEnv: 'OPENROUTER_API_KEY',
     modelEnv: 'OPENROUTER_MODEL',
-    // OpenRouter's free router: picks any currently available free model per request.
+    // OpenRouter's free router: a random free model that supports the request, not the best one.
     defaultModel: 'openrouter/free',
     timeoutMs: 120_000,
     jsonMode: true,
@@ -113,8 +111,8 @@ export function providerOrder(env: NodeJS.ProcessEnv, task: AiTask): ProviderId[
 
 /**
  * Models to try, in order. Providers that aren't switched on (no key / no model)
- * are skipped. A provider with a fallback model (Gemini: flash-lite) adds it right
- * after its main model; set e.g. GEMINI_FALLBACK_MODEL=none to disable it.
+ * are skipped. A provider's optional fallback model (GEMINI_FALLBACK_MODEL) comes
+ * right after its main model.
  */
 export function resolveModels(env: NodeJS.ProcessEnv = process.env, task: AiTask = 'review'): ResolvedModel[] {
   return providerOrder(env, task).flatMap((id) => {
@@ -122,7 +120,7 @@ export function resolveModels(env: NodeJS.ProcessEnv = process.env, task: AiTask
     if (!env[cfg.enableEnv]) return [];
     const modelId = env[cfg.modelEnv] || cfg.defaultModel;
     const ids = [modelId];
-    const fallbackId = cfg.fallbackModelEnv ? env[cfg.fallbackModelEnv] || cfg.defaultFallbackModel : undefined;
+    const fallbackId = cfg.fallbackModelEnv ? env[cfg.fallbackModelEnv] : undefined;
     if (fallbackId && fallbackId.toLowerCase() !== 'none' && fallbackId !== modelId) ids.push(fallbackId);
     return ids.map((m) => ({
       provider: id,
