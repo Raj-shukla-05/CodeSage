@@ -15,5 +15,5 @@
 **Consequences:**
 - Answers are saved locally (`evals/.answers`, not in git) under everything that was sent. A filter change is measured for free; a prompt change asks again. `--fresh` ignores them.
 - `evals/baseline.json` is replaced on purpose only, with `--save-baseline`.
-- With 16 pull requests, one bug moves the catch rate by 8 points: only large differences mean something.
+- With 24 pull requests and 25 bugs, one bug moves the catch rate by 4 points: only large differences mean something.
 - Not in CI yet, and no AI judge.

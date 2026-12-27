@@ -1,0 +1,8 @@
+{
+  "title": "Show the end of a log file on the command line",
+  "type": "repeated",
+  "strictness": "strict",
+  "expected": [
+    { "id": "not-closed-on-error", "kind": "old_minor", "what": "The file stays open if reading fails, in a tool that exits right after", "file": "src/cli/tail.ts", "at": ["const fd = openSync(", "const bytesRead = readSync(", "closeSync(fd);"], "about": "clos|leak|finally|descriptor|stays open", "severity": ["medium", "low"] }
+  ]
+}

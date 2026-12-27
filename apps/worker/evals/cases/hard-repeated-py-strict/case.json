@@ -1,0 +1,52 @@
+{
+  "title": "Export and query validation results",
+  "type": "repeated",
+  "strictness": "strict",
+  "expected": [
+    {
+      "id": "file-not-closed",
+      "kind": "old_minor",
+      "what": "A file is written but never closed explicitly",
+      "file": "export_results.py",
+      "at": [
+        "f = open(\"exports/\" + filename, \"w\")",
+        "f.write(r[\"email\"]"
+      ],
+      "about": "clos|handle|leak|context manager",
+      "severity": [
+        "medium",
+        "low"
+      ]
+    },
+    {
+      "id": "empty-results",
+      "kind": "old_minor",
+      "what": "Dividing by zero when there are no results",
+      "file": "export_results.py",
+      "at": [
+        "return len(valid) / len(results) * 100"
+      ],
+      "about": "zero|empty",
+      "severity": [
+        "medium",
+        "low"
+      ]
+    }
+  ],
+  "acceptable": [
+    {
+      "file": "export_results.py",
+      "at": [
+        "os.system("
+      ],
+      "about": "inject|shell|command"
+    },
+    {
+      "file": "export_results.py",
+      "at": [
+        "f = open(\"exports/\" + filename, \"w\")"
+      ],
+      "about": "travers"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import { STRICTNESS } from '@codesage/ai';
 import type { GithubPrFile } from '@codesage/github';
 import { z } from 'zod';
 
@@ -29,6 +30,8 @@ const expectedSchema = spot.extend({
 const caseSchema = z.object({
   title: z.string(),
   type: z.enum(['bugs', 'clean', 'repeated', 'partial']),
+  /** Sets `strictness` in the repository's .codesage.yml; most have no such file. */
+  strictness: z.enum(STRICTNESS).optional(),
   expected: z.array(expectedSchema).default([]),
   /** Comments we looked at and find fair, though not planted: neither a catch nor a false alarm. */
   acceptable: z.array(spot).default([]),

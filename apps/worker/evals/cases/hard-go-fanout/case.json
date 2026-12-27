@@ -1,0 +1,8 @@
+{
+  "title": "Download from the fastest mirror",
+  "type": "bugs",
+  "expected": [
+    { "id": "timeout-unit", "what": "TimeoutSeconds is multiplied by milliseconds, so downloads stop 1000 times too early", "file": "internal/mirror/fetch.go", "at": ["context.WithTimeout("], "about": "millisecond|time\\.second", "severity": ["critical", "high"] },
+    { "id": "goroutine-leak", "what": "After the first good answer nobody reads the channel, so the other goroutines hang forever", "file": "internal/mirror/fetch.go", "at": ["results := make(chan result)", "results <- result{", "return r.body, nil"], "about": "leak|buffer|block|hang|deadlock|forever", "severity": ["high", "medium"] }
+  ]
+}

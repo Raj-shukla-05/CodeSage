@@ -1,0 +1,8 @@
+{
+  "title": "Run the cleanup jobs on a schedule",
+  "type": "bugs",
+  "expected": [
+    { "id": "seconds-to-setinterval", "what": "parseDuration returns seconds but setInterval takes milliseconds, so cleanup runs about every second", "file": "src/jobs/scheduler.ts", "at": ["timer = setInterval("], "about": "second|millisecond|1000", "severity": ["critical", "high"] },
+    { "id": "one-attempt-too-many", "what": "attempt > attempts allows one more try than asked for", "file": "src/lib/retry.ts", "at": ["if (attempt > attempts) throw err"], "about": "off.by.one|extra|one more|additional|>=|total|attempts \\+ 1", "severity": ["high", "medium", "low"] }
+  ]
+}

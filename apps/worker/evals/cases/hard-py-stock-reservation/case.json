@@ -1,0 +1,9 @@
+{
+  "title": "Reserve stock during checkout",
+  "type": "bugs",
+  "expected": [
+    { "id": "swapped-arguments", "what": "checkout passes the arguments of reserve in the wrong order", "file": "shop/checkout.py", "at": ["reserve(cart.items, order.id)"], "about": "argument|order_id|swap|parameter|signature", "severity": ["critical", "high"] },
+    { "id": "partial-reservation", "what": "Each item is committed on its own, so running out halfway keeps the earlier items reserved", "file": "shop/stock.py", "at": ["for item in items:", "raise OutOfStock(item.product_id)", "session.add(Reservation("], "about": "partial|atomic|roll|all.or.nothing|none of|each (item|iteration)|inside the loop|earlier|previous", "severity": ["critical", "high"] },
+    { "id": "stock-race", "what": "Two orders can read the same stock at once, so more is sold than there is", "file": "shop/stock.py", "at": ["product = session.get(Product, item.product_id)", "if product.stock < item.quantity", "product.stock = product.stock - item.quantity"], "about": "race|concurren|lock|for.update|simultaneous|at once|same time|overs(ell|old)", "severity": ["critical", "high"] }
+  ]
+}

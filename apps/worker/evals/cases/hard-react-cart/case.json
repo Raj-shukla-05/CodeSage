@@ -1,0 +1,8 @@
+{
+  "title": "Build the cart page",
+  "type": "bugs",
+  "expected": [
+    { "id": "state-mutated", "what": "setQuantity changes the old state in place and keeps the same items array, so the total isn't recalculated", "file": "src/cart/cartReducer.ts", "at": ["const item = state.items.find(", "item.quantity = Math.max(1, action.quantity)", "return { ...state };"], "about": "mutat|in.place|immutab|same (array|reference)", "severity": ["critical", "high"] },
+    { "id": "missing-dependency", "what": "useMemo leaves out discountPercent, so a coupon doesn't change the total", "file": "src/cart/CartSummary.tsx", "at": ["const totalCents = useMemo(", "}, [items]);"], "about": "dependenc|stale|discountPercent", "severity": ["critical", "high"] }
+  ]
+}

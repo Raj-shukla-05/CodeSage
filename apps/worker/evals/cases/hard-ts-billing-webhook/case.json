@@ -1,0 +1,9 @@
+{
+  "title": "Handle subscription events from the billing provider",
+  "type": "bugs",
+  "expected": [
+    { "id": "seconds-as-ms", "what": "periodEnd is in seconds but Date takes milliseconds, so paidUntil lands in 1970", "file": "src/billing/subscriptions.ts", "at": ["paidUntil: new Date(periodEnd)"], "about": "second|millisecond|1000|1970", "severity": ["critical", "high"] },
+    { "id": "lost-event", "what": "The event is saved as handled before it is applied, so after a failure the retry is skipped and the event is lost", "file": "src/routes/billingWebhook.ts", "at": ["const inserted = await db.billingEvent", "if (inserted.count === 0)", "await applyEvent(event)", "res.status(500).end()"], "about": "retr|lost|never (be )?(processed|applied)|again|idempoten|duplicate", "severity": ["critical", "high"] },
+    { "id": "signature-length", "what": "timingSafeEqual throws when the signature has another length, so a bad request gives an error instead of 401", "file": "src/billing/signature.ts", "at": ["return timingSafeEqual("], "about": "length|throw|rangeerror", "severity": ["high", "medium"] }
+  ]
+}

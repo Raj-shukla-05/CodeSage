@@ -203,6 +203,197 @@
       "durationMs": 4349
     },
     {
+      "id": "hard-clean-ts-api-tokens",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0005385,
+      "durationMs": 4570
+    },
+    {
+      "id": "hard-go-fanout",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "timeout-unit",
+          "what": "TimeoutSeconds is multiplied by milliseconds, so downloads stop 1000 times too early",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "goroutine-leak",
+          "what": "After the first good answer nobody reads the channel, so the other goroutines hang forever",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0012369000000000002,
+      "durationMs": 2178
+    },
+    {
+      "id": "hard-py-stock-reservation",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "swapped-arguments",
+          "what": "checkout passes the arguments of reserve in the wrong order",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        },
+        {
+          "id": "partial-reservation",
+          "what": "Each item is committed on its own, so running out halfway keeps the earlier items reserved",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "stock-race",
+          "what": "Two orders can read the same stock at once, so more is sold than there is",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0008629,
+      "durationMs": 1455
+    },
+    {
+      "id": "hard-react-cart",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "state-mutated",
+          "what": "setQuantity changes the old state in place and keeps the same items array, so the total isn't recalculated",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "too_low"
+        },
+        {
+          "id": "missing-dependency",
+          "what": "useMemo leaves out discountPercent, so a coupon doesn't change the total",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "too_low"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.001232,
+      "durationMs": 1558
+    },
+    {
+      "id": "hard-repeated-py-strict",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "file-not-closed",
+          "what": "A file is written but never closed explicitly",
+          "kind": "old_minor",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "empty-results",
+          "what": "Dividing by zero when there are no results",
+          "kind": "old_minor",
+          "status": "posted",
+          "severity": "high",
+          "rated": "too_high"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0009224,
+      "durationMs": 1290
+    },
+    {
+      "id": "hard-repeated-ts-strict",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "not-closed-on-error",
+          "what": "The file stays open if reading fails, in a tool that exits right after",
+          "kind": "old_minor",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0003542,
+      "durationMs": 922
+    },
+    {
+      "id": "hard-ts-billing-webhook",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "seconds-as-ms",
+          "what": "periodEnd is in seconds but Date takes milliseconds, so paidUntil lands in 1970",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "lost-event",
+          "what": "The event is saved as handled before it is applied, so after a failure the retry is skipped and the event is lost",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "signature-length",
+          "what": "timingSafeEqual throws when the signature has another length, so a bad request gives an error instead of 401",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "too_high"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.000833,
+      "durationMs": 1263
+    },
+    {
+      "id": "hard-ts-retry-and-durations",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "seconds-to-setinterval",
+          "what": "parseDuration returns seconds but setInterval takes milliseconds, so cleanup runs about every second",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "one-attempt-too-many",
+          "what": "attempt > attempts allows one more try than asked for",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.000569,
+      "durationMs": 1104
+    },
+    {
       "id": "partial-import-out-of-view",
       "type": "partial",
       "expected": [],

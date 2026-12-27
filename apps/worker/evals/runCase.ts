@@ -34,7 +34,7 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, re
     github: {
       pullRequestHead: async () => HEAD,
       changesSince: async () => c.changes,
-      repoFile: async () => null,
+      repoFile: async () => (c.strictness ? `strictness: ${c.strictness}\n` : null),
       pullRequestFiles: async () => c.files,
       ownReviewComments: async () => [],
       createReview: never,

@@ -101,8 +101,8 @@ describe('eval model wrapper', () => {
 describe('eval test pull requests', () => {
   it('has bugs, clean ones, repeated reviews and partly shown files', () => {
     const count = (type: EvalCase['type']) => cases.filter((c) => c.type === type).length;
-    expect({ bugs: count('bugs'), clean: count('clean'), repeated: count('repeated'), partial: count('partial') }).toEqual({ bugs: 8, clean: 4, repeated: 2, partial: 2 });
-    expect(cases.filter((c) => c.changes).map((c) => c.type)).toEqual(['repeated', 'repeated']);
+    expect({ bugs: count('bugs'), clean: count('clean'), repeated: count('repeated'), partial: count('partial') }).toEqual({ bugs: 13, clean: 5, repeated: 4, partial: 2 });
+    expect(cases.filter((c) => c.changes).every((c) => c.type === 'repeated')).toBe(true);
   });
 
   it.each(cases.map((c) => [c.id, c] as const))('%s: a perfect review scores full marks', async (_id, c) => {
