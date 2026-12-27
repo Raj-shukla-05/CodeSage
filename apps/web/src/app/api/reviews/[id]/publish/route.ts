@@ -5,7 +5,7 @@ import { getContext, jsonError } from '@/lib/api';
 import { githubApp } from '@/lib/github';
 import { log } from '@/lib/logger';
 import { publishReview } from '@/lib/publishReview';
-import { findInWorkspace, toReviewDto } from '@/lib/reviews';
+import { findInWorkspace, getReviewUsage, toReviewDto } from '@/lib/reviews';
 import { canManage } from '@/lib/workspace';
 
 export const dynamic = 'force-dynamic';
@@ -47,5 +47,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!result.ok) return NextResponse.json({ success: false, error: result.error, code: result.code }, { status: result.status });
 
   log.info({ reviewId: found.review.id, organizationId: found.review.organizationId, by: ctx.user.id }, 'pull request review published');
-  return NextResponse.json({ success: true, review: toReviewDto({ ...found.review, publishState: 'published', githubUrl: result.githubUrl }, found.role) });
+  const usage = await getReviewUsage(found.review.id, found.role);
+  return NextResponse.json({ success: true, review: toReviewDto({ ...found.review, publishState: 'published', githubUrl: result.githubUrl }, found.role, usage) });
 }

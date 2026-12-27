@@ -87,6 +87,8 @@ export interface WorkspaceStats {
   change: Record<keyof PeriodTotals, number | null>;
   daily: ({ day: string } & PeriodTotals)[];
 }
+/** AI spending; change is % against the previous period. */
+export interface WorkspaceCosts { costUsd: number; unknownCalls: number; change: number | null; daily: number[] }
 export interface RecentReview extends PullRequestInfo {
   id: string; language: string; issues: number; serious: number; critical: number;
   durationMs: number; author: string; createdAt: string;
@@ -97,6 +99,6 @@ export interface ActivityItem {
 }
 
 export const overviewApi = {
-  getStats: () => request<{ success: true; stats: WorkspaceStats; recent: RecentReview[] }>('/stats'),
+  getStats: () => request<{ success: true; stats: WorkspaceStats; recent: RecentReview[]; costs: WorkspaceCosts | null }>('/stats'),
   getActivity: (limit = 10) => request<{ success: true; items: ActivityItem[] }>(`/activity?limit=${limit}`),
 };

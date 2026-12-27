@@ -1,6 +1,6 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { prisma, type Prisma } from '@codesage/db';
-import { reviewCode, reviewPreferencesSchema, reviewPullRequest } from '@codesage/ai';
+import { reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
 import { PR_REVIEW_QUEUE, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, publishReviewEvent, type PullRequestJobData, type ReviewJobData } from '@codesage/queue';
@@ -20,6 +20,9 @@ async function loadPreferences(organizationId: string) {
   return parsed && parsed.success ? parsed.data : null;
 }
 
+const saveCall = (task: AiTask) => (call: AiCall, review: { id: string; organizationId: string }) =>
+  prisma.aiCall.create({ data: { ...call, task, reviewId: review.id, organizationId: review.organizationId } });
+
 const worker = new Worker<ReviewJobData>(
   REVIEW_QUEUE,
   async (job) => {
@@ -35,7 +38,8 @@ const worker = new Worker<ReviewJobData>(
             prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true, organizationId: true, userId: true } }),
           loadPreferences,
           updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
-          runReview: (code, language, preferences) => reviewCode(code, language, { preferences }),
+          runReview: (code, language, preferences, onCall) => reviewCode(code, language, { preferences, onCall }),
+          saveCall: saveCall('review'),
           publish: (id, event) => publishReviewEvent(id, event, publisher),
           notify: (n) => notify(n, { publisher, log }),
           log: log.child({ jobId: job.id }),
@@ -90,6 +94,7 @@ const prWorker = new Worker<PullRequestJobData>(
         updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
         github,
         runReview: (input, opts) => reviewPullRequest(input, opts),
+        saveCall: saveCall('pr'),
         notify: (n) => notify(n, { publisher, log }),
         log: jobLog,
         appUrl: env.BETTER_AUTH_URL,

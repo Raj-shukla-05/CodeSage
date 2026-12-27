@@ -1,4 +1,5 @@
 import { prisma } from '@codesage/db';
+import { summarizeCosts, type CostRow } from './aiCost';
 import { DAY_MS, asIssues, isSerious, percentChange } from './statsMath';
 import { buildActivity } from './activity';
 
@@ -84,6 +85,24 @@ export async function getWorkspaceStats(organizationId: string, now = new Date()
     },
     daily: days.map((d) => ({ day: d.day.toISOString().slice(0, 10), reviews: d.reviews, issues: d.issues, serious: d.serious, avgMs: d.avg_ms })),
   };
+}
+
+/**
+ * AI spending in a workspace over the same windows as the stats above. Counts
+ * every call, also for failed or deleted reviews.
+ */
+export async function getWorkspaceCosts(organizationId: string, now = new Date()) {
+  const currentStart = new Date(now.getTime() - WINDOW_DAYS * DAY_MS);
+  const previousStart = new Date(now.getTime() - 2 * WINDOW_DAYS * DAY_MS);
+  const rows = await prisma.$queryRaw<CostRow[]>`
+    SELECT date_trunc('day', "createdAt") AS day,
+           "createdAt" < ${currentStart} AS previous,
+           coalesce(sum("costUsd"), 0)::float8 AS cost,
+           (count(*) FILTER (WHERE "costUsd" IS NULL))::int AS unknown
+    FROM ai_call
+    WHERE "organizationId" = ${organizationId} AND "createdAt" >= ${previousStart}
+    GROUP BY 1, 2`;
+  return summarizeCosts(rows, now, WINDOW_DAYS);
 }
 
 /** Latest finished reviews in a workspace, for the "Recent reviews" table. */

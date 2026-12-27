@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useReview } from '@/context/ReviewContext';
+import { usageLabel } from '@/lib/aiCost';
 import type { ToastType } from '@/types';
 import AppShell from '../layouts/AppShell';
 import ImprovedCode from '../components/review/ImprovedCode';
@@ -89,6 +90,7 @@ export const ReviewDetail = () => {
           {!isPr && (
             <div style={{ fontSize: '0.82rem', fontWeight: '600', color: 'var(--text-secondary)' }}>
               Reviewing Language: <strong style={{ textTransform: 'uppercase', color: 'var(--secondary)' }}>{activeReview.language}</strong>
+              {activeReview.usage && <> · {activeReview.model} · {usageLabel(activeReview.usage)}</>}
             </div>
           )}
         </div>

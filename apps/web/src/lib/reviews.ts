@@ -1,4 +1,5 @@
 import { prisma, type Review } from '@codesage/db';
+import { summarizeCalls, type AiUsage } from './aiCost';
 import { canManage, type Role } from './workspace';
 
 /** A review is visible to members of the workspace it belongs to. */
@@ -12,7 +13,14 @@ export async function findInWorkspace(id: string, userId: string) {
   return member ? { review, role: member.role as Role } : null;
 }
 
-export function toReviewDto(r: Review, role: Role) {
+/** What the review's AI calls used and cost. Owners and admins only. */
+export async function getReviewUsage(reviewId: string, role: Role): Promise<AiUsage | null> {
+  if (!canManage(role)) return null;
+  const calls = await prisma.aiCall.findMany({ where: { reviewId }, select: { inputTokens: true, outputTokens: true, costUsd: true } });
+  return summarizeCalls(calls.map((c) => ({ ...c, costUsd: c.costUsd === null ? null : Number(c.costUsd) })));
+}
+
+export function toReviewDto(r: Review, role: Role, usage: AiUsage | null) {
   return {
     id: r.id,
     _id: r.id, // older UI components read _id
@@ -35,6 +43,7 @@ export function toReviewDto(r: Review, role: Role) {
     publishState: r.publishState,
     canPublish: canManage(role),
     durationMs: r.durationMs,
+    usage,
     createdAt: r.createdAt,
   };
 }

@@ -18,6 +18,8 @@ export interface PullRequestInfo {
   prTitle: string | null;
 }
 
+import type { AiUsage } from './lib/aiCost';
+
 export type ReviewStatus = 'queued' | 'running' | 'done' | 'failed';
 
 export interface Review extends PullRequestInfo {
@@ -41,6 +43,8 @@ export interface Review extends PullRequestInfo {
   /** Owners and admins of the review's workspace */
   canPublish: boolean;
   durationMs: number;
+  /** AI tokens and cost. Null for members, and for reviews without recorded calls. */
+  usage: AiUsage | null;
   createdAt: string;
 }
 

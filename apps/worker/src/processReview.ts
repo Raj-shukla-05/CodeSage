@@ -1,4 +1,4 @@
-import type { ReviewPreferences, ReviewResult } from '@codesage/ai';
+import type { AiCall, ReviewPreferences, ReviewResult } from '@codesage/ai';
 import type { ReviewEvent } from '@codesage/queue';
 import type { Logger } from '@codesage/logger';
 import { reviewDoneNotification, reviewFailedNotification, type NotificationInput } from '@codesage/notify';
@@ -9,7 +9,9 @@ export interface ReviewDeps {
   /** The workspace's review preferences (null = defaults) */
   loadPreferences: (organizationId: string) => Promise<ReviewPreferences | null>;
   updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
-  runReview: (code: string, language: string, preferences: ReviewPreferences | null) => Promise<ReviewResult>;
+  runReview: (code: string, language: string, preferences: ReviewPreferences | null, onCall: (call: AiCall) => Promise<void>) => Promise<ReviewResult>;
+  /** Saves what one AI call used and cost */
+  saveCall: (call: AiCall, review: { id: string; organizationId: string }) => Promise<unknown>;
   publish: (id: string, event: ReviewEvent) => Promise<unknown>;
   /** Saves + delivers a notification to the person who ran the review */
   notify: (n: NotificationInput) => Promise<unknown>;
@@ -29,6 +31,18 @@ export const isPermanent = (err: unknown) =>
   err instanceof Error && /no ai provider is configured/i.test(err.message);
 
 export class PermanentReviewError extends Error {}
+
+/** Saves an AI call; losing one must never fail the review. */
+export async function recordCall(
+  deps: { saveCall: (call: AiCall, review: { id: string; organizationId: string }) => Promise<unknown>; log: Logger },
+  call: AiCall,
+  review: { id: string; organizationId: string },
+) {
+  if (call.outcome === 'error') deps.log.warn({ reviewId: review.id, provider: call.provider, model: call.model, err: call.detail }, 'ai call failed');
+  await deps.saveCall(call, review).catch((err: unknown) =>
+    deps.log.error({ reviewId: review.id, err: err instanceof Error ? err.message : String(err) }, 'could not save ai call'),
+  );
+}
 
 /** Notifies the reviewer; a notification problem must never fail the review. */
 async function tellReviewer(deps: ReviewDeps, review: { userId: string | null; organizationId: string }, n: Omit<NotificationInput, 'userId' | 'organizationId'>) {
@@ -63,7 +77,7 @@ export async function processReview(reviewId: string, attempt: Attempt, deps: Re
 
   try {
     const preferences = await deps.loadPreferences(review.organizationId);
-    const result = await deps.runReview(review.originalCode, review.language, preferences);
+    const result = await deps.runReview(review.originalCode, review.language, preferences, (call) => recordCall(deps, call, review));
     await deps.updateReview(reviewId, {
       status: 'done',
       finishedAt: new Date(),

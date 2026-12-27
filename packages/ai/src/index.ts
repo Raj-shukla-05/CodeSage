@@ -5,6 +5,7 @@ export * from './sanitize';
 export * from './cache';
 export * from './generate';
 export * from './usage';
+export * from './pricing';
 export * from './review';
 export * from './preferences';
 export * from './prReview';

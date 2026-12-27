@@ -6,6 +6,7 @@ import { ApiError } from '@/api/reviewApi';
 import { useReview } from '@/context/ReviewContext';
 import type { Review, ToastType } from '@/types';
 import { issueText, issuesByFile, parseSavedDiff, severityCounts } from '@/lib/prReview';
+import { usageLabel } from '@/lib/aiCost';
 import { formatDuration, issueLabel, timeAgo } from '@/lib/statsMath';
 
 /** Shows `code` in AI text as code. Plain React nodes, so nothing in the text can inject HTML. */
@@ -53,6 +54,7 @@ export function PullRequestReview({ review, onToast }: { review: Review; onToast
             {timeAgo(review.createdAt)}
             {review.model && <> · {review.model}</>}
             {review.durationMs > 0 && <> · {formatDuration(review.durationMs)}</>}
+            {review.usage && <> · {usageLabel(review.usage)}</>}
           </p>
         </div>
         <div className="ap-pr__actions">

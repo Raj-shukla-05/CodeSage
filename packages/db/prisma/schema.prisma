@@ -90,6 +90,7 @@ model Organization {
   members        Member[]
   invitations    Invitation[]
   reviews        Review[]
+  aiCalls        AiCall[]
   reviewSettings ReviewSettings?
   githubInstallations GithubInstallation[]
 
@@ -195,6 +196,7 @@ model Review {
   publishClaimedAt DateTime?
   /// The exact review to post on Publish (ReviewDraft in @codesage/github)
   githubDraft    Json?
+  aiCalls        AiCall[]
   createdAt      DateTime     @default(now())
 
   @@index([userId, createdAt(sort: Desc)])
@@ -290,4 +292,35 @@ model GithubWebhookDelivery {
 
   @@index([receivedAt])
   @@map("github_webhook_delivery")
+}
+
+/// One request to an AI model, failed ones included: what each review really cost.
+model AiCall {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// Null after the review was deleted: the money was still spent.
+  reviewId        String?
+  review          Review?      @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+  /// review (pasted code) | pr
+  task            String
+  provider        String
+  /// The model that really answered
+  model           String
+  /// ok | error
+  outcome         String
+  detail          String?
+  /// Null when the provider didn't report it (e.g. a timeout)
+  inputTokens     Int?
+  /// Everything billed as output, thinking included
+  outputTokens    Int?
+  reasoningTokens Int?
+  /// At the price of that day. Null = unknown, not free.
+  costUsd         Decimal?     @db.Decimal(12, 8)
+  durationMs      Int          @default(0)
+  createdAt       DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([reviewId])
+  @@map("ai_call")
 }

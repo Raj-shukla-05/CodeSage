@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@codesage/db';
 import { getContext, jsonError } from '@/lib/api';
-import { findInWorkspace, toReviewDto } from '@/lib/reviews';
+import { findInWorkspace, getReviewUsage, toReviewDto } from '@/lib/reviews';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -10,7 +10,8 @@ export async function GET(_req: Request, { params }: Ctx) {
   if (!ctx) return jsonError(401, 'Please sign in first.');
   const found = await findInWorkspace((await params).id, ctx.user.id);
   if (!found) return jsonError(404, 'Review not found.');
-  return NextResponse.json({ success: true, review: toReviewDto(found.review, found.role) });
+  const usage = await getReviewUsage(found.review.id, found.role);
+  return NextResponse.json({ success: true, review: toReviewDto(found.review, found.role, usage) });
 }
 
 export async function DELETE(_req: Request, { params }: Ctx) {

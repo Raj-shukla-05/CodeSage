@@ -1,4 +1,4 @@
-import type { GenerateResult, PrReviewInput, PrReviewOutput, ReviewPreferences } from '@codesage/ai';
+import type { AiCall, GenerateResult, PrReviewInput, PrReviewOutput, ReviewPreferences } from '@codesage/ai';
 import { isAlreadyReported, issuesCheck, numberPatch, parsePatch, postDraft, reviewMarker, type GithubPrFile, type GithubReviewInput, type ParsedPatch, type PostedComment, type ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import type { PullRequestJobData } from '@codesage/queue';
@@ -6,7 +6,7 @@ import { reviewDoneNotification, reviewFailedNotification, reviewPreviewNotifica
 import { applyQualityGate } from './gate';
 import { selectFiles } from './files';
 import { summaryBody, toReviewComment } from './format';
-import { isPermanent, PermanentReviewError, type Attempt } from '../processReview';
+import { isPermanent, PermanentReviewError, recordCall, type Attempt } from '../processReview';
 
 export const CHECK_NAME = 'CodeSage';
 
@@ -30,7 +30,9 @@ export interface PrDeps {
       r: { conclusion: 'success' | 'neutral' | 'failure'; title: string; summary: string; detailsUrl?: string },
     ) => Promise<void>;
   };
-  runReview: (input: PrReviewInput, opts: { preferences: ReviewPreferences | null; privateCode: boolean }) => Promise<GenerateResult<PrReviewOutput>>;
+  runReview: (input: PrReviewInput, opts: { preferences: ReviewPreferences | null; privateCode: boolean; onCall: (call: AiCall) => Promise<void> }) => Promise<GenerateResult<PrReviewOutput>>;
+  /** Saves what one AI call used and cost */
+  saveCall: (call: AiCall, review: { id: string; organizationId: string }) => Promise<unknown>;
   notify: (n: NotificationInput) => Promise<unknown>;
   log: Logger;
   /** Public URL of the web app, for "Open in CodeSage" links. */
@@ -114,7 +116,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const posted = await deps.github.ownReviewComments(installationId, repo, number);
 
     const preferences = await deps.loadPreferences(installation.organizationId);
-    const ai = await deps.runReview({ title: job.title, files: numbered }, { preferences, privateCode: repository.private });
+    const ai = await deps.runReview({ title: job.title, files: numbered }, { preferences, privateCode: repository.private, onCall: (call) => recordCall(deps, call, { id: row.id, organizationId: installation.organizationId }) });
 
     const patches = new Map<string, ParsedPatch>(toReview.map((f) => [f.filename, parsePatch(f.patch)]));
     const gate = applyQualityGate(ai.object.findings, patches, { maxComments: deps.maxComments ?? 10, isReported: (f) => isAlreadyReported(toReviewComment(f), posted) });

@@ -216,6 +216,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
       ...gh,
     },
     runReview,
+    saveCall: async () => {},
     notify: async (n) => void notes.push(n),
     log: pino({ level: 'silent' }),
     appUrl: 'http://localhost:3000',
@@ -228,7 +229,7 @@ describe('processPullRequest', () => {
   it('posts one review with the gated comments, completes the check and saves the review', async () => {
     const t = deps();
     await expect(processPullRequest('pr-9-1-abc', job, first, t.d)).resolves.toBe('done');
-    expect(t.runReview).toHaveBeenCalledWith(expect.objectContaining({ title: 'Add getUser' }), { preferences: null, privateCode: true });
+    expect(t.runReview).toHaveBeenCalledWith(expect.objectContaining({ title: 'Add getUser' }), expect.objectContaining({ preferences: null, privateCode: true }));
     expect(t.reviews).toHaveLength(1);
     expect(t.reviews[0].comments).toHaveLength(1); // the made-up finding was dropped
     expect(t.reviews[0].body).toContain('1 finding dropped by the quality check');

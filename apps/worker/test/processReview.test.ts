@@ -21,6 +21,7 @@ function deps(overrides: Partial<ReviewDeps> = {}, status = 'queued') {
     loadPreferences: async () => null,
     updateReview: async (_id, data) => void updates.push(data),
     runReview: async () => result,
+    saveCall: async () => {},
     publish: async (_id, e) => void events.push(e),
     notify: async (n) => void notes.push(n),
     log: pino({ level: 'silent' }),
@@ -55,6 +56,20 @@ describe('processReview', () => {
     const orphan = deps({ loadReview: async (id) => ({ id, status: 'queued', originalCode: 'x', language: 'go', organizationId: 'o', userId: null }) });
     await processReview('r1', first, orphan.d);
     expect(orphan.notes).toEqual([]);
+  });
+
+  it('saves every AI call for the review, and survives a failed save', async () => {
+    const call = { provider: 'gemini', model: 'm', outcome: 'ok', costUsd: 0.001 } as never;
+    const saveCall = vi.fn().mockRejectedValue(new Error('db down'));
+    const t = deps({
+      saveCall,
+      runReview: async (_c, _l, _p, onCall) => {
+        await onCall(call);
+        return result;
+      },
+    });
+    await expect(processReview('r1', first, t.d)).resolves.toBe('done');
+    expect(saveCall).toHaveBeenCalledWith(call, expect.objectContaining({ id: 'r1', organizationId: 'org1' }));
   });
 
   it('still finishes the review if creating the notification fails', async () => {
@@ -108,7 +123,7 @@ describe('processReview', () => {
     const { d } = deps({ runReview: run, loadPreferences: load });
     await processReview('r1', first, d);
     expect(load).toHaveBeenCalledWith('org1');
-    expect(run).toHaveBeenCalledWith('x', 'javascript', prefs);
+    expect(run).toHaveBeenCalledWith('x', 'javascript', prefs, expect.any(Function));
   });
 
   it('skips reviews that were deleted', async () => {

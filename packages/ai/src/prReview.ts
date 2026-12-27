@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { buildPreferencesPrompt, type ReviewPreferences } from './preferences';
 import { resolveModels, type ResolvedModel } from './providers';
-import { generateWithFallback, type GenerateResult } from './generate';
+import { generateWithFallback, type GenerateOptions, type GenerateResult } from './generate';
 
 export const prFindingSchema = z.object({
   path: z.string().describe('File path exactly as given in the <file path="..."> tag'),
@@ -71,10 +71,10 @@ ${files}`;
 
 export function reviewPullRequest(
   input: PrReviewInput,
-  opts: { models?: ResolvedModel[]; preferences?: ReviewPreferences | null; privateCode?: boolean } = {},
+  opts: { models?: ResolvedModel[]; preferences?: ReviewPreferences | null; privateCode?: boolean } & GenerateOptions = {},
 ): Promise<GenerateResult<PrReviewOutput>> {
   let models = opts.models ?? resolveModels(process.env, 'pr');
   // Free endpoints may log prompts: keep private code away from them.
   if (opts.privateCode) models = models.filter((m) => !m.free);
-  return generateWithFallback(models, { schema: prReviewSchema, system: PR_SYSTEM_PROMPT, prompt: buildPrPrompt(input, opts.preferences) });
+  return generateWithFallback(models, { schema: prReviewSchema, system: PR_SYSTEM_PROMPT, prompt: buildPrPrompt(input, opts.preferences) }, { onCall: opts.onCall });
 }
