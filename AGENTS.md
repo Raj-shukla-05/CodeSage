@@ -57,7 +57,7 @@ Instructions for AI coding agents (Claude Code, Cursor, Codex, …) working in t
 - **Rate limits:** `src/lib/rateLimitCore.ts` (limits; counting shared with the worker in `packages/queue/src/limits.ts`) + `src/lib/rateLimit.ts` (Redis Lua, keys `rl:*`, in-memory fallback, 429 + Retry-After). Table below.
 - **GitHub App (`packages/github`, only dep undici):** requests retry on network failures (`http.ts`: 3 s connect timeout, 4 tries, writes only if never sent); repeated comments are matched by place + category (`reported.ts`); app JWT (RS256), cached installation tokens, code exchange, user installations, repos, uninstall, webhook signature check + pure `planWebhook`. Web: `lib/github.ts`, `lib/githubState.ts` (HMAC-signed state + httpOnly cookie `cs_gh_state`), `lib/githubWebhook.ts` (dedupe via `github_webhook_delivery`, install/suspend/repo sync, PR events → queue `pr-reviews`, comments and closed PRs → `pr-comments`, job id `pr-<repo>-<n>-<sha>`). Routes under `/api/github/*`. Page `/app/repositories`.
 - **Logging:** Pino via `@codesage/logger` (pretty in worker dev, JSON otherwise, redacts code/tokens). Web uses `src/lib/logger.ts`.
-- **Tests:** Vitest in ai, github, queue, notify, worker, web (223 tests). **CI:** `.github/workflows/ci.yml` — install, prisma generate, typecheck, test, build.
+- **Tests:** Vitest in ai, github, queue, notify, worker, web (224 tests). **CI:** `.github/workflows/ci.yml` — install, prisma generate, typecheck, test, build.
 - **Local services:** `docker-compose.yml` → Postgres **localhost:5433** (user/pass/db `codesage`), Redis 6379.
 
 ## Commands

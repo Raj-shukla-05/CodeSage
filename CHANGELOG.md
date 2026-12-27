@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Missing imports (Phase C) — 2026-12-27
+- Pull request reviews check newly added files for names that are used but never imported or defined. Files shown only in part are left out, because the import may just be out of view.
+
 ### Feedback on comments (Phase C) — 2026-12-27
 - Overview shows how many of CodeSage's GitHub comments people found useful, from the thumbs up and down given by those who can push to the repository. Read when a pull request is reviewed again or closed.
 

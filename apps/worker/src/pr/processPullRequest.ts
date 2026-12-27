@@ -128,7 +128,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const { review: toReview, skipped } = selectFiles(files, { isIgnored: ignoreMatcher(config.ignore), isUrgent: since?.hasNew });
     const extra = [...config.notes];
     if (files.some((f) => f.filename === CONFIG_FILE)) extra.push(`Changes to \`${CONFIG_FILE}\` count only once they are on the default branch`);
-    const numbered = toReview.map((f) => ({ path: f.filename, numberedPatch: numberPatch(f.patch) }));
+    const numbered = toReview.map((f) => ({ path: f.filename, numberedPatch: numberPatch(f.patch), whole: f.status === 'added' }));
     const diffText = numbered.map((f) => `--- ${f.path}\n${f.numberedPatch}`).join('\n\n').slice(0, 200_000);
 
     if (toReview.length === 0) {

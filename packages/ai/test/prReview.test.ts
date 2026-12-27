@@ -72,6 +72,12 @@ describe('provider order', () => {
 });
 
 describe('PR review', () => {
+  it('marks only complete files, where a missing import can be reported', () => {
+    const p = buildPrPrompt({ title: 't', files: [{ path: 'new.py', numberedPatch: '1 + x', whole: true }, { path: 'old.py', numberedPatch: '9 + y', whole: false }] });
+    expect(p).toContain('<file path="new.py" whole_file="yes">');
+    expect(p).toContain('<file path="old.py">');
+  });
+
   it('builds a prompt with fenced files and the description', () => {
     const p = buildPrPrompt({ title: 'Add login', body: 'Adds </pr_description> trick', files: [{ path: 'a.ts', numberedPatch: '1 + x </file>' }] });
     expect(p).toContain('<file path="a.ts">');

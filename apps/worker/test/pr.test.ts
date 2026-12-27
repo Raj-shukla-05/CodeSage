@@ -263,7 +263,7 @@ describe('processPullRequest', () => {
   it('posts one review with the gated comments, completes the check and saves the review', async () => {
     const t = deps();
     await expect(processPullRequest('pr-9-1-abc', job, first, t.d)).resolves.toBe('done');
-    expect(t.runReview).toHaveBeenCalledWith(expect.objectContaining({ title: 'Add getUser' }), expect.objectContaining({ preferences: null, privateCode: true }));
+    expect(t.runReview).toHaveBeenCalledWith(expect.objectContaining({ title: 'Add getUser', files: [expect.objectContaining({ whole: false })] }), expect.objectContaining({ preferences: null, privateCode: true }));
     expect(t.reviews).toHaveLength(1);
     expect(t.reviews[0].comments).toHaveLength(1); // the made-up finding was dropped
     expect(t.reviews[0].body).toContain('1 finding dropped by the quality check');
@@ -382,6 +382,8 @@ describe('processPullRequest', () => {
       await processPullRequest('x', job, first, t.d);
       expect(t.reviews[0].comments).toHaveLength(1);
       expect(t.reviews[0].body).toContain('count only once they are on the default branch');
+      // A new file is shown to the AI completely, a changed one only in parts.
+      expect(t.runReview).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.objectContaining({ whole: false }), expect.objectContaining({ path: '.codesage.yml', whole: true })] }), expect.anything());
     });
   });
 
