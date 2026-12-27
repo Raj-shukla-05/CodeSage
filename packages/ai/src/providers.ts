@@ -109,6 +109,9 @@ export function providerOrder(env: NodeJS.ProcessEnv, task: AiTask): ProviderId[
   return [...(isProvider(preferred) ? [preferred] : []), ...cloud.filter((p) => p !== preferred)];
 }
 
+/** "a, b" -> ["a", "b"]: a provider can list several models, tried in order. */
+const modelList = (value: string) => [...new Set(value.split(',').map((s) => s.trim()).filter(Boolean))];
+
 const resolve = (cfg: ProviderConfig, env: NodeJS.ProcessEnv, modelId: string): ResolvedModel => ({
   provider: cfg.id,
   modelId,
@@ -132,17 +135,16 @@ export function resolveEscalation(env: NodeJS.ProcessEnv): ResolvedModel | null 
 
 /**
  * Models to try, in order. Providers that aren't switched on (no key / no model)
- * are skipped. A provider's optional fallback model (GEMINI_FALLBACK_MODEL) comes
- * right after its main model.
+ * are skipped. A model setting may list several models (OPENROUTER_MODEL=a,b), and a
+ * provider's optional fallback model (GEMINI_FALLBACK_MODEL) comes right after them.
  */
 export function resolveModels(env: NodeJS.ProcessEnv = process.env, task: AiTask = 'review'): ResolvedModel[] {
   return providerOrder(env, task).flatMap((id) => {
     const cfg = PROVIDERS[id];
     if (!env[cfg.enableEnv]) return [];
-    const modelId = env[cfg.modelEnv] || cfg.defaultModel;
-    const ids = [modelId];
+    const ids = modelList(env[cfg.modelEnv] || cfg.defaultModel);
     const fallbackId = cfg.fallbackModelEnv ? env[cfg.fallbackModelEnv] : undefined;
-    if (fallbackId && fallbackId.toLowerCase() !== 'none' && fallbackId !== modelId) ids.push(fallbackId);
+    if (fallbackId && fallbackId.toLowerCase() !== 'none' && !ids.includes(fallbackId)) ids.push(fallbackId);
     return ids.map((m) => resolve(cfg, env, m));
   });
 }

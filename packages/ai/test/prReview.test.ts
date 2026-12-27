@@ -24,6 +24,13 @@ describe('provider order', () => {
     expect(models[0].timeoutMs).toBeGreaterThan(models[1].timeoutMs);
   });
 
+  it('tries a list of models in order, and keeps private code away from every free one', () => {
+    const env = { AI_ORDER: 'openrouter', OPENROUTER_API_KEY: 'k', OPENROUTER_MODEL: 'a/one:free, b/two:free,,a/one:free,openrouter/free' };
+    const models = resolveModels(env);
+    expect(models.map((m) => m.modelId)).toEqual(['a/one:free', 'b/two:free', 'openrouter/free']);
+    expect(models.every((m) => m.free)).toBe(true);
+  });
+
   it('marks :free OpenRouter models as free and paid ones as not', () => {
     const [free] = resolveModels({ AI_ORDER: 'openrouter', OPENROUTER_API_KEY: 'k', OPENROUTER_MODEL: 'nvidia/nemotron-3-super-120b-a12b:free' });
     const [paid] = resolveModels({ AI_ORDER: 'openrouter', OPENROUTER_API_KEY: 'k', OPENROUTER_MODEL: 'anthropic/claude-sonnet-5.5' });

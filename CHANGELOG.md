@@ -8,6 +8,7 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 - Reviews use `gemini-3.5-flash-lite`: Google retired the previous model. Each review records the model that really answered.
 - Owners and admins see what each review used and cost, retries included, and the workspace's AI cost for the last 30 days on Overview. Costs we don't know are shown as unknown, never as free.
 - When an AI answer fails basic checks (quotes code that isn't there, leaves code out), CodeSage can ask a stronger model once and keep the better answer. Off until `AI_ESCALATION_MODEL` is set.
+- `OPENROUTER_MODEL` accepts a list of models, tried in order, so a busy free model no longer ends the backup chain.
 
 ### No repeated comments — 2026-12-26
 - Fixed: a problem already commented on could be posted again when the AI worded it differently, or when GitHub couldn't be reached to check.
