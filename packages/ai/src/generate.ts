@@ -2,6 +2,7 @@ import { APICallError, generateObject, NoObjectGeneratedError, RetryError, wrapL
 import type { z } from 'zod';
 import type { ProviderId, ResolvedModel } from './providers';
 import { costUsd } from './pricing';
+import type { Verdict } from './quality';
 import { billedTokens, reportedCost, servedModel, type AiCall, type RawResponse } from './usage';
 
 export interface GenerateResult<T> {
@@ -12,11 +13,23 @@ export interface GenerateResult<T> {
   inputTokens: number;
   outputTokens: number;
   durationMs: number;
+  /** It failed the quality check and nothing better was available. */
+  poor?: boolean;
 }
 
-export interface GenerateOptions {
+export interface GenerateRequest<T> {
+  schema: z.ZodType<T>;
+  system: string;
+  prompt: string;
+}
+
+export interface GenerateOptions<T> {
   /** Told about every call, failed ones included. A problem in here never fails the review. */
   onCall?: (call: AiCall) => Promise<unknown> | unknown;
+  /** Judges a valid answer. */
+  check?: (object: T) => Verdict;
+  /** Asked once when an answer is poor. */
+  escalation?: ResolvedModel | null;
 }
 
 export class ReviewError extends Error {
@@ -68,17 +81,12 @@ export function failedCall(m: ResolvedModel, thrown: unknown, durationMs: number
   };
 }
 
-/**
- * Asks each model in turn for an object matching `schema`; the first valid answer
- * wins. A failure (error, timeout, or output that doesn't fit the schema) moves on
- * to the next model.
- */
-export async function generateWithFallback<T>(
-  models: ResolvedModel[],
-  req: { schema: z.ZodType<T>; system: string; prompt: string },
-  opts: GenerateOptions = {},
-): Promise<GenerateResult<T>> {
-  if (models.length === 0) throw new ReviewError(NO_PROVIDER_MESSAGE);
+type Attempt<T> = { ok: true; result: GenerateResult<T>; verdict: Verdict } | { ok: false; message: string };
+
+const FINE: Verdict = { problem: null, score: 0 };
+
+/** One request to one model: reports the call, never throws. */
+async function ask<T>(m: ResolvedModel, req: GenerateRequest<T>, opts: GenerateOptions<T>): Promise<Attempt<T>> {
   const report = async (call: AiCall) => {
     try {
       await opts.onCall?.(call);
@@ -86,45 +94,72 @@ export async function generateWithFallback<T>(
       // The caller logs its own problems; bookkeeping must not fail a review.
     }
   };
-  const failures: { provider: ProviderId; message: string }[] = [];
-  for (const m of models) {
-    const started = Date.now();
-    // Kept here because the SDK's "wrong format" error drops the raw response, and with it the full bill.
-    let body: unknown;
-    const model = wrapLanguageModel({
-      model: m.model,
-      middleware: {
-        wrapGenerate: async ({ doGenerate }) => {
-          const result = await doGenerate();
-          body = result.rawResponse?.body;
-          return result;
-        },
+  const started = Date.now();
+  // Kept here because the SDK's "wrong format" error drops the raw response, and with it the full bill.
+  let body: unknown;
+  const model = wrapLanguageModel({
+    model: m.model,
+    middleware: {
+      wrapGenerate: async ({ doGenerate }) => {
+        const result = await doGenerate();
+        body = result.rawResponse?.body;
+        return result;
       },
+    },
+  });
+  try {
+    const { object, usage, response } = await generateObject({
+      model,
+      schema: req.schema,
+      system: req.system,
+      prompt: req.prompt,
+      ...(m.jsonMode ? { mode: 'json' as const } : {}),
+      maxRetries: 1,
+      abortSignal: AbortSignal.timeout(m.timeoutMs),
     });
-    try {
-      const { object, usage, response } = await generateObject({
-        model,
-        schema: req.schema,
-        system: req.system,
-        prompt: req.prompt,
-        ...(m.jsonMode ? { mode: 'json' as const } : {}),
-        maxRetries: 1,
-        abortSignal: AbortSignal.timeout(m.timeoutMs),
-      });
-      const call = answeredCall(m, usage, { ...response, body }, Date.now() - started);
-      await report({ ...call, outcome: 'ok' });
-      return {
+    const call = answeredCall(m, usage, { ...response, body }, Date.now() - started);
+    const verdict = opts.check?.(object as T) ?? FINE;
+    await report({ ...call, ...(verdict.problem ? { outcome: 'poor', detail: verdict.problem } : { outcome: 'ok' }) });
+    return {
+      ok: true,
+      verdict,
+      result: {
         object: object as T,
         provider: call.provider,
         model: call.model,
         inputTokens: call.inputTokens ?? 0,
         outputTokens: call.outputTokens ?? 0,
         durationMs: call.durationMs,
-      };
-    } catch (err) {
-      await report(failedCall(m, err, Date.now() - started, body));
-      failures.push({ provider: m.provider, message: err instanceof Error ? err.message : String(err) });
+        poor: verdict.problem !== null,
+      },
+    };
+  } catch (err) {
+    await report(failedCall(m, err, Date.now() - started, body));
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
+ * Asks each model in turn for an object matching `schema`; the first valid answer
+ * wins. A failure (error, timeout, or output that doesn't fit the schema) moves on
+ * to the next model. An answer that fails `check` gets one second opinion from the
+ * escalation model, if there is one, and the better of the two is returned.
+ */
+export async function generateWithFallback<T>(models: ResolvedModel[], req: GenerateRequest<T>, opts: GenerateOptions<T> = {}): Promise<GenerateResult<T>> {
+  if (models.length === 0) throw new ReviewError(NO_PROVIDER_MESSAGE);
+  const failures: { provider: ProviderId; message: string }[] = [];
+  for (const m of models) {
+    const first = await ask(m, req, opts);
+    if (!first.ok) {
+      failures.push({ provider: m.provider, message: first.message });
+      continue;
     }
+    const stronger = opts.escalation;
+    const sameModel = stronger?.provider === m.provider && [m.modelId, first.result.model].includes(stronger.modelId);
+    if (!first.verdict.problem || !stronger || sameModel) return first.result;
+
+    const second = await ask(stronger, req, opts);
+    return second.ok && (!second.verdict.problem || second.verdict.score > first.verdict.score) ? second.result : first.result;
   }
   throw new ReviewError('The AI review failed with every configured provider. Please try again.', failures);
 }

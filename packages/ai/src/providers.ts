@@ -109,6 +109,27 @@ export function providerOrder(env: NodeJS.ProcessEnv, task: AiTask): ProviderId[
   return [...(isProvider(preferred) ? [preferred] : []), ...cloud.filter((p) => p !== preferred)];
 }
 
+const resolve = (cfg: ProviderConfig, env: NodeJS.ProcessEnv, modelId: string): ResolvedModel => ({
+  provider: cfg.id,
+  modelId,
+  model: cfg.create(env, modelId),
+  timeoutMs: cfg.timeoutMs,
+  jsonMode: cfg.jsonMode,
+  free: isFreeModel(cfg.id, modelId),
+});
+
+/**
+ * The stronger model asked once when an answer is poor: AI_ESCALATION_MODEL as
+ * "provider:model". Null when unset, unusable (no key), or free: free models are
+ * picked at random and may log prompts, so they are never the stronger choice.
+ */
+export function resolveEscalation(env: NodeJS.ProcessEnv): ResolvedModel | null {
+  const [, id = '', modelId = ''] = /^\s*(\w+):(.+?)\s*$/.exec(env.AI_ESCALATION_MODEL ?? '') ?? [];
+  const provider = id.toLowerCase();
+  if (!isProvider(provider) || !env[PROVIDERS[provider].enableEnv] || isFreeModel(provider, modelId)) return null;
+  return resolve(PROVIDERS[provider], env, modelId);
+}
+
 /**
  * Models to try, in order. Providers that aren't switched on (no key / no model)
  * are skipped. A provider's optional fallback model (GEMINI_FALLBACK_MODEL) comes
@@ -122,14 +143,7 @@ export function resolveModels(env: NodeJS.ProcessEnv = process.env, task: AiTask
     const ids = [modelId];
     const fallbackId = cfg.fallbackModelEnv ? env[cfg.fallbackModelEnv] : undefined;
     if (fallbackId && fallbackId.toLowerCase() !== 'none' && fallbackId !== modelId) ids.push(fallbackId);
-    return ids.map((m) => ({
-      provider: id,
-      modelId: m,
-      model: cfg.create(env, m),
-      timeoutMs: cfg.timeoutMs,
-      jsonMode: cfg.jsonMode,
-      free: isFreeModel(id, m),
-    }));
+    return ids.map((m) => resolve(cfg, env, m));
   });
 }
 

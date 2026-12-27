@@ -307,7 +307,7 @@ model AiCall {
   provider        String
   /// The model that really answered
   model           String
-  /// ok | error
+  /// ok | poor (failed our quality check) | error
   outcome         String
   detail          String?
   /// Null when the provider didn't report it (e.g. a timeout)

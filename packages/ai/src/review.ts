@@ -1,5 +1,6 @@
 import { buildUserPrompt, SYSTEM_PROMPT } from './prompt';
-import { resolveModels, type ProviderId, type ResolvedModel } from './providers';
+import { checkReview } from './quality';
+import { resolveEscalation, resolveModels, type ProviderId, type ResolvedModel } from './providers';
 import { reviewSchema, type ReviewOutput } from './schema';
 import { LruCache, reviewCacheKey } from './cache';
 import { preferencesFingerprint, type ReviewPreferences } from './preferences';
@@ -24,7 +25,7 @@ const cache = new LruCache<Omit<ReviewResult, 'cached'>>(100);
 export async function reviewCode(
   code: string,
   language: string,
-  opts: { models?: ResolvedModel[]; useCache?: boolean; preferences?: ReviewPreferences | null } & GenerateOptions = {},
+  opts: { models?: ResolvedModel[]; useCache?: boolean; preferences?: ReviewPreferences | null } & Pick<GenerateOptions<ReviewOutput>, 'onCall' | 'escalation'> = {},
 ): Promise<ReviewResult> {
   const useCache = opts.useCache ?? true;
   const key = reviewCacheKey(code, language, preferencesFingerprint(opts.preferences));
@@ -34,12 +35,17 @@ export async function reviewCode(
   const models = opts.models ?? resolveModels(process.env, 'review');
   if (models.length === 0) throw new ReviewError(NO_PROVIDER_MESSAGE);
 
-  const { object, ...meta } = await generateWithFallback(models, {
+  const { object, poor, ...meta } = await generateWithFallback(models, {
     schema: reviewSchema,
     system: SYSTEM_PROMPT,
     prompt: buildUserPrompt(code, language, opts.preferences),
-  }, { onCall: opts.onCall });
+  }, {
+    onCall: opts.onCall,
+    check: (review) => checkReview(review, code),
+    escalation: opts.escalation === undefined ? resolveEscalation(process.env) : opts.escalation,
+  });
   const result = { review: object, ...meta };
-  if (useCache) cache.set(key, result);
+  // A poor answer isn't cached: running it again may do better.
+  if (useCache && !poor) cache.set(key, result);
   return { ...result, cached: false };
 }

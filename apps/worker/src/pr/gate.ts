@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { PrFinding } from '@codesage/ai';
+import type { PrFinding, Verdict } from '@codesage/ai';
 import type { ParsedPatch } from '@codesage/github';
 
 /**
@@ -106,6 +106,21 @@ function locate(patch: ParsedPatch, f: PrFinding, window: number): { line: numbe
     }
   }
   return 'evidence_mismatch';
+}
+
+/** Reasons that mean the AI got the code wrong (not just "already posted" or "unchanged line"). */
+const UNPROVEN: ReadonlySet<RejectedFinding['reason']> = new Set(['unknown_file', 'no_evidence', 'evidence_mismatch', 'not_in_diff']);
+
+/**
+ * Is this review good enough to use? Poor when no finding can be proven, or when
+ * more than half of 3+ findings can't. Zero findings is a valid answer.
+ */
+export function checkFindings(findings: PrFinding[], patches: Map<string, ParsedPatch>): Verdict {
+  const { rejected } = applyQualityGate(findings, patches, { maxComments: Infinity });
+  const wrong = rejected.filter((r) => UNPROVEN.has(r.reason)).length;
+  const total = findings.length;
+  const poor = total > 0 && (wrong === total || (total >= 3 && wrong > total / 2));
+  return { problem: poor ? `${wrong} of ${total} findings don't match the code` : null, score: total - wrong };
 }
 
 export function applyQualityGate(findings: PrFinding[], patches: Map<string, ParsedPatch>, opts: GateOptions = {}): GateResult {

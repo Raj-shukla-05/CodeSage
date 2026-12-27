@@ -10,6 +10,8 @@ const schema = z
     /** Provider order, e.g. "ollama,gemini". AI_ORDER_PR overrides it for pull request reviews. */
     AI_ORDER: z.string().optional(),
     AI_ORDER_PR: z.string().optional(),
+    /** "provider:model", asked once when an answer is poor. Used by the worker. */
+    AI_ESCALATION_MODEL: z.string().optional(),
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().optional(),
     GEMINI_FALLBACK_MODEL: z.string().optional(),

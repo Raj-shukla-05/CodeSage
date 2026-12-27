@@ -10,8 +10,9 @@ export interface RawResponse {
 export interface AiCall {
   provider: ProviderId;
   model: string;
-  outcome: 'ok' | 'error';
-  /** Why it failed. */
+  /** poor = answered, but failed our quality check. */
+  outcome: 'ok' | 'poor' | 'error';
+  /** Why it failed or was poor. */
   detail?: string;
   /** Null when the provider never told us (e.g. a timeout). */
   inputTokens: number | null;

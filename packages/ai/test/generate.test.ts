@@ -4,6 +4,8 @@ import { MockLanguageModelV1 } from 'ai/test';
 import { z } from 'zod';
 import { generateWithFallback } from '../src/generate';
 import { costUsd } from '../src/pricing';
+import { checkReview } from '../src/quality';
+import { resolveEscalation } from '../src/providers';
 import type { ResolvedModel } from '../src/providers';
 import type { AiCall } from '../src/usage';
 
@@ -64,6 +66,61 @@ describe('AI call bookkeeping', () => {
   it('keeps the review when bookkeeping fails', async () => {
     const r = await generateWithFallback([fake({ text: '{"n":3}' })], req, { onCall: () => Promise.reject(new Error('db down')) });
     expect(r.object).toEqual({ n: 3 });
+  });
+});
+
+describe('quality switch', () => {
+  // Poor below 10; the number itself is the score.
+  const check = (o: { n: number }) => ({ problem: o.n < 10 ? 'too low' : null, score: o.n });
+  const go = async (first: ResolvedModel, escalation: ResolvedModel | null) => {
+    const calls: AiCall[] = [];
+    const result = await generateWithFallback([first, fake({ text: '{"n":99}' })], req, { check, escalation, onCall: (c) => void calls.push(c) });
+    return { n: result.object.n, poor: result.poor, outcomes: calls.map((c) => c.outcome) };
+  };
+  const strong = (r: Reply | Error) => fake(r, { provider: 'anthropic', modelId: 'strong' });
+
+  it('leaves a good answer alone', async () => {
+    expect(await go(fake({ text: '{"n":50}' }), strong({ text: '{"n":60}' }))).toEqual({ n: 50, poor: false, outcomes: ['ok'] });
+  });
+  it('asks the stronger model once, and keeps the better answer', async () => {
+    expect(await go(fake({ text: '{"n":2}' }), strong({ text: '{"n":50}' }))).toEqual({ n: 50, poor: false, outcomes: ['poor', 'ok'] });
+    expect(await go(fake({ text: '{"n":2}' }), strong({ text: '{"n":3}' }))).toEqual({ n: 3, poor: true, outcomes: ['poor', 'poor'] });
+    expect(await go(fake({ text: '{"n":2}' }), strong({ text: '{"n":1}' }))).toEqual({ n: 2, poor: true, outcomes: ['poor', 'poor'] });
+  });
+  it('keeps the first answer when the stronger model fails, is off, or is the same model', async () => {
+    expect(await go(fake({ text: '{"n":2}' }), strong(new Error('down')))).toEqual({ n: 2, poor: true, outcomes: ['poor', 'error'] });
+    expect(await go(fake({ text: '{"n":2}' }), null)).toEqual({ n: 2, poor: true, outcomes: ['poor'] });
+    expect(await go(fake({ text: '{"n":2}' }), fake({ text: '{"n":50}' }))).toEqual({ n: 2, poor: true, outcomes: ['poor'] });
+  });
+  it('reads AI_ESCALATION_MODEL, ignoring free models and providers without a key', () => {
+    const env = { ANTHROPIC_API_KEY: 'a', OPENROUTER_API_KEY: 'o' };
+    expect(resolveEscalation({ ...env, AI_ESCALATION_MODEL: 'anthropic:claude-sonnet-5-5' })).toMatchObject({ provider: 'anthropic', modelId: 'claude-sonnet-5-5' });
+    for (const v of ['', 'claude', 'openai:gpt', 'openrouter:openrouter/free', 'openrouter:vendor/x:free']) {
+      expect(resolveEscalation({ ...env, AI_ESCALATION_MODEL: v })).toBeNull();
+    }
+  });
+});
+
+describe('checkReview', () => {
+  const review = (over: object = {}) => ({ improvedCode: 'const a = 1;', explanation: '', detectedIssues: [], suggestions: [], ...over });
+  const issue = (line: number | null) => ({ type: 'bug' as const, severity: 'low' as const, line, description: '', recommendation: '' });
+  const code = 'a\nb\nc';
+  it('accepts clean code with no issues, and issues on real lines', () => {
+    expect(checkReview(review(), code).problem).toBeNull();
+    expect(checkReview(review({ detectedIssues: [issue(1), issue(3), issue(null)] }), code).problem).toBeNull();
+  });
+  it('catches missing code, placeholders and lines that do not exist', () => {
+    expect(checkReview(review({ improvedCode: ' ' }), code).problem).toMatch(/empty/);
+    for (const p of ['// ... rest of the code', '# rest of code here', '/* existing code */', '// ... existing code ...', '<!-- remaining code unchanged -->']) {
+      expect(checkReview(review({ improvedCode: `a();\n${p}\n` }), code).problem, p).toMatch(/placeholders/);
+    }
+    expect(checkReview(review({ detectedIssues: [issue(4)] }), code).problem).toMatch(/lines/);
+  });
+  it('does not mistake ordinary comments for placeholders', () => {
+    for (const p of ['// Handle the rest of the items', '# other users can read this', '// existing code paths call this twice', '...rest,']) {
+      expect(checkReview(review({ improvedCode: p }), code).problem, p).toBeNull();
+    }
+    expect(checkReview(review({ improvedCode: '// existing code' }), 'x\n// existing code').problem).toBeNull();
   });
 });
 

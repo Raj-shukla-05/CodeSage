@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import pino from 'pino';
 import { isAlreadyReported, parsePatch, GithubError, type GithubPrFile } from '@codesage/github';
 import type { PrFinding } from '@codesage/ai';
-import { applyQualityGate } from '../src/pr/gate';
+import { applyQualityGate, checkFindings } from '../src/pr/gate';
 import { selectFiles } from '../src/pr/files';
 import { commentBody, summaryBody, toReviewComment } from '../src/pr/format';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
@@ -181,6 +181,20 @@ describe('formatting', () => {
 });
 
 // ---- the whole job, with GitHub, AI and the database faked ----
+
+describe('checkFindings', () => {
+  const patches = new Map([['src/user.js', parsePatch(patch)]]);
+  const wrong = finding({ evidence: 'made up' });
+  it('accepts zero findings and mostly proven ones', () => {
+    expect(checkFindings([], patches).problem).toBeNull();
+    expect(checkFindings([finding(), wrong], patches).problem).toBeNull();
+    expect(checkFindings([finding(), finding({ title: 'b' }), wrong], patches)).toEqual({ problem: null, score: 2 });
+  });
+  it('is poor when nothing, or less than half of 3 or more, can be proven', () => {
+    expect(checkFindings([wrong], patches).problem).toBe("1 of 1 findings don't match the code");
+    expect(checkFindings([finding(), wrong, finding({ path: 'nope.js' })], patches)).toEqual({ problem: "2 of 3 findings don't match the code", score: 1 });
+  });
+});
 
 const job = { installationId: 7, repositoryId: 9, repoFullName: 'acme/app', number: 1, headSha: 'abc1234def', baseSha: 'b', title: 'Add getUser', authorLogin: 'dev', action: 'opened', deliveryId: 'd' };
 const first = { number: 1, max: 3, nextDelayMs: 10_000 };

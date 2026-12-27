@@ -38,7 +38,7 @@ export async function recordCall(
   call: AiCall,
   review: { id: string; organizationId: string },
 ) {
-  if (call.outcome === 'error') deps.log.warn({ reviewId: review.id, provider: call.provider, model: call.model, err: call.detail }, 'ai call failed');
+  if (call.outcome !== 'ok') deps.log.warn({ reviewId: review.id, provider: call.provider, model: call.model, reason: call.detail }, call.outcome === 'poor' ? 'ai answer was poor' : 'ai call failed');
   await deps.saveCall(call, review).catch((err: unknown) =>
     deps.log.error({ reviewId: review.id, err: err instanceof Error ? err.message : String(err) }, 'could not save ai call'),
   );

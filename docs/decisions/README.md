@@ -17,3 +17,4 @@ One short file per lasting decision: what we chose, why, and what it costs us. A
 | [0011](0011-reuse-reposentinel.md) | Reuse RepoSentinel code where it fits | 2026-12-20 |
 | [0012](0012-opus-5-6-coding-agent.md) | Opus 5.6 as the coding agent | 2026-12-23 |
 | [0013](0013-preview-first-reviews.md) | Pull request reviews are previewed first | 2026-12-25 |
+| [0014](0014-ai-call-log-and-quality-switch.md) | Own AI call log and a rule-based quality switch | 2026-12-27 |

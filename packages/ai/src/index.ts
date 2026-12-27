@@ -6,6 +6,7 @@ export * from './cache';
 export * from './generate';
 export * from './usage';
 export * from './pricing';
+export * from './quality';
 export * from './review';
 export * from './preferences';
 export * from './prReview';

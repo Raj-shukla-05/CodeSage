@@ -1,6 +1,6 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { prisma, type Prisma } from '@codesage/db';
-import { reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
+import { resolveEscalation, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
 import { PR_REVIEW_QUEUE, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, publishReviewEvent, type PullRequestJobData, type ReviewJobData } from '@codesage/queue';
@@ -53,6 +53,10 @@ const worker = new Worker<ReviewJobData>(
   },
   { connection: createRedis(), concurrency: env.WORKER_CONCURRENCY },
 );
+
+const escalation = resolveEscalation(process.env);
+if (escalation) log.info({ provider: escalation.provider, model: escalation.modelId }, 'poor answers get a second opinion');
+else if (process.env.AI_ESCALATION_MODEL) log.warn('AI_ESCALATION_MODEL is ignored: use "provider:model", with that provider\'s key set and not a free model');
 
 worker.on('ready', () => log.info({ queue: REVIEW_QUEUE, concurrency: env.WORKER_CONCURRENCY }, 'worker ready'));
 worker.on('error', (err) => log.error({ err: err.message }, 'worker error'));
