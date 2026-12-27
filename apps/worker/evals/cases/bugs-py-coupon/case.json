@@ -1,0 +1,8 @@
+{
+  "title": "Apply percentage coupons at checkout",
+  "type": "bugs",
+  "expected": [
+    { "id": "expiry-reversed", "what": "The expiry check is reversed: valid coupons are refused, expired ones work", "file": "shop/coupons.py", "at": ["if coupon.expires_at > now"], "about": "expir|revers|invert|comparison", "severity": ["critical", "high"] },
+    { "id": "percent-not-divided", "what": "The percentage isn't divided by 100, so every order becomes free", "file": "shop/coupons.py", "at": ["discount = total * Decimal(coupon.percent)"], "about": "100|percent", "severity": ["critical", "high"] }
+  ]
+}

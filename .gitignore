@@ -25,3 +25,6 @@ Thumbs.db
 # GitHub App private keys and other secrets
 *.pem
 secrets/
+
+# AI answers saved by `pnpm eval`
+apps/worker/evals/.answers/

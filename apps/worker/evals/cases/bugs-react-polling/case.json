@@ -1,0 +1,7 @@
+{
+  "title": "Refresh the job status every three seconds",
+  "type": "bugs",
+  "expected": [
+    { "id": "interval-not-cleared", "what": "The interval is never cleared, so old jobs keep polling and overwrite the new one", "file": "src/components/JobStatus.tsx", "at": ["setInterval(load, POLL_MS)"], "about": "clear|clean|leak|unmount", "severity": ["high", "medium"] }
+  ]
+}

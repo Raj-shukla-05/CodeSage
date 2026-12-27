@@ -52,7 +52,7 @@ pnpm dev                                         # web on http://localhost:3000 
 
 At minimum set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GEMINI_API_KEY` and `REDIS_URL`. GitHub login, the GitHub App and email are optional and switch on when their variables are set.
 
-Other scripts: `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm db:studio`.
+Other scripts: `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm eval` (review quality on test pull requests), `pnpm db:studio`.
 
 ## Security notes
 

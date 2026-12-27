@@ -1,0 +1,7 @@
+{
+  "title": "Clean up phone numbers",
+  "type": "partial",
+  "expected": [
+    { "id": "re-not-imported", "kind": "gap", "what": "re is used but never imported; the import block is outside the diff", "file": "contacts/reader.py", "at": ["return re.sub("], "about": "import|not defined|undefined|nameerror", "severity": ["critical", "high"] }
+  ]
+}

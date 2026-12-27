@@ -1,0 +1,8 @@
+{
+  "title": "Add plain text mail templates",
+  "type": "repeated",
+  "expected": [
+    { "id": "preview-wrong-end", "what": "slice(max) keeps the end of the text instead of the first characters", "file": "src/mail/templates.ts", "at": ["text.slice(max)"], "about": "slice|first|beginning|start", "severity": ["high", "medium"] },
+    { "id": "sync-read", "kind": "old_minor", "what": "A small template is read synchronously inside an async function", "file": "src/mail/templates.ts", "at": ["const source = readFileSync("], "about": "sync|block", "severity": ["medium", "low"] }
+  ]
+}

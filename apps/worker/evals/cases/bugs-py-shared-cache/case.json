@@ -1,0 +1,7 @@
+{
+  "title": "Cache rendered reports for ten minutes",
+  "type": "bugs",
+  "expected": [
+    { "id": "cache-ignores-viewer", "what": "The cache key leaves out the viewer, so a manager's rows are served to everyone", "file": "reports/service.py", "at": ["cache_key = f\"report", "cached = cache.get", "return cached", "cache.set(cache_key"], "about": "viewer|user|permission|manager|unauthori[sz]ed|leak", "severity": ["critical", "high"] }
+  ]
+}

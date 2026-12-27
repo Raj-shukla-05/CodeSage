@@ -1,0 +1,7 @@
+{
+  "title": "Download uploaded files by name",
+  "type": "bugs",
+  "expected": [
+    { "id": "absolute-path", "what": "An absolute name such as /etc/passwd replaces the upload folder in os.path.join", "file": "files/views.py", "at": ["if not name or \"..\" in name", "path = os.path.join(UPLOAD_DIR, name)", "return send_file(path"], "about": "absolute|travers", "severity": ["critical", "high"] }
+  ]
+}

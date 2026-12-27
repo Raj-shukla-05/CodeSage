@@ -1,0 +1,121 @@
+import { join } from 'node:path';
+import pino from 'pino';
+import { describe, expect, it, vi } from 'vitest';
+import type { PrFinding, ResolvedModel } from '@codesage/ai';
+import { parsePatch } from '@codesage/github';
+import { loadCases, spotLines, type EvalCase } from '../evals/cases';
+import { meterModel, RequestCapError, type SavedAnswer } from '../evals/model';
+import { report } from '../evals/report';
+import { runCase } from '../evals/runCase';
+import { scoreCase, totals, type Comment } from '../evals/score';
+
+const cases = loadCases(join(__dirname, '../evals/cases'));
+
+const example = (over: Partial<EvalCase> = {}): EvalCase => ({
+  id: 'x',
+  title: 'x',
+  type: 'bugs',
+  files: [],
+  changes: null,
+  after: new Map([['a.ts', ['one', 'two', 'three', 'four', 'five', 'six', 'seven'].join('\n')]]),
+  expected: [{ id: 'b', what: 'b', kind: 'bug', file: 'a.ts', at: ['three'], about: 'off.by.one', severity: ['high'] }],
+  acceptable: [],
+  ...over,
+});
+const comment = (over: Partial<Comment> = {}): Comment => ({ path: 'a.ts', line: 3, endLine: 3, severity: 'high', title: 't', text: 'Off by one', ...over });
+
+describe('eval scoring', () => {
+  it('needs the right place and the right subject', () => {
+    const status = (c: Comment) => scoreCase(example(), [c], [c]).expected[0]!.status;
+    expect(status(comment())).toBe('posted');
+    expect(status(comment({ line: 5, endLine: 5 }))).toBe('posted');
+    expect(status(comment({ line: 6, endLine: 7 }))).toBe('missed');
+    expect(status(comment({ text: 'Unclear name' }))).toBe('missed');
+    expect(status(comment({ path: 'b.ts' }))).toBe('missed');
+  });
+
+  it('tells a bug our filter dropped from one the AI missed', () => {
+    expect(scoreCase(example(), [comment()], []).expected[0]!.status).toBe('filtered');
+    expect(scoreCase(example(), [], []).expected[0]).toMatchObject({ status: 'missed', severity: null, rated: null });
+  });
+
+  it('counts other comments as unexpected unless they were accepted', () => {
+    const other = comment({ line: 7, endLine: 7, text: 'Leaks a handle' });
+    expect(scoreCase(example(), [], [other]).unexpected).toEqual([other]);
+    expect(scoreCase(example({ acceptable: [{ file: 'a.ts', at: ['seven'], about: 'leak' }] }), [], [other]).unexpected).toEqual([]);
+  });
+
+  it('rates severity against the ones we agree with', () => {
+    const rated = (severity: Comment['severity']) => scoreCase(example(), [], [comment({ severity })]).expected[0]!.rated;
+    expect([rated('critical'), rated('high'), rated('low')]).toEqual(['too_high', 'ok', 'too_low']);
+  });
+
+  it('keeps known gaps and old minor problems out of the catch rate', () => {
+    const base = example().expected[0]!;
+    const c = example({ expected: [base, { ...base, id: 'g', kind: 'gap', at: ['six'] }, { ...base, id: 'o', kind: 'old_minor', at: ['seven'], severity: ['low'] }] });
+    const posted = [comment(), comment({ line: 7, endLine: 7 })];
+    // Line 7 is near both "six" and "seven".
+    expect(totals([scoreCase(c, posted, posted)])).toMatchObject({ bugs: 1, caught: 1, gaps: 1, gapsCaught: 1, oldMinor: 1, oldMinorPosted: 1, tooHigh: 1, unexpected: 0 });
+  });
+
+  it('never counts an unmeasured pull request as missed', () => {
+    const text = report({ date: 'd', model: 'm', cases: [], notMeasured: [{ id: 'x', reason: 'HTTP 429' }] });
+    expect(text).toContain('0 of 1 pull requests measured');
+    expect(text).toContain('Bugs caught:           0 of 0;');
+  });
+});
+
+describe('eval model wrapper', () => {
+  const setup = (maxRequests = 5) => {
+    let now = 0;
+    const store = new Map<string, SavedAnswer>();
+    const doGenerate = vi.fn(async (_options: unknown) => ({ text: '{}' }));
+    const sleep = vi.fn(async (ms: number) => void (now += ms));
+    const resolved = { provider: 'gemini', modelId: 'm', model: { doGenerate, provider: 'p' } } as unknown as ResolvedModel;
+    const meter = meterModel(resolved, { read: (k) => store.get(k) ?? null, write: (k, v) => void store.set(k, v), now: () => now, sleep, gapMs: 10_000, maxRequests });
+    const ask = (prompt: string) => meter.model.model.doGenerate({ prompt, abortSignal: new AbortController().signal } as never);
+    return { ask, doGenerate, sleep, meter };
+  };
+
+  it('keeps requests apart and reuses saved answers', async () => {
+    const t = setup();
+    await t.ask('a');
+    await t.ask('b');
+    await t.ask('a');
+    expect(t.sleep.mock.calls).toEqual([[10_000]]);
+    expect(t.meter.requests()).toBe(2);
+    expect(t.meter.last().saved).toBe(true);
+  });
+
+  it('stops at the cap, failed requests included, and saves no failures', async () => {
+    const t = setup(2);
+    t.doGenerate.mockRejectedValueOnce(Object.assign(new Error('slow down'), { statusCode: 429 }));
+    await expect(t.ask('a')).rejects.toThrow('slow down');
+    expect(t.meter.last().status).toBe(429);
+    await t.ask('a');
+    await expect(t.ask('b')).rejects.toThrow(RequestCapError);
+    expect(t.doGenerate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('eval test pull requests', () => {
+  it('has bugs, clean ones, repeated reviews and partly shown files', () => {
+    const count = (type: EvalCase['type']) => cases.filter((c) => c.type === type).length;
+    expect({ bugs: count('bugs'), clean: count('clean'), repeated: count('repeated'), partial: count('partial') }).toEqual({ bugs: 8, clean: 4, repeated: 2, partial: 2 });
+    expect(cases.filter((c) => c.changes).map((c) => c.type)).toEqual(['repeated', 'repeated']);
+  });
+
+  it.each(cases.map((c) => [c.id, c] as const))('%s: a perfect review scores full marks', async (_id, c) => {
+    const patches = new Map(c.files.map((f) => [f.filename, parsePatch(f.patch)]));
+    const findings = c.expected.map((e): PrFinding => {
+      const line = spotLines(c, e)[0]!;
+      const code = patches.get(e.file)?.lines.get(line);
+      expect(code?.added, `${e.id} must be on an added line`).toBe(true);
+      return { path: e.file, line, severity: e.severity[0]!, category: 'bug', title: e.what, explanation: '', evidence: code!.text };
+    });
+    const review = vi.fn(async () => ({ object: { summary: 's', findings }, provider: 'gemini' as const, model: 'm', inputTokens: 1, outputTokens: 1, durationMs: 1 }));
+    const { score } = await runCase(c, {} as ResolvedModel, pino({ level: 'silent' }), review);
+    expect(score.unexpected).toEqual([]);
+    for (const e of score.expected) expect(e, e.id).toMatchObject({ status: e.kind === 'old_minor' ? 'filtered' : 'posted', rated: 'ok' });
+  });
+});

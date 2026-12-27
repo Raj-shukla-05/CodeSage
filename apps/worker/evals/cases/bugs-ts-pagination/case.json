@@ -1,0 +1,8 @@
+{
+  "title": "Add pagination to the order list",
+  "type": "bugs",
+  "expected": [
+    { "id": "skips-first-page", "what": "skip uses page instead of page - 1, so the first page is never shown", "file": "src/orders/listOrders.ts", "at": ["skip: page * pageSize"], "about": "skip|offset|first page|page 1|1-based|page - 1", "severity": ["critical", "high"] },
+    { "id": "max-not-min", "what": "Math.max turns the size limit into a minimum", "file": "src/orders/listOrders.ts", "at": ["Math.max(requestedSize"], "about": "math\\.(max|min)|limit|cap|at least|exceed|maximum", "severity": ["high", "medium"] }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Check service health in parallel",
+  "type": "bugs",
+  "expected": [
+    { "id": "map-race", "what": "Goroutines write to one map without a lock, which can crash the program", "file": "internal/health/check.go", "at": ["results[target] = status(target)"], "about": "race|concurren|lock|mutex|synchroni[sz]", "severity": ["critical", "high"] },
+    { "id": "body-not-closed", "what": "The response body is never closed, so connections leak", "file": "internal/health/check.go", "at": ["resp, err := client.Get(url)", "return resp.StatusCode"], "about": "body|clos(e|ed|ing)", "severity": ["high", "medium"] }
+  ]
+}

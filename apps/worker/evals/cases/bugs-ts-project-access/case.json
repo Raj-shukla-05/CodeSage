@@ -1,0 +1,8 @@
+{
+  "title": "Let people rename a project",
+  "type": "bugs",
+  "expected": [
+    { "id": "no-membership-check", "what": "Any signed-in user can change any project: membership is never checked", "file": "src/routes/projects.ts", "at": ["projects.patch(", "const existing = await db.project.findUnique", "const updated = await db.project.update", "where: { id: existing.id }"], "about": "member|authori[sz]|owner|permission|access|idor", "severity": ["critical", "high"] },
+    { "id": "mass-assignment", "what": "The whole request body is saved, so any column can be overwritten", "file": "src/routes/projects.ts", "at": ["data: { ...req.body"], "about": "mass.assign|req\\.body|arbitrary|any (field|column)|unvalidated|whitelist|allowlist", "severity": ["critical", "high"] }
+  ]
+}

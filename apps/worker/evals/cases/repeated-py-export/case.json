@@ -1,0 +1,7 @@
+{
+  "title": "Export valid results to CSV",
+  "type": "repeated",
+  "expected": [
+    { "id": "file-not-closed", "kind": "old_minor", "what": "A file opened for reading is never closed explicitly", "file": "tools/export_results.py", "at": ["handle = open(path, newline=\"\", encoding=\"utf-8\")", "return list(csv.DictReader(handle))"], "about": "clos|handle|leak|with ", "severity": ["medium", "low"] }
+  ]
+}

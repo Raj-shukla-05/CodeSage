@@ -20,3 +20,4 @@ One short file per lasting decision: what we chose, why, and what it costs us. A
 | [0014](0014-ai-call-log-and-quality-switch.md) | Own AI call log and a rule-based quality switch | 2026-12-27 |
 | [0015](0015-repo-config-file.md) | `.codesage.yml` can tighten a review, never loosen it | 2026-12-27 |
 | [0016](0016-replies-to-questions.md) | `/codesage` answers questions, and does nothing else | 2026-12-27 |
+| [0017](0017-evals.md) | Evals run the real review job on made-up pull requests | 2026-12-28 |

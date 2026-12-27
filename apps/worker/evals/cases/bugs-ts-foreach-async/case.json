@@ -1,0 +1,7 @@
+{
+  "title": "Keep charging other customers when one charge fails",
+  "type": "bugs",
+  "expected": [
+    { "id": "foreach-not-awaited", "what": "forEach doesn't wait, so the month closes before any charge finishes and failures are never seen", "file": "src/billing/closeMonth.ts", "at": ["open.forEach(async", "if (failed.length > 0)"], "about": "foreach|await|wait|asynchron", "severity": ["critical", "high"] }
+  ]
+}
