@@ -105,6 +105,16 @@ export async function getWorkspaceCosts(organizationId: string, now = new Date()
   return summarizeCosts(rows, now, WINDOW_DAYS);
 }
 
+/** 👍/👎 on the comments CodeSage posted on GitHub in the last 30 days. */
+export async function getWorkspaceFeedback(organizationId: string, now = new Date()) {
+  const { _count, _sum } = await prisma.reviewCommentFeedback.aggregate({
+    where: { organizationId, postedAt: { gte: new Date(now.getTime() - WINDOW_DAYS * DAY_MS) } },
+    _count: true,
+    _sum: { up: true, down: true },
+  });
+  return { comments: _count, up: _sum.up ?? 0, down: _sum.down ?? 0 };
+}
+
 /** Latest finished reviews in a workspace, for the "Recent reviews" table. */
 export async function getRecentReviews(organizationId: string, take = 8) {
   const rows = await prisma.review.findMany({

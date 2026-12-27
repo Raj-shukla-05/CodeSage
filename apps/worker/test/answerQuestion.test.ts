@@ -5,7 +5,7 @@ import { answerQuestion, type AnswerDeps } from '../src/pr/answerQuestion';
 const job = { installationId: 7, repositoryId: 9, repoFullName: 'acme/app', number: 1, prTitle: 'Add getUser', commentId: 20, commentUrl: 'https://github.com/acme/app/pull/1#c20', createdAt: '2026-12-27T00:00:00Z', threadId: 10 as number | null, question: 'why?', authorLogin: 'dev' };
 const first = { number: 1, max: 3, nextDelayMs: 0 };
 const bot = { login: 'codesage[bot]' };
-const at = { path: 'src/a.ts', line: 1 };
+const at = { path: 'src/a.ts', line: 1, created_at: '2026-12-26T00:00:00Z' };
 const file = (filename: string) => ({ filename, status: 'modified' as const, additions: 1, deletions: 0, changes: 1, patch: '@@ -1 +1 @@\n+x' });
 
 function deps(over: Partial<AnswerDeps> = {}, gh: Partial<AnswerDeps['github']> = {}) {

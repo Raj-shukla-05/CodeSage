@@ -43,6 +43,14 @@ export interface QuestionJob {
   authorLogin: string;
 }
 
+/** A pull request whose 👍/👎 should be read. GitHub sends no event for reactions. */
+export interface FeedbackJob {
+  installationId: number;
+  repositoryId: number;
+  repoFullName: string;
+  number: number;
+}
+
 /** What a webhook delivery asks us to do. The web route carries it out. */
 export type WebhookPlan =
   | { kind: 'ignore'; reason: string }
@@ -50,6 +58,7 @@ export type WebhookPlan =
   | { kind: 'installation_suspended'; installationId: number; suspendedAt: Date | null }
   | { kind: 'sync_repositories'; installationId: number; repositorySelection?: string; removedRepoIds: number[] }
   | { kind: 'review_pull_request'; job: PullRequestJob }
+  | { kind: 'read_feedback'; installationId: number; job: FeedbackJob }
   | { kind: 'answer_question'; installationId: number; authorId: number; job: QuestionJob };
 
 // Loose payload shape; only the fields we read.
@@ -131,6 +140,9 @@ export function planWebhook(event: string, payload: unknown): WebhookPlan {
 
     case 'pull_request': {
       const pr = p.pull_request;
+      if (p.action === 'closed' && p.repository?.id && p.repository.full_name && pr?.number) {
+        return { kind: 'read_feedback', installationId, job: { installationId, repositoryId: p.repository.id, repoFullName: p.repository.full_name, number: pr.number } };
+      }
       if (!PR_REVIEW_ACTIONS.includes(p.action as (typeof PR_REVIEW_ACTIONS)[number])) return { kind: 'ignore', reason: `pull_request.${p.action}` };
       if (!pr || !p.repository?.id || !pr.number || !pr.head?.sha) return { kind: 'ignore', reason: 'incomplete pull_request' };
       if (pr.draft) return { kind: 'ignore', reason: 'draft' };

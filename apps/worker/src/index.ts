@@ -3,10 +3,11 @@ import { prisma, type Prisma } from '@codesage/db';
 import { answerPrQuestion, resolveEscalation, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
-import { checkLimits, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type PullRequestJobData, type ReplyJobData, type ReviewJobData } from '@codesage/queue';
+import { checkLimits, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type PullRequestJobData, type FeedbackJobData, type PrCommentJob, type ReplyJobData, type ReviewJobData } from '@codesage/queue';
 import { cleanupNotifications, notify } from '@codesage/notify';
 import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
+import { collectFeedback } from './pr/collectFeedback';
 import { answerQuestion } from './pr/answerQuestion';
 import { processPullRequest } from './pr/processPullRequest';
 
@@ -67,6 +68,23 @@ const githubConfig = loadGithubAppConfig();
 const github = githubConfig ? createGithubApp(githubConfig) : null;
 if (!github) log.warn('GitHub App not configured: pull request jobs will be skipped');
 
+/** Stores the 👍/👎 on our comments of one pull request. */
+async function readFeedback(job: FeedbackJobData) {
+  if (!github) return 0;
+  const installation = await prisma.githubInstallation.findUnique({ where: { id: job.installationId }, select: { organizationId: true, suspendedAt: true } });
+  if (!installation || installation.suspendedAt) return 0;
+  const { organizationId } = installation;
+  return collectFeedback(job, {
+    github,
+    save: ({ commentId, up, down, ...rest }) =>
+      prisma.reviewCommentFeedback.upsert({
+        where: { commentId },
+        create: { commentId, up, down, ...rest, organizationId, repositoryId: job.repositoryId, prNumber: job.number },
+        update: { up, down },
+      }),
+  });
+}
+
 const prWorker = new Worker<PullRequestJobData>(
   PR_REVIEW_QUEUE,
   async (job) => {
@@ -79,7 +97,7 @@ const prWorker = new Worker<PullRequestJobData>(
     const number = job.attemptsMade + 1;
     const base = typeof job.opts.backoff === 'object' ? (job.opts.backoff.delay ?? 10_000) : 10_000;
     try {
-      return await processPullRequest(job.id ?? prJobId(job.data), job.data, { number, max, nextDelayMs: base * 2 ** (number - 1) }, {
+      const result = await processPullRequest(job.id ?? prJobId(job.data), job.data, { number, max, nextDelayMs: base * 2 ** (number - 1) }, {
         loadInstallation: async (id) => {
           const row = await prisma.githubInstallation.findUnique({ where: { id }, select: { organizationId: true, installedById: true, suspendedAt: true } });
           if (!row) return null;
@@ -113,6 +131,9 @@ const prWorker = new Worker<PullRequestJobData>(
         appUrl: env.BETTER_AUTH_URL,
         maxComments: env.PR_MAX_COMMENTS,
       });
+      // A good moment to look at the reactions on earlier comments. The review is done either way.
+      if (result === 'done') await readFeedback(job.data).catch((err) => jobLog.warn({ err: err instanceof Error ? err.message : String(err) }, 'could not read reactions'));
+      return result;
     } catch (err) {
       if (err instanceof PermanentReviewError) throw new UnrecoverableError(err.message);
       throw err;
@@ -128,12 +149,13 @@ const REPLIES_PER_DAY = 30;
 const limits = new RedisStore(publisher);
 const daily = (limit: number) => [{ limit, windowMs: DAY, label: 'per day' }];
 
-// Questions asked with /codesage in pull request comments.
-const commentWorker = new Worker<ReplyJobData>(
+// Questions asked with /codesage in pull request comments, and reactions to read when one is closed.
+const commentWorker = new Worker<PrCommentJob['data']>(
   PR_COMMENT_QUEUE,
   async (job) => {
     if (!github) return 'skipped';
-    return answerQuestion(job.data, { number: job.attemptsMade + 1, max: job.opts.attempts ?? 1, nextDelayMs: 0 }, {
+    if (job.name === 'feedback') return readFeedback(job.data);
+    return answerQuestion(job.data as ReplyJobData, { number: job.attemptsMade + 1, max: job.opts.attempts ?? 1, nextDelayMs: 0 }, {
       loadInstallation: async (id) => {
         const row = await prisma.githubInstallation.findUnique({ where: { id }, select: { organizationId: true, suspendedAt: true } });
         return row && { organizationId: row.organizationId, suspended: row.suspendedAt !== null };

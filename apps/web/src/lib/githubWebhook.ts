@@ -1,5 +1,5 @@
 import { planWebhook, verifyWebhookSignature, type WebhookPlan } from '@codesage/github';
-import type { PullRequestJobData, ReplyJobData } from '@codesage/queue';
+import type { FeedbackJobData, PullRequestJobData, ReplyJobData } from '@codesage/queue';
 
 export interface WebhookDeps {
   secret: string;
@@ -22,6 +22,7 @@ export interface WebhookDeps {
   /** False when this GitHub user asks too much. */
   allowQuestion: (githubUserId: number) => Promise<boolean>;
   enqueueReply: (data: ReplyJobData) => Promise<unknown>;
+  enqueueFeedback: (data: FeedbackJobData, deliveryId: string) => Promise<unknown>;
   log: { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
 }
 
@@ -105,6 +106,11 @@ async function apply(plan: WebhookPlan, deliveryId: string, deps: WebhookDeps): 
       await deps.enqueuePrReview({ ...plan.job, deliveryId });
       return 'pull request queued';
     }
+    case 'read_feedback':
+      if (inst.suspendedAt) return 'ignored: installation suspended';
+      if (!(await deps.hasRepository(installationId, plan.job.repositoryId))) return 'ignored: repository not connected';
+      await deps.enqueueFeedback(plan.job, deliveryId);
+      return 'feedback queued';
     case 'answer_question':
       if (inst.suspendedAt) return 'ignored: installation suspended';
       if (!(await deps.repliesEnabled(installationId, plan.job.repositoryId))) return 'ignored: replies are off';

@@ -91,6 +91,7 @@ model Organization {
   invitations    Invitation[]
   reviews        Review[]
   aiCalls        AiCall[]
+  commentFeedback ReviewCommentFeedback[]
   reviewSettings ReviewSettings?
   githubInstallations GithubInstallation[]
 
@@ -298,6 +299,27 @@ model GithubWebhookDelivery {
 
   @@index([receivedAt])
   @@map("github_webhook_delivery")
+}
+
+/// 👍/👎 on one comment CodeSage left on a pull request, by people who can push to the repository.
+/// Read when the pull request is reviewed again or closed: GitHub sends no event for reactions.
+model ReviewCommentFeedback {
+  /// GitHub's comment id (too large for Int)
+  commentId      BigInt       @id
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  repositoryId   Int
+  prNumber       Int
+  /// bug | security | performance | maintainability
+  category       String
+  severity       String
+  up             Int          @default(0)
+  down           Int          @default(0)
+  postedAt       DateTime
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId, postedAt])
+  @@map("review_comment_feedback")
 }
 
 /// One request to an AI model, failed ones included: what each review really cost.

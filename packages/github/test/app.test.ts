@@ -52,6 +52,8 @@ describe('changesSince and repoFile', () => {
     await expect(withAnswer({ message: 'oops' }, 500).gh.changesSince(1, 'a/b', 'x', 'y')).rejects.toMatchObject({ status: 500 });
   });
   it('tells its own findings from its answers and from other people', async () => {
+    const votes = [{ content: '+1', user: { login: 'a' } }, { content: 'heart', user: { login: 'b' } }, { content: '-1', user: { login: 'c' } }, { content: '+1', user: null }];
+    expect(await withAnswer(votes).gh.commentVotes(1, 'a/b', 2)).toEqual([{ login: 'a', up: true }, { login: 'c', up: false }]);
     const c = (id: number, login: string, over = {}) => ({ id, path: 'a.ts', line: 1, body: 'b' + id, user: { login }, ...over });
     const { gh } = withAnswer([c(1, 'codesage-test[bot]'), c(2, 'dev', { in_reply_to_id: 1 }), c(3, 'codesage-test[bot]', { in_reply_to_id: 1 })]);
     expect((await gh.ownReviewComments(1, 'a/b', 2)).map((x) => x.body)).toEqual(['b1']);

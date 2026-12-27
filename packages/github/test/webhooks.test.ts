@@ -81,7 +81,7 @@ describe('planWebhook', () => {
       job: { installationId: 7, repositoryId: 99, repoFullName: 'me/repo', number: 3, headSha: 'abc', baseSha: 'def', title: 'Fix', authorLogin: 'me', action: 'opened' },
     });
     expect(planWebhook('pull_request', pr({}, 'synchronize')).kind).toBe('review_pull_request');
-    expect(planWebhook('pull_request', pr({}, 'closed')).kind).toBe('ignore');
+    expect(planWebhook('pull_request', pr({ state: 'closed' }, 'closed'))).toEqual({ kind: 'read_feedback', installationId: 7, job: { installationId: 7, repositoryId: 99, repoFullName: 'me/repo', number: 3 } });
     expect(planWebhook('pull_request', pr({}, 'labeled')).kind).toBe('ignore');
     expect(planWebhook('pull_request', pr({ draft: true })).kind).toBe('ignore');
     expect(planWebhook('pull_request', pr({ head: {} })).kind).toBe('ignore');

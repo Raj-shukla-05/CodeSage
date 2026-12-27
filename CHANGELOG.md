@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Feedback on comments (Phase C) — 2026-12-27
+- Overview shows how many of CodeSage's GitHub comments people found useful, from the thumbs up and down given by those who can push to the repository. Read when a pull request is reviewed again or closed.
+
 ### Answers to questions (Phase C) — 2026-12-27
 - Write `/codesage` and a question in a pull request comment, and CodeSage answers there. Off until an owner or admin switches **Answers** on for the repository; only people who can push to it get an answer.
 

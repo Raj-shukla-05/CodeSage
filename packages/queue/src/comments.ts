@@ -20,6 +20,17 @@ export interface ReplyJobData {
   authorLogin: string;
 }
 
+/** Read the 👍/👎 on our comments of one pull request. */
+export interface FeedbackJobData {
+  installationId: number;
+  repositoryId: number;
+  repoFullName: string;
+  number: number;
+}
+
+/** The job name says which one it is. */
+export type PrCommentJob = { name: 'reply'; data: ReplyJobData } | { name: 'feedback'; data: FeedbackJobData };
+
 const JOB_OPTIONS: JobsOptions = {
   attempts: 3,
   backoff: { type: 'exponential', delay: 5_000 },
@@ -27,11 +38,15 @@ const JOB_OPTIONS: JobsOptions = {
   removeOnFail: { age: 60 * 60 * 24 * 14 },
 };
 
-const g = globalThis as unknown as { prCommentQueue?: Queue<ReplyJobData> };
+const g = globalThis as unknown as { prCommentQueue?: Queue<PrCommentJob['data']> };
 
-function getPrCommentQueue(): Queue<ReplyJobData> {
-  g.prCommentQueue ??= new Queue<ReplyJobData>(PR_COMMENT_QUEUE, { connection: createRedis() });
+function getPrCommentQueue(): Queue<PrCommentJob['data']> {
+  g.prCommentQueue ??= new Queue<PrCommentJob['data']>(PR_COMMENT_QUEUE, { connection: createRedis() });
   return g.prCommentQueue;
+}
+
+export function enqueueFeedback(data: FeedbackJobData, deliveryId: string, timeoutMs = 5_000) {
+  return withQueueTimeout(getPrCommentQueue().add('feedback', data, { ...JOB_OPTIONS, jobId: `feedback-${deliveryId}` }), timeoutMs);
 }
 
 /** One answer per comment: the comment is the job id. */

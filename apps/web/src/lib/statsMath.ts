@@ -1,5 +1,15 @@
 /** Pure helpers for dashboard numbers (no database), unit-tested in test/statsMath.test.ts. */
 
+/** Thumbs up and down on the comments CodeSage posted on GitHub. */
+export interface CommentFeedback { comments: number; up: number; down: number }
+
+/** "Feedback on 12 GitHub comments: 5 useful, 1 not useful"; empty when nothing was posted. */
+export function feedbackLabel({ comments, up, down }: CommentFeedback): string {
+  if (comments === 0) return '';
+  const votes = up + down === 0 ? 'none yet' : `${up} useful, ${down} not useful`;
+  return `Feedback on ${comments} GitHub comment${comments === 1 ? '' : 's'}: ${votes}`;
+}
+
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**

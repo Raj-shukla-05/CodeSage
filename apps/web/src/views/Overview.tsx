@@ -11,7 +11,7 @@ import { ReviewBanner } from '../components/app/ReviewBanner';
 import { QuickActions } from '../components/app/QuickActions';
 import { overviewApi, type RecentReview, type WorkspaceCosts, type WorkspaceStats } from '@/api/reviewApi';
 import { formatCost } from '@/lib/aiCost';
-import { formatDuration } from '@/lib/statsMath';
+import { feedbackLabel, formatDuration } from '@/lib/statsMath';
 
 function cards(s: WorkspaceStats, costs: WorkspaceCosts | null): StatCardProps[] {
   const period = `${s.windowDays} days`;
@@ -28,13 +28,14 @@ function cards(s: WorkspaceStats, costs: WorkspaceCosts | null): StatCardProps[]
 export const Overview = () => {
   const [stats, setStats] = useState<WorkspaceStats | null>(null);
   const [costs, setCosts] = useState<WorkspaceCosts | null>(null);
+  const [feedback, setFeedback] = useState('');
   const [recent, setRecent] = useState<RecentReview[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     overviewApi
       .getStats()
-      .then((d) => { setStats(d.stats); setCosts(d.costs); setRecent(d.recent); })
+      .then((d) => { setStats(d.stats); setCosts(d.costs); setFeedback(feedbackLabel(d.feedback)); setRecent(d.recent); })
       .catch(() => { setFailed(true); setRecent([]); });
   }, []);
 
@@ -49,7 +50,7 @@ export const Overview = () => {
               ? cards(stats, costs).map((c) => <StatCard key={c.label} {...c} />)
               : Array.from({ length: 4 }, (_, i) => <div key={i} className="ap-card ap-stat ap-stat--loading" aria-hidden="true" />)}
           </div>
-          {stats && <p className="ap-stats__note ap-muted">Last {stats.windowDays} days in this workspace · {stats.totalReviewsAllTime} review{stats.totalReviewsAllTime === 1 ? '' : 's'} all time</p>}
+          {stats && <p className="ap-stats__note ap-muted">Last {stats.windowDays} days in this workspace · {stats.totalReviewsAllTime} review{stats.totalReviewsAllTime === 1 ? '' : 's'} all time{feedback && ` · ${feedback}`}</p>}
           <div className="ap-grid">
             <RecentReviews reviews={recent} query={search} />
             <ActivityPanel />

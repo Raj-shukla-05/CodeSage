@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { buildActivity, type ActivityReview } from '../src/lib/activity';
-import { asIssues, formatDuration, percentChange, timeAgo } from '../src/lib/statsMath';
+import { asIssues, feedbackLabel, formatDuration, percentChange, timeAgo } from '../src/lib/statsMath';
+
+describe('feedbackLabel', () => {
+  it('says how many comments were rated, and nothing when there are none', () => {
+    expect(feedbackLabel({ comments: 0, up: 0, down: 0 })).toBe('');
+    expect(feedbackLabel({ comments: 1, up: 0, down: 0 })).toBe('Feedback on 1 GitHub comment: none yet');
+    expect(feedbackLabel({ comments: 12, up: 5, down: 1 })).toBe('Feedback on 12 GitHub comments: 5 useful, 1 not useful');
+  });
+});
 
 describe('percentChange', () => {
   it('compares two periods', () => {

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { prisma } from '@codesage/db';
-import { enqueuePrReview, enqueueReply } from '@codesage/queue';
+import { enqueuePrReview, enqueueFeedback, enqueueReply } from '@codesage/queue';
 import { githubApp, syncRepositories } from '@/lib/github';
 import { handleGithubWebhook } from '@/lib/githubWebhook';
 import { log } from '@/lib/logger';
@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
           (await prisma.githubRepository.count({ where: { id: repositoryId, installationId, repliesEnabled: true } })) > 0,
         allowQuestion: async (githubUserId) => (await limit(`reply:user:${githubUserId}`, REPLY_USER_LIMIT)).ok,
         enqueueReply: (data) => enqueueReply(data),
+        enqueueFeedback: (data, deliveryId) => enqueueFeedback(data, deliveryId),
         log,
       },
     );

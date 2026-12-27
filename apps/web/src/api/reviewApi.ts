@@ -1,3 +1,4 @@
+import type { CommentFeedback } from '@/lib/statsMath';
 import type { HistoryItem, Pagination, PullRequestInfo, Review, ReviewStatus } from '@/types';
 
 export class ApiError extends Error {
@@ -99,6 +100,6 @@ export interface ActivityItem {
 }
 
 export const overviewApi = {
-  getStats: () => request<{ success: true; stats: WorkspaceStats; recent: RecentReview[]; costs: WorkspaceCosts | null }>('/stats'),
+  getStats: () => request<{ success: true; stats: WorkspaceStats; recent: RecentReview[]; costs: WorkspaceCosts | null; feedback: CommentFeedback }>('/stats'),
   getActivity: (limit = 10) => request<{ success: true; items: ActivityItem[] }>(`/activity?limit=${limit}`),
 };

@@ -70,6 +70,9 @@ export interface DiffComment extends PostedComment {
   /** The first comment of the thread, when this is a reply. */
   in_reply_to_id?: number;
   user: { login: string } | null;
+  created_at: string;
+  /** How many of each emoji. Who gave them takes another request. */
+  reactions?: { '+1': number; '-1': number };
 }
 
 type Fetch = typeof fetch;
@@ -203,6 +206,13 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
     async ownReviewComments(installationId: number, repo: string, number: number): Promise<PostedComment[]> {
       const all = await reviewComments(installationId, repo, number);
       return all.filter((c) => c.user?.login === botLogin && !c.in_reply_to_id).map(({ path, line, start_line, body }) => ({ path, line, start_line, body }));
+    },
+
+    /** Who gave a comment on the diff a thumbs up or down (the first 100 reactions). */
+    async commentVotes(installationId: number, repo: string, commentId: number): Promise<{ login: string; up: boolean }[]> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const res = await call<{ content: string; user: { login: string } | null }[]>(`/repos/${repo}/pulls/comments/${commentId}/reactions?per_page=100`, auth);
+      return res.flatMap((r) => (r.user && (r.content === '+1' || r.content === '-1') ? [{ login: r.user.login, up: r.content === '+1' }] : []));
     },
 
     /** Whether someone may push to the repository. Strangers get false. */

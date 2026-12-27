@@ -21,6 +21,7 @@ function setup(over: Partial<WebhookDeps> = {}) {
     repliesEnabled: vi.fn(async () => true),
     allowQuestion: vi.fn(async () => true),
     enqueueReply: vi.fn(async () => ({})),
+    enqueueFeedback: vi.fn(async () => ({})),
     log: { info: vi.fn(), warn: vi.fn() },
     ...over,
   };
@@ -70,6 +71,14 @@ describe('handleGithubWebhook', () => {
     const deps = setup({ allowPrReview: async () => false });
     expect((await send(deps, 'pull_request', prOpened())).body.result).toBe('ignored: daily review limit reached');
     expect(deps.enqueuePrReview).not.toHaveBeenCalled();
+  });
+
+  it('reads the reactions when a pull request is closed', async () => {
+    const deps = setup();
+    expect((await send(deps, 'pull_request', { ...prOpened(), action: 'closed' })).body.result).toBe('feedback queued');
+    expect(deps.enqueueFeedback).toHaveBeenCalledWith(expect.objectContaining({ number: 3 }), 'd1');
+    expect(deps.enqueuePrReview).not.toHaveBeenCalled();
+    expect((await send(deps, 'pull_request', { ...prOpened(5), action: 'closed' }, 'd2')).body.result).toBe('ignored: repository not connected');
   });
 
   it('queues questions only where answers are on, and not too many', async () => {
