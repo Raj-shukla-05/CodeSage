@@ -280,6 +280,8 @@ model GithubRepository {
   htmlUrl        String
   /// preview (hold until someone publishes) | auto (post straight away)
   reviewMode     String             @default("preview")
+  /// Answer /codesage questions in pull request comments. Separate from reviewMode: answers are posted without approval.
+  repliesEnabled Boolean            @default(false)
   syncedAt       DateTime           @default(now())
 
   @@index([installationId])
@@ -306,7 +308,7 @@ model AiCall {
   /// Null after the review was deleted: the money was still spent.
   reviewId        String?
   review          Review?      @relation(fields: [reviewId], references: [id], onDelete: SetNull)
-  /// review (pasted code) | pr
+  /// review (pasted code) | pr | chat (/codesage questions, no review)
   task            String
   provider        String
   /// The model that really answered

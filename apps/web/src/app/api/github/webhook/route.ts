@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { prisma } from '@codesage/db';
-import { enqueuePrReview } from '@codesage/queue';
+import { enqueuePrReview, enqueueReply } from '@codesage/queue';
 import { githubApp, syncRepositories } from '@/lib/github';
 import { handleGithubWebhook } from '@/lib/githubWebhook';
 import { log } from '@/lib/logger';
 import { notifyReviewLimit } from '@/lib/notifications';
 import { limit } from '@/lib/rateLimit';
-import { DAY, PR_REVIEW_LIMIT } from '@/lib/rateLimitCore';
+import { DAY, PR_REVIEW_LIMIT, REPLY_USER_LIMIT } from '@/lib/rateLimitCore';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,6 +61,10 @@ export async function POST(req: NextRequest) {
           return false;
         },
         enqueuePrReview: (data) => enqueuePrReview(data),
+        repliesEnabled: async (installationId, repositoryId) =>
+          (await prisma.githubRepository.count({ where: { id: repositoryId, installationId, repliesEnabled: true } })) > 0,
+        allowQuestion: async (githubUserId) => (await limit(`reply:user:${githubUserId}`, REPLY_USER_LIMIT)).ok,
+        enqueueReply: (data) => enqueueReply(data),
         log,
       },
     );

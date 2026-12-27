@@ -7,25 +7,11 @@ import {
   formatWait,
   MemoryStore,
   PLAN_REVIEW_LIMITS,
-  type CounterStore,
+  RedisStore,
   type LimitResult,
   type Plan,
   type Window,
 } from './rateLimitCore';
-
-// INCR and set the expiry on first hit, atomically; return count and ms left.
-const HIT_SCRIPT = `
-local c = redis.call('INCR', KEYS[1])
-if c == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
-return {c, redis.call('PTTL', KEYS[1])}`;
-
-class RedisStore implements CounterStore {
-  constructor(private redis: Redis) {}
-  async hit(key: string, windowMs: number) {
-    const [count, ttlMs] = (await this.redis.eval(HIT_SCRIPT, 1, `rl:${key}`, windowMs)) as [number, number];
-    return { count, ttlMs };
-  }
-}
 
 // One connection per server process (kept on globalThis so dev reloads reuse it).
 // Fails fast instead of queueing commands, so a Redis outage can't stall requests.

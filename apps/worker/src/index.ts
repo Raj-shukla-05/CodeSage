@@ -1,12 +1,13 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { prisma, type Prisma } from '@codesage/db';
-import { resolveEscalation, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
+import { answerPrQuestion, resolveEscalation, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
-import { PR_REVIEW_QUEUE, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type PullRequestJobData, type ReviewJobData } from '@codesage/queue';
+import { checkLimits, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type PullRequestJobData, type ReplyJobData, type ReviewJobData } from '@codesage/queue';
 import { cleanupNotifications, notify } from '@codesage/notify';
 import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
+import { answerQuestion } from './pr/answerQuestion';
 import { processPullRequest } from './pr/processPullRequest';
 
 const log = createLogger('worker');
@@ -122,6 +123,36 @@ const prWorker = new Worker<PullRequestJobData>(
 );
 prWorker.on('error', (err) => log.error({ err: err.message }, 'pr worker error'));
 
+/** Answers per repository per day; people are limited per minute by the webhook route. */
+const REPLIES_PER_DAY = 30;
+const limits = new RedisStore(publisher);
+const daily = (limit: number) => [{ limit, windowMs: DAY, label: 'per day' }];
+
+// Questions asked with /codesage in pull request comments.
+const commentWorker = new Worker<ReplyJobData>(
+  PR_COMMENT_QUEUE,
+  async (job) => {
+    if (!github) return 'skipped';
+    return answerQuestion(job.data, { number: job.attemptsMade + 1, max: job.opts.attempts ?? 1, nextDelayMs: 0 }, {
+      loadInstallation: async (id) => {
+        const row = await prisma.githubInstallation.findUnique({ where: { id }, select: { organizationId: true, suspendedAt: true } });
+        return row && { organizationId: row.organizationId, suspended: row.suspendedAt !== null };
+      },
+      loadRepository: (id) => prisma.githubRepository.findUnique({ where: { id }, select: { private: true, repliesEnabled: true } }),
+      takeQuota: async (id) => {
+        if ((await checkLimits(limits, `reply:repo:${id}`, daily(REPLIES_PER_DAY))).ok) return 'ok';
+        return (await checkLimits(limits, `reply-notice:repo:${id}`, daily(1))).ok ? 'notice' : 'silent';
+      },
+      github,
+      answer: answerPrQuestion,
+      saveCall: (call, organizationId) => prisma.aiCall.create({ data: { ...call, task: 'chat', organizationId } }),
+      log: log.child({ jobId: job.id }),
+    });
+  },
+  { connection: createRedis(), concurrency: 2 },
+);
+commentWorker.on('error', (err) => log.error({ err: err.message }, 'comment worker error'));
+
 /**
  * Reviews left "queued"/"running" with no job (e.g. Redis was wiped, or the
  * web app saved the review but couldn't enqueue) get re-queued on start.
@@ -166,7 +197,7 @@ async function shutdown(signal: string) {
   if (stopping) return;
   stopping = true;
   log.info({ signal }, 'shutting down, waiting for running jobs');
-  await Promise.all([worker.close(), prWorker.close()]);
+  await Promise.all([worker.close(), prWorker.close(), commentWorker.close()]);
   await getReviewQueue().close();
   await publisher.quit();
   await prisma.$disconnect();

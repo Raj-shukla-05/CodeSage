@@ -1,5 +1,5 @@
 import { planWebhook, verifyWebhookSignature, type WebhookPlan } from '@codesage/github';
-import type { PullRequestJobData } from '@codesage/queue';
+import type { PullRequestJobData, ReplyJobData } from '@codesage/queue';
 
 export interface WebhookDeps {
   secret: string;
@@ -17,6 +17,11 @@ export interface WebhookDeps {
   /** False once the repository used up its reviews for today. */
   allowPrReview: (job: { repositoryId: number; repoFullName: string }) => Promise<boolean>;
   enqueuePrReview: (data: PullRequestJobData) => Promise<unknown>;
+  /** Whether an owner or admin switched answers on for this repository. */
+  repliesEnabled: (installationId: number, repositoryId: number) => Promise<boolean>;
+  /** False when this GitHub user asks too much. */
+  allowQuestion: (githubUserId: number) => Promise<boolean>;
+  enqueueReply: (data: ReplyJobData) => Promise<unknown>;
   log: { info: (o: object, m: string) => void; warn: (o: object, m: string) => void };
 }
 
@@ -100,5 +105,12 @@ async function apply(plan: WebhookPlan, deliveryId: string, deps: WebhookDeps): 
       await deps.enqueuePrReview({ ...plan.job, deliveryId });
       return 'pull request queued';
     }
+    case 'answer_question':
+      if (inst.suspendedAt) return 'ignored: installation suspended';
+      if (!(await deps.repliesEnabled(installationId, plan.job.repositoryId))) return 'ignored: replies are off';
+      if (!(await deps.allowQuestion(plan.authorId))) return 'ignored: too many questions';
+      // Whether the author may ask is checked by the worker: it needs a call to GitHub.
+      await deps.enqueueReply(plan.job);
+      return 'question queued';
   }
 }

@@ -46,6 +46,34 @@ describe('planWebhook', () => {
     ).toEqual({ kind: 'sync_repositories', installationId: 7, repositorySelection: 'selected', removedRepoIds: [1, 2] });
   });
 
+  describe('questions', () => {
+    const user = { login: 'dev', id: 5, type: 'User' };
+    const comment = (over: object = {}) => ({ id: 6000000001, body: '/codesage why?', html_url: 'https://github.com/c', created_at: '2026-12-27T00:00:00Z', user, ...over });
+    const base = { action: 'created', installation: { id: 7 }, repository: { id: 99, full_name: 'me/repo' } };
+    const talk = (over: object = {}, c: object = {}) => planWebhook('issue_comment', { ...base, issue: { number: 3, title: 'Fix', state: 'open', pull_request: {} }, comment: comment(c), ...over });
+
+    it('answers in the main conversation and in the right thread', () => {
+      expect(talk()).toEqual({
+        kind: 'answer_question', installationId: 7, authorId: 5,
+        job: { installationId: 7, repositoryId: 99, repoFullName: 'me/repo', number: 3, prTitle: 'Fix', commentId: 6000000001, commentUrl: 'https://github.com/c', createdAt: '2026-12-27T00:00:00Z', threadId: null, question: 'why?', authorLogin: 'dev' },
+      });
+      const onDiff = (c: object) => planWebhook('pull_request_review_comment', { ...base, pull_request: { number: 3, title: 'Fix', state: 'open' }, comment: comment(c) });
+      expect(onDiff({ in_reply_to_id: 42 })).toMatchObject({ job: { threadId: 42 } });
+      expect(onDiff({})).toMatchObject({ job: { threadId: 6000000001 } });
+    });
+
+    it('ignores edits, issues, closed pull requests, bots and other comments', () => {
+      const reasons = [
+        talk({ action: 'edited' }),
+        talk({ issue: { number: 3, state: 'open' } }),
+        talk({ issue: { number: 3, state: 'closed', pull_request: {} } }),
+        talk({}, { user: { ...user, type: 'Bot' } }),
+        talk({}, { body: 'thanks' }),
+      ].map((p) => p.kind === 'ignore' && p.reason);
+      expect(reasons).toEqual(['comment.edited', 'comment on an issue', 'not open', 'comment by a bot', 'comment without a question']);
+    });
+  });
+
   it('queues reviews for new code on open PRs only', () => {
     const plan = planWebhook('pull_request', pr());
     expect(plan).toEqual({

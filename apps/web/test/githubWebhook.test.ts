@@ -18,6 +18,9 @@ function setup(over: Partial<WebhookDeps> = {}) {
     hasRepository: vi.fn(async (_i, repo) => repo === 99),
     allowPrReview: vi.fn(async () => true),
     enqueuePrReview: vi.fn(async () => ({})),
+    repliesEnabled: vi.fn(async () => true),
+    allowQuestion: vi.fn(async () => true),
+    enqueueReply: vi.fn(async () => ({})),
     log: { info: vi.fn(), warn: vi.fn() },
     ...over,
   };
@@ -67,6 +70,22 @@ describe('handleGithubWebhook', () => {
     const deps = setup({ allowPrReview: async () => false });
     expect((await send(deps, 'pull_request', prOpened())).body.result).toBe('ignored: daily review limit reached');
     expect(deps.enqueuePrReview).not.toHaveBeenCalled();
+  });
+
+  it('queues questions only where answers are on, and not too many', async () => {
+    const question = {
+      action: 'created', installation: { id: 7 }, repository: { id: 99, full_name: 'me/repo' }, issue: { number: 3, title: 'T', state: 'open', pull_request: {} },
+      comment: { id: 1, body: '/codesage why?', html_url: 'u', created_at: 'c', user: { login: 'dev', id: 5, type: 'User' } },
+    };
+    const on = setup();
+    expect((await send(on, 'issue_comment', question)).body.result).toBe('question queued');
+    expect(on.allowQuestion).toHaveBeenCalledWith(5);
+    expect(on.enqueueReply).toHaveBeenCalledWith(expect.objectContaining({ question: 'why?', threadId: null }));
+    const off = setup({ repliesEnabled: async () => false });
+    expect((await send(off, 'issue_comment', question)).body.result).toBe('ignored: replies are off');
+    const busy = setup({ allowQuestion: async () => false });
+    expect((await send(busy, 'issue_comment', question)).body.result).toBe('ignored: too many questions');
+    for (const d of [off, busy]) expect(d.enqueueReply).not.toHaveBeenCalled();
   });
 
   it('removes, suspends and syncs installations', async () => {

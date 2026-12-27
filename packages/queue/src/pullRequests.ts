@@ -1,5 +1,6 @@
 import { Queue, type JobsOptions } from 'bullmq';
 import { createRedis } from './connection';
+import { withQueueTimeout } from './timeout';
 
 export const PR_REVIEW_QUEUE = 'pr-reviews';
 
@@ -38,14 +39,6 @@ export function getPrReviewQueue(): Queue<PullRequestJobData> {
 }
 
 /** Adds a PR review job; gives up after `timeoutMs` so a webhook never hangs while Redis is down. */
-export async function enqueuePrReview(data: PullRequestJobData, timeoutMs = 5_000) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`Queue unavailable: no response from Redis in ${timeoutMs}ms`)), timeoutMs);
-  });
-  try {
-    return await Promise.race([getPrReviewQueue().add('pr-review', data, { ...PR_REVIEW_JOB_OPTIONS, jobId: prJobId(data) }), timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
+export function enqueuePrReview(data: PullRequestJobData, timeoutMs = 5_000) {
+  return withQueueTimeout(getPrReviewQueue().add('pr-review', data, { ...PR_REVIEW_JOB_OPTIONS, jobId: prJobId(data) }), timeoutMs);
 }

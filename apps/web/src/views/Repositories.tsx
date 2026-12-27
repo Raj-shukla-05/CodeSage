@@ -7,7 +7,7 @@ import { authClient } from '@/lib/auth-client';
 import AppShell from '../layouts/AppShell';
 
 type ReviewMode = 'preview' | 'auto';
-interface Repo { reviewMode: ReviewMode; id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
+interface Repo { reviewMode: ReviewMode; repliesEnabled: boolean; id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
 interface Installation {
   id: number;
   accountLogin: string;
@@ -74,17 +74,17 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
     load();
   };
 
-  const setMode = async (repo: Repo, reviewMode: ReviewMode) => {
+  const save = async (repo: Repo, change: Partial<Pick<Repo, 'reviewMode' | 'repliesEnabled'>>, saved: string) => {
     setSavingRepo(repo.id);
     const res = await fetch(`/api/github/repositories/${repo.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reviewMode }),
+      body: JSON.stringify(change),
     }).catch(() => null);
     const body = await res?.json().catch(() => null);
     if (res?.ok) await load();
     setSavingRepo(null);
-    notify(res?.ok ? `${repo.fullName}: ${MODE_LABELS[reviewMode].toLowerCase()}.` : body?.error ?? 'Couldn’t save that.');
+    notify(res?.ok ? `${repo.fullName}: ${saved}.` : body?.error ?? 'Couldn’t save that.');
   };
 
   const disconnect = async (inst: Installation) => {
@@ -170,7 +170,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
           ) : (
             <div className="ap-table-wrap">
               <table className="ap-table">
-                <thead><tr><th>Repository</th><th>Default branch</th><th>Visibility</th><th>When a review is ready</th></tr></thead>
+                <thead><tr><th>Repository</th><th>Default branch</th><th>Visibility</th><th>When a review is ready</th><th>Answers</th></tr></thead>
                 <tbody>
                   {inst.repositories.map((r) => (
                     <tr key={r.id}>
@@ -179,10 +179,17 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
                       <td>{r.private ? <span className="ap-repo-vis"><Lock size={13} /> Private</span> : 'Public'}</td>
                       <td>
                         {data.canManage ? (
-                          <select className="ap-input" aria-label={`When a review of ${r.fullName} is ready`} value={r.reviewMode} disabled={savingRepo === r.id} onChange={(e) => setMode(r, e.target.value as ReviewMode)}>
+                          <select className="ap-input" aria-label={`When a review of ${r.fullName} is ready`} value={r.reviewMode} disabled={savingRepo === r.id} onChange={(e) => { const mode = e.target.value as ReviewMode; save(r, { reviewMode: mode }, MODE_LABELS[mode].toLowerCase()); }}>
                             {Object.entries(MODE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                           </select>
                         ) : MODE_LABELS[r.reviewMode]}
+                      </td>
+                      <td>
+                        {data.canManage ? (
+                          <label className="ap-set__check">
+                            <input type="checkbox" aria-label={`Answer /codesage questions in ${r.fullName}`} checked={r.repliesEnabled} disabled={savingRepo === r.id} onChange={(e) => save(r, { repliesEnabled: e.target.checked }, e.target.checked ? 'answers questions' : 'no longer answers questions')} /> {r.repliesEnabled ? 'On' : 'Off'}
+                          </label>
+                        ) : r.repliesEnabled ? 'On' : 'Off'}
                       </td>
                     </tr>
                   ))}
@@ -195,6 +202,9 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
       {connectButtons && <div>{connectButtons}</div>}
       <p className="ap-muted ap-members__foot">
         CodeSage reviews every new pull request in these repositories (drafts are skipped). <strong>Preview first</strong> keeps the review in CodeSage until an owner or admin publishes it (see roles in <Link href="/app/members" className="ap-link">Members</Link>). <strong>Post automatically</strong> puts it on the pull request straight away. Both appear in your review history.
+      </p>
+      <p className="ap-muted ap-members__foot">
+        With <strong>Answers</strong> on, anyone who can push to the repository can write <code>/codesage</code> and a question in a pull request comment. Answers are posted straight away, also in repositories set to Preview first.
       </p>
     </>
   );

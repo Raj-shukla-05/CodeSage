@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Answers to questions (Phase C) — 2026-12-27
+- Write `/codesage` and a question in a pull request comment, and CodeSage answers there. Off until an owner or admin switches **Answers** on for the repository; only people who can push to it get an answer.
+
 ### Repeated reviews (Phase C) — 2026-12-27
 - A new push gets a review focused on what changed since the last review posted on GitHub. The AI still sees the whole pull request, and serious problems in older code are still reported. After a force-push or rebase everything is reviewed again.
 - Fixed: after two quick pushes, the review of the first commit could be about the files of the second.

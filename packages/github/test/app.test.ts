@@ -51,6 +51,16 @@ describe('changesSince and repoFile', () => {
     expect(await withAnswer({ message: 'Not Found' }, 404).gh.changesSince(1, 'a/b', 'x', 'y')).toBeNull();
     await expect(withAnswer({ message: 'oops' }, 500).gh.changesSince(1, 'a/b', 'x', 'y')).rejects.toMatchObject({ status: 500 });
   });
+  it('tells its own findings from its answers and from other people', async () => {
+    const c = (id: number, login: string, over = {}) => ({ id, path: 'a.ts', line: 1, body: 'b' + id, user: { login }, ...over });
+    const { gh } = withAnswer([c(1, 'codesage-test[bot]'), c(2, 'dev', { in_reply_to_id: 1 }), c(3, 'codesage-test[bot]', { in_reply_to_id: 1 })]);
+    expect((await gh.ownReviewComments(1, 'a/b', 2)).map((x) => x.body)).toEqual(['b1']);
+  });
+  it('knows who may push', async () => {
+    for (const [permission, ok] of [['admin', true], ['write', true], ['read', false], ['none', false]] as const) expect(await withAnswer({ permission }).gh.canWrite(1, 'a/b', 'dev')).toBe(ok);
+    expect(await withAnswer({ message: 'Not Found' }, 404).gh.canWrite(1, 'a/b', 'dev')).toBe(false);
+    await expect(withAnswer({ message: 'oops' }, 500).gh.canWrite(1, 'a/b', 'dev')).rejects.toMatchObject({ status: 500 });
+  });
   it('reads a file from the default branch', async () => {
     const { gh, fetch } = withAnswer({ type: 'file', content: Buffer.from('strictness: strict').toString('base64') });
     expect(await gh.repoFile(1, 'a/b', '.codesage.yml')).toBe('strictness: strict');

@@ -64,6 +64,14 @@ export interface GithubReviewInput {
   comments: GithubReviewComment[];
 }
 
+/** A comment on the diff, by anyone. */
+export interface DiffComment extends PostedComment {
+  id: number;
+  /** The first comment of the thread, when this is a reply. */
+  in_reply_to_id?: number;
+  user: { login: string } | null;
+}
+
 type Fetch = typeof fetch;
 
 export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; now?: () => number; retryDelayMs?: number } = {}) {
@@ -100,8 +108,27 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
     return res.token;
   }
 
+  const botLogin = `${config.slug}[bot]`;
+
+  /** Every comment on the diff, oldest first (at most 1000). */
+  async function reviewComments(installationId: number, repo: string, number: number): Promise<DiffComment[]> {
+    const auth = `token ${await installationToken(installationId)}`;
+    const out: DiffComment[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await call<DiffComment[]>(`/repos/${repo}/pulls/${number}/comments?per_page=100&page=${page}`, auth);
+      out.push(...res);
+      if (res.length < 100) break;
+    }
+    return out;
+  }
+
+  const post = async <T>(installationId: number, path: string, body: unknown) =>
+    call<T>(path, `token ${await installationToken(installationId)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
   return {
     config,
+    botLogin,
+    reviewComments,
     installUrl: (state: string) => `https://github.com/apps/${config.slug}/installations/new?state=${encodeURIComponent(state)}`,
     authorizeUrl: (state: string, redirectUri: string) =>
       `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(config.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}`,
@@ -172,17 +199,39 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       }
     },
 
-    /** Bodies of inline comments this app already left on the PR (to avoid repeating itself). */
+    /** Problems this app already commented on (to avoid repeating itself). Its answers to questions don't count. */
     async ownReviewComments(installationId: number, repo: string, number: number): Promise<PostedComment[]> {
+      const all = await reviewComments(installationId, repo, number);
+      return all.filter((c) => c.user?.login === botLogin && !c.in_reply_to_id).map(({ path, line, start_line, body }) => ({ path, line, start_line, body }));
+    },
+
+    /** Whether someone may push to the repository. Strangers get false. */
+    async canWrite(installationId: number, repo: string, login: string): Promise<boolean> {
       const auth = `token ${await installationToken(installationId)}`;
-      const bot = `${config.slug}[bot]`;
-      const out: PostedComment[] = [];
+      try {
+        const res = await call<{ permission: string }>(`/repos/${repo}/collaborators/${encodeURIComponent(login)}/permission`, auth);
+        return res.permission === 'write' || res.permission === 'admin';
+      } catch (e) {
+        if (e instanceof GithubError && e.status === 404) return false;
+        throw e;
+      }
+    },
+
+    /** This app's comments in the main conversation since a moment. */
+    async ownConversation(installationId: number, repo: string, number: number, since: string): Promise<string[]> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const out: string[] = [];
       for (let page = 1; page <= 10; page++) {
-        const res = await call<(PostedComment & { user: { login: string } | null })[]>(`/repos/${repo}/pulls/${number}/comments?per_page=100&page=${page}`, auth);
-        out.push(...res.filter((c) => c.user?.login === bot).map(({ path, line, start_line, body }) => ({ path, line, start_line, body })));
+        const res = await call<{ body: string | null; user: { login: string } | null }[]>(`/repos/${repo}/issues/${number}/comments?since=${encodeURIComponent(since)}&per_page=100&page=${page}`, auth);
+        out.push(...res.filter((c) => c.user?.login === botLogin).map((c) => c.body ?? ''));
         if (res.length < 100) break;
       }
       return out;
+    },
+
+    /** Answers in a thread on the diff (`threadId` = its first comment), or in the main conversation. */
+    async postReply(installationId: number, repo: string, number: number, threadId: number | null, body: string): Promise<void> {
+      await post(installationId, threadId === null ? `/repos/${repo}/issues/${number}/comments` : `/repos/${repo}/pulls/${number}/comments/${threadId}/replies`, { body });
     },
 
     /**

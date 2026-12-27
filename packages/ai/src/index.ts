@@ -10,3 +10,4 @@ export * from './quality';
 export * from './review';
 export * from './preferences';
 export * from './prReview';
+export * from './prChat';
