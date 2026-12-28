@@ -1,0 +1,7 @@
+{
+  "title": "Lock an account after too many failed sign-ins",
+  "type": "bugs",
+  "expected": [
+    { "id": "minutes-as-seconds", "what": "The lock is in minutes but expire takes seconds, so an account is locked for 15 seconds", "file": "src/auth/loginGuard.ts", "at": ["expire(key, LOGIN_LIMIT.lock)"], "about": "minute|second|\\b60\\b", "severity": ["critical", "high"] }
+  ]
+}

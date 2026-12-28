@@ -1,0 +1,7 @@
+{
+  "title": "Send a weekly digest by email",
+  "type": "bugs",
+  "expected": [
+    { "id": "marked-before-sent", "what": "The digest is marked as sent before the mail goes out, so after a failure the user waits another week", "file": "digest/send.py", "at": ["user.last_digest_at = now", "session.commit()", "send_mail(user.email", "log.exception("], "about": "before|retr|skip|lost|never (get|receiv)|even (if|when|though)|next (week|digest)|miss", "severity": ["high", "medium"] }
+  ]
+}

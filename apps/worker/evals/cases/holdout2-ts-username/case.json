@@ -1,0 +1,10 @@
+{
+  "title": "Let people choose a username",
+  "type": "bugs",
+  "expected": [
+    { "id": "username-race", "what": "Nothing in the database keeps usernames unique, so two people can take the same one at once", "file": "src/profile/username.ts", "at": ["const owner = await db.profile.findFirst", "if (owner && owner.userId !== userId)", "await db.profile.update("], "about": "race|concurren|unique|simultaneous|at once|same time|atomic", "severity": ["high", "medium"] }
+  ],
+  "acceptable": [
+    { "file": "prisma/schema.prisma", "at": ["username String?", "@@index([username])"], "about": "unique" }
+  ]
+}

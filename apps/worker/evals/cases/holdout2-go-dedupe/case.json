@@ -1,0 +1,7 @@
+{
+  "title": "Process every delivery once",
+  "type": "bugs",
+  "expected": [
+    { "id": "shared-map", "what": "Requests run at the same time and share the seen map without a lock", "file": "internal/hook/handler.go", "at": ["if h.seen[id]", "h.seen[id] = true", "seen    map[string]bool"], "about": "race|concurren|mutex|lock|synchroni[sz]", "severity": ["critical", "high"] }
+  ]
+}

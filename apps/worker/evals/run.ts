@@ -42,7 +42,7 @@ function pick(choice: string | undefined): { resolved: ResolvedModel; gapMs: num
 }
 const main = pick(args.model);
 const other = args.second ? pick(args.second) : null;
-const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || c.id.includes(args.only)) && !(args.tune && c.id.startsWith('holdout-')));
+const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || args.only.split(',').some((part) => c.id.includes(part))) && !(args.tune && c.id.startsWith('holdout')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
 if (args['save-baseline'] && (args.only || args.tune || args.model || args.second)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune, --model and --second');
 
