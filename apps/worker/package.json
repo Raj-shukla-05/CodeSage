@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@astral-sh/ruff-wasm-nodejs": "0.17.8",
     "@codesage/ai": "workspace:*",
     "@codesage/db": "workspace:*",
     "@codesage/github": "workspace:*",

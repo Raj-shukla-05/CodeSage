@@ -76,6 +76,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@astral-sh/ruff-wasm-nodejs':
+        specifier: 0.17.8
+        version: 0.17.8
       '@codesage/ai':
         specifier: workspace:*
         version: link:../../packages/ai
@@ -285,6 +288,9 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.23.8
+
+  '@astral-sh/ruff-wasm-nodejs@0.17.8':
+    resolution: {integrity: sha512-Ey9j0Ho+xvg71LmwE0AvFlxTOXp0pJN7V5dMCo7lwA2hJVyMXbXm4ige6jN+kVH5dVBXuhAJi0CfVyi6lcGdQA==}
 
   '@better-auth/core@1.7.29':
     resolution: {integrity: sha512-zLDC4nUtBz7t3uPM+TG6OukkALYQYi+IxWjBNX59ynSiyHomXLj0q2dDe6k61y3mFzhSAdDYhjZ/0D0W/LGcyw==}
@@ -1665,6 +1671,8 @@ snapshots:
       '@ai-sdk/provider-utils': 2.2.8(zod@3.25.76)
       zod: 3.25.76
       zod-to-json-schema: 3.25.2(zod@3.25.76)
+
+  '@astral-sh/ruff-wasm-nodejs@0.17.8': {}
 
   '@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.0)(better-call@1.4.6(zod@4.6.7))(jose@6.2.19)(kysely@0.29.9)(nanostores@1.5.5)':
     dependencies:

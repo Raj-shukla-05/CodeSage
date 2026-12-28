@@ -2,6 +2,7 @@ import { applyVerdicts, reviewPullRequest, type AiCall, type Judged, type PrFind
 import type { ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
+import { lintText } from '../src/pr/linters';
 import type { SecondReviewer } from '../src/pr/secondReviewer';
 import type { EvalCase } from './cases';
 import { scoreCase, toComment, type CaseScore, type Comment } from './score';
@@ -52,7 +53,7 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { 
       pullRequestHead: async () => HEAD,
       // The test pull requests change no lock files.
       mergeBase: never,
-      fileAt: never,
+      fileAt: async (_i, _r, path) => c.after.get(path) ?? null,
       changesSince: async () => c.changes,
       repoFile: async () => (c.strictness ? `strictness: ${c.strictness}\n` : null),
       pullRequestFiles: async () => c.files,
@@ -79,6 +80,7 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { 
       },
     },
     findAdvisories: never,
+    lint: async (files) => files.map((f) => lintText(f.path, f.text)),
     saveCall: async (call) => calls.push(call),
     notify: async () => undefined,
     log,

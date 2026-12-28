@@ -9,6 +9,7 @@ import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
 import { collectFeedback } from './pr/collectFeedback';
 import { answerQuestion } from './pr/answerQuestion';
+import { lintFiles } from './pr/lint';
 import { createOsv } from './pr/osv';
 import { processPullRequest } from './pr/processPullRequest';
 import { createSecondReviewer } from './pr/secondReviewer';
@@ -135,6 +136,7 @@ const prWorker = new Worker<PullRequestJobData>(
         runReview: (input, opts) => reviewPullRequest(input, opts),
         secondReviewer,
         findAdvisories,
+        lint: lintFiles,
         saveCall: saveCall('pr'),
         notify: (n) => notify(n, { publisher, log }),
         log: jobLog,

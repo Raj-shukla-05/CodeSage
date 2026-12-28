@@ -60,7 +60,7 @@ describe('next to other comments', () => {
     const { shown, note } = limitScan(many);
     expect(shown).toHaveLength(30);
     expect(shown[0]!.line).toBe(31);
-    expect(note).toBe('2 more security findings without a comment, in `a.ts`');
+    expect(note).toBe('2 more scanner findings without a comment, in `a.ts`');
     expect(limitScan([secret]).note).toBeNull();
   });
 });

@@ -82,6 +82,8 @@ const UNQUOTED = new RegExp(`^[ \\t]*(?:export[ \\t]+|ENV[ \\t]+|ARG[ \\t]+|-[ \
 const SQL_LOGIN = /\b(?:IDENTIFIED\s{1,20}BY|(PASSWORD))\s{1,20}'([^'\s]{6,300})'/dgi;
 const SETTINGS_FILE = /(^|\/)(\.env[^/]*|[^/]*\.(env|ya?ml|properties|ini|conf|cfg|toml|sh|bash|tfvars)|Dockerfile[^/]*|\.npmrc|\.netrc)$/i;
 /** Made-up values live here, so only a known format is worth a comment. */
+/** Files where a password or risky code is usually only an example. */
+export const isTestOrDocs = (path: string) => TEST_OR_DOCS.test(path);
 const TEST_OR_DOCS = /(^|\/)(tests?|__tests__|specs?|e2e|fixtures?|mocks?|__mocks__|examples?|docs?)\/|[._-](test|spec|example|sample|template)(\.|$)|\.(md|mdx|rst|txt)$/i;
 
 const PLACEHOLDER = /example|sample|dummy|placeholder|replace[_-]?(me|with|this)|change[_-]?(me|this|it)|your[_-]|<|\*{4}|x{5}|\.\.\.|redacted|process\.env|os\.environ|\$\{|\{\{|not[_-]?a[_-]?real|fake[_-]/i;

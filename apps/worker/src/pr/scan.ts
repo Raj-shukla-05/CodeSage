@@ -3,7 +3,9 @@ import { fingerprint, type GatedFinding } from './gate';
 
 /** A problem found by a scanner, not by an AI. */
 export interface ScanFinding extends GatedFinding {
-  scanner: 'secret' | 'package';
+  scanner: 'secret' | 'package' | 'lint';
+  /** What an AI says when it means the same; by default decided by the kind of scanner. */
+  says?: RegExp;
 }
 
 export interface SecretScan {
@@ -69,14 +71,16 @@ function describe(path: string, patch: string, secrets: PatchSecret[]): ScanFind
 }
 
 /** What an AI says when it means the same as a scanner. */
-const SAYS: Record<ScanFinding['scanner'], RegExp> = {
+const SAYS: Record<Exclude<ScanFinding['scanner'], 'lint'>, RegExp> = {
   secret: SAYS_SECRET,
   package: /vulnerab|CVE-|GHSA-|outdated|security (?:hole|issue|flaw)|known (?:issue|hole)/i,
 };
 
+const saysSame = (s: ScanFinding) => s.says ?? (s.scanner === 'lint' ? /(?!)/ : SAYS[s.scanner]);
+
 /** Whether an AI finding only repeats what a scanner reported on the same lines. */
 export const repeatsScan = (f: Pick<GatedFinding, 'line' | 'endLine' | 'path' | 'title' | 'explanation'>, found: ScanFinding[]) =>
-  found.some((s) => s.path === f.path && s.line <= f.endLine && s.endLine >= f.line && SAYS[s.scanner].test(`${f.title} ${f.explanation}`));
+  found.some((s) => s.path === f.path && s.line <= f.endLine && s.endLine >= f.line && saysSame(s).test(`${f.title} ${f.explanation}`));
 
 const MAX_SCAN_COMMENTS = 30;
 
@@ -87,6 +91,6 @@ export function limitScan(findings: ScanFinding[]): { shown: ScanFinding[]; note
   const rest = sorted.slice(MAX_SCAN_COMMENTS);
   return {
     shown: sorted.slice(0, MAX_SCAN_COMMENTS),
-    note: rest.length ? `${plural(rest.length, 'more security finding')} without a comment, in ${list([...new Set(rest.map((f) => f.path))])}` : null,
+    note: rest.length ? `${plural(rest.length, 'more scanner finding')} without a comment, in ${list([...new Set(rest.map((f) => f.path))])}` : null,
   };
 }

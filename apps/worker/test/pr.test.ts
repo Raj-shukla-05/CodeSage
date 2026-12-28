@@ -265,6 +265,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
     runReview,
     secondReviewer: null,
     findAdvisories: async (p) => p.map(() => []),
+    lint: async (files) => files.map(() => []),
     saveCall: async () => {},
     notify: async (n) => void notes.push(n),
     log: pino({ level: 'silent' }),

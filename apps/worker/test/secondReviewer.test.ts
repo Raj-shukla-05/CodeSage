@@ -55,6 +55,7 @@ async function run(repo: { private?: boolean; reviewMode?: string; secondReviewe
     },
     secondReviewer: { mainProvider: 'gemini', review, judge, ...over },
     findAdvisories: async (p) => p.map(() => []),
+    lint: async (files) => files.map(() => []),
     saveCall: async (c) => calls.push(c.provider),
     notify: async () => undefined,
     log: pino({ level: 'silent' }),
