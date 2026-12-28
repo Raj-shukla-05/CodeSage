@@ -29,4 +29,6 @@ jobs:
       - run: pnpm db:generate
       - run: pnpm typecheck
       - run: pnpm test
+      # Repeats reviews of the test pull requests from stored answers: no AI requests, no keys.
+      - run: pnpm eval:check
       - run: pnpm build

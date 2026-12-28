@@ -9,6 +9,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "eval": "pnpm --filter @codesage/worker eval",
+    "eval:check": "pnpm --filter @codesage/worker eval:check",
     "db:up": "docker compose up -d",
     "db:migrate": "pnpm --filter @codesage/db migrate",
     "db:generate": "pnpm --filter @codesage/db generate",

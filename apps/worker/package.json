@@ -7,6 +7,7 @@
     "dev": "tsx watch --env-file-if-exists=../web/.env.local src/index.ts",
     "start": "tsx src/index.ts",
     "eval": "tsx --env-file-if-exists=../web/.env.local evals/run.ts",
+    "eval:check": "tsx evals/check.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

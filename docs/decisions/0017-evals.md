@@ -14,7 +14,8 @@
 
 **Consequences:**
 - Answers are saved locally (`evals/.answers`, not in git) under everything that was sent. A filter change is measured for free; a prompt change asks again. `--fresh` ignores them.
-- `evals/baseline.json` is replaced on purpose only, with `--save-baseline`.
+- `evals/baseline/main.json` (Gemini alone) and `second-reviewer.json` hold the scores to beat and the answers behind them. They are replaced on purpose only, with `--save-baseline`. Provider details such as cookies and request ids are left out.
 - `holdout-*` pull requests are left out while a prompt is tuned (`--tune`) and scored once at the end. Better on the known ones but not on these means the prompt was fitted to the test. Once looked at and used, write new ones.
 - With 31 pull requests and 30 bugs, one bug moves the catch rate by 3 points: only large differences mean something.
-- Not in CI yet, and no AI judge.
+- CI runs `pnpm eval:check`: it repeats the reviews from the stored answers, without AI requests or keys. It fails on fewer bugs caught, more unexpected comments or more old minor problems posted, and when something the AI is sent, or the default model, changed and wasn't measured again. It can't notice a provider changing a model, or a model set in `.env`.
+- No AI judge.
