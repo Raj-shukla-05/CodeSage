@@ -160,18 +160,12 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       findAdvisories: deps.findAdvisories,
       onError: warn(log, 'could not check packages, reviewing without'),
     });
-    const code = await checkCode({
-      files: toReview,
-      read: (path) => deps.github.fileAt(installationId, repo, path, headSha),
-      lint: deps.lint,
-      onError: warn(log, 'linters failed, reviewing without'),
-    });
-    const extra = [...config.notes, ...secrets.notes, ...packages.notes, ...code.notes];
+    const extra = [...config.notes, ...secrets.notes, ...packages.notes];
     if (files.some((f) => f.filename === CONFIG_FILE)) extra.push(`Changes to \`${CONFIG_FILE}\` count only once they are on the default branch`);
     const numbered = toReview.map((f) => ({ path: f.filename, numberedPatch: numberPatch(f.patch), whole: f.status === 'added' }));
     const diffText = numbered.map((f) => `--- ${f.path}\n${f.numberedPatch}`).join('\n\n').slice(0, 200_000);
 
-    const found = [...secrets.findings, ...packages.findings, ...code.findings];
+    const found = [...secrets.findings, ...packages.findings];
 
     if (toReview.length === 0 && found.length === 0 && packages.listed.length === 0) {
       const explanation = 'No reviewable source changes (only deleted, ignored, generated, binary or lock files).';
@@ -191,9 +185,20 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const check = (review: PrReviewOutput) => checkFindings(review.findings, patches);
     const filter = (findings: PrFinding[], isScanned = (f: GatedFinding) => repeatsScan(f, found)) =>
       applyQualityGate(findings, patches, { maxComments: deps.maxComments ?? 10, isScanned, isReported: (f) => isAlreadyReported(toReviewComment(f), posted), isNew: since?.isNew });
+    // Never throws, and takes a few seconds to start: runs while the AI is busy.
+    const linting = checkCode({
+      files: toReview,
+      read: (path) => deps.github.fileAt(installationId, repo, path, headSha),
+      lint: deps.lint,
+      onError: warn(log, 'linters failed, reviewing without'),
+    });
     // Passwords in a settings file or a lockfile are worth a review even when there is no code for the AI.
     const ai = toReview.length ? await deps.runReview(input, { preferences, privateCode: await isPrivate(), onCall, check }) : null;
     const summary = ai?.object.summary ?? 'There is no code to review in this pull request, but the security scan found something.';
+
+    const linted = await linting;
+    found.push(...linted.findings);
+    extra.push(...linted.notes);
 
     let gate = filter(ai?.object.findings ?? []);
     if (ai && repository.secondReviewer) {

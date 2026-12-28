@@ -1,6 +1,6 @@
 # 0019: Two scanners of our own: secrets and vulnerable packages
 
-**Status:** accepted (2026-12-28)
+**Status:** accepted (2026-12-28); linters: ADR 0020
 
 **Decision:**
 - **Secrets:** our own rules (started from RepoSentinel's) run inside the worker and the webhook. Every secret in a pull request is replaced with `[secret hidden]` before the code, title or question reaches the AI, the database, the queue, a log or GitHub. If this step fails, the review fails and is retried.

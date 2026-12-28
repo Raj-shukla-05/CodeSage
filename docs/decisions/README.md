@@ -23,3 +23,4 @@ One short file per lasting decision: what we chose, why, and what it costs us. A
 | [0017](0017-evals.md) | Evals run the real review job on made-up pull requests | 2026-12-28 |
 | [0018](0018-second-reviewer.md) | A second reviewer, for public repositories that switch it on | 2026-12-28 |
 | [0019](0019-security-scanners.md) | Two scanners of our own: secrets and vulnerable packages | 2026-12-28 |
+| [0020](0020-linters-with-few-rules.md) | Linters with a few rules of our own choice, no Semgrep | 2026-12-29 |

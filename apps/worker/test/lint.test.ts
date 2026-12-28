@@ -38,6 +38,35 @@ describe('Python rules', () => {
   });
 });
 
+describe('JavaScript and TypeScript rules', () => {
+  const component = (body: string) => `import { useMemo, useState } from 'react';\nexport function A({ a, b }: { a: number; b: number }) {\n${body}\n}`;
+  it.each([
+    ['a command from variables', 'a.ts', 'import { exec, execSync } from "node:child_process";\nexec(`rm ${x}`);\nexecSync("ls " + x);', ['js-command:2', 'js-command:3']],
+    ['a command through the module', 'a.js', 'const cp = require("child_process");\ncp.exec(`rm ${x}`, done);', ['js-command:2']],
+    ['text run as code', 'a.mjs', 'eval(x);\nnew Function("a", x);', ['js-eval:1', 'js-eval:2']],
+    ['no certificate check', 'a.ts', 'const o = { rejectUnauthorized: false };\nprocess.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";', ['js-certificate:1', 'js-certificate:2']],
+    ['a forgotten dependency', 'a.tsx', component('  return <p>{useMemo(() => a * b, [a])}</p>;'), ['js-old-value:3']],
+    ['a forgotten dependency of an effect', 'a.tsx', component('  useEffect(() => log(b), [a]);\n  return null;'), ['react-hooks/exhaustive-deps:3']],
+    ['a hook that is not always called', 'a.tsx', component('  if (a) return null;\n  const [c] = useState(b);\n  return <p>{c}</p>;'), ['react-hooks/rules-of-hooks:4']],
+  ])('finds %s', (_what, path, text, expected) => {
+    expect(rules(path, text)).toEqual(expected);
+  });
+
+  it.each([
+    ['fixed commands and other functions named exec', 'a.ts', 'import { exec, execFile } from "node:child_process";\nexec("ls");\nexecFile("ls", [x]);\n/a/.exec(`${x}`);\ndb.exec(`select ${x}`);'],
+    ['exec of something else', 'a.ts', 'exec(`select ${x}`);'],
+    ['a certificate check that depends', 'a.ts', 'const o = { rejectUnauthorized: isProduction };'],
+    ['a dependency left out on purpose', 'a.tsx', component('  // eslint-disable-next-line react-hooks/exhaustive-deps\n  return <p>{useMemo(() => a * b, [a])}</p>;')],
+    ['style and types', 'a.ts', 'var a: any = <any>1\nlet b = a == null'],
+  ])('says nothing about %s', (_what, path, text) => {
+    expect(rules(path, text)).toEqual([]);
+  });
+
+  it('gives up on a file with a syntax error', () => {
+    expect(() => lintText('a.ts', 'const = 1')).toThrow();
+  });
+});
+
 describe('checkCode', () => {
   const whole = 'import json\n\ndef old():\n    return missing()\n\ndef clean(x):\n    return re.sub("a", "", x)\n\ndef both(x):\n    return re.sub("b", "", x)\n';
   const patch = '@@ -4,2 +4,7 @@\n     return missing()\n \n+def clean(x):\n+    return re.sub("a", "", x)\n+\n+def both(x):\n+    return re.sub("b", "", x)';
@@ -83,5 +112,9 @@ describe('checkCode', () => {
 });
 
 it('runs in a thread of its own', async () => {
-  expect(await lintFiles([{ path: 'a.py', text: 'eval(input())' }, { path: 'b.py', text: 'def (' }])).toEqual([[{ rule: 'S307', line: 1, endLine: 1 }], null]);
-}, 20_000);
+  expect(await lintFiles([{ path: 'a.py', text: 'eval(input())' }, { path: 'b.py', text: 'def (' }, { path: 'c.ts', text: 'eval(x)' }])).toEqual([[{ rule: 'S307', line: 1, endLine: 1 }], null, [{ rule: 'js-eval', line: 1, endLine: 1 }]]);
+}, 40_000);
+
+it('stops linters that take too long', async () => {
+  await expect(lintFiles([{ path: 'a.ts', text: 'x' }], 1)).rejects.toThrow('took too long');
+});

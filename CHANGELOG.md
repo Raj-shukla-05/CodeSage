@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Linters (Phase E) — 2026-12-29
+- Pull request reviews check changed Python, JavaScript and TypeScript files with a few linter rules: names that were never imported (Python), risky shell commands, `eval`, unsafe YAML loading, switched-off certificate checks and React hook mistakes. Only on lines the pull request adds, never about style.
+
 ### Passwords in pasted code (Phase E) — 2026-12-29
 - Passwords and keys in pasted code are replaced with `[secret hidden]` before the code is saved or sent to an AI. The review lists those that look real with their line, and a note says how many were hidden.
 

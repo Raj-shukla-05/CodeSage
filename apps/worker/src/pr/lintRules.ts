@@ -10,7 +10,8 @@ export interface LintHit {
 }
 
 /** Type stubs (.pyi) never run, so nothing in them can break. */
-export const canLint = (path: string) => /\.py$/.test(path);
+export const canLint = (path: string) => /\.py$/.test(path) || isJs(path);
+export const isJs = (path: string) => /\.(?:[cm]?[jt]s|[jt]sx)$/.test(path) && !/\.d\.[cm]?ts$/.test(path);
 
 export interface LintRule extends Pick<PrFinding, 'severity' | 'category' | 'explanation'> {
   title: (name: string) => string;
@@ -50,6 +51,14 @@ const unsafeLoad: LintRule = {
   says: /yaml|deseriali|arbitrary|unsafe/i,
 };
 
+const dependency: LintRule = {
+  severity: 'medium',
+  category: 'bug',
+  title: (name) => `\`${name}\` is missing from the dependency list`,
+  explanation: 'When it changes, React keeps using the old value here. Add it to the list, or mark the line for ESLint if this is on purpose.',
+  says: /dependenc|stale|recalculat|recomput|useMemo|useCallback|useEffect/i,
+};
+
 /**
  * The few rules we trust: real bugs only, never style. A rule that is noisy on
  * real code does not belong here (measured before adding, see ADR 0020).
@@ -70,4 +79,17 @@ export const LINT_RULES: Record<string, LintRule> = {
   S501: certificates,
   S323: certificates,
   S506: unsafeLoad,
+  'js-command': { ...command, explanation: 'If any part of it can come from a user, they can run their own commands on this machine. Use `execFile` or `spawn` with a list of arguments, without a shell.' },
+  'js-eval': { ...dynamicCode, explanation: 'Whoever controls the text can do anything this program can do. Read the value with a parser instead, for example `JSON.parse`.' },
+  'js-certificate': certificates,
+  'react-hooks/rules-of-hooks': {
+    severity: 'high',
+    category: 'bug',
+    title: (name) => `\`${name}\` is not called on every render`,
+    explanation: 'React tells hooks apart by the order they are called in. When one is skipped, or called in a loop, the others get the wrong state or the page crashes. Call it at the top of the component, before any `return`.',
+    says: /\bhooks?\b|conditional/i,
+  },
+  // Effects are often written this way on purpose; a saved value or function that is out of date never is.
+  'react-hooks/exhaustive-deps': dependency,
+  'js-old-value': { ...dependency, severity: 'high' },
 };

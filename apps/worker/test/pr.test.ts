@@ -251,7 +251,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
       pullRequestHead: async () => job.headSha,
       changesSince: async () => null,
       mergeBase: async () => 'base',
-      fileAt: async () => null,
+      fileAt: async () => '',
       pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 3, deletions: 1, changes: 4, patch }],
       ownReviewComments: async () => [],
       createReview: async (_i, _r, _n, review) => {
@@ -286,6 +286,17 @@ describe('processPullRequest', () => {
     expect(t.checks).toEqual([expect.objectContaining({ conclusion: 'neutral', title: '1 issue found (1 high)' })]);
     expect(t.updates.at(-1)).toMatchObject({ status: 'done', githubUrl: 'https://github.com/acme/app/pull/1#review', provider: 'gemini' });
     expect(t.notes).toMatchObject([{ type: 'review_done', userId: 'u1' }]);
+  });
+
+  it('adds what the linters find, once, and reads the file at the reviewed commit', async () => {
+    const { line, text } = [...parsePatch(patch).lines.values()].find((l) => l.added)!;
+    const fileAt = vi.fn(async () => `${'\n'.repeat(line - 1)}${text}\n`);
+    const hit = { rule: 'js-eval', line, endLine: line };
+    const t = deps({ lint: async (files) => files.map(() => [hit]) }, { fileAt });
+    t.runReview.mockResolvedValue({ ...(await t.runReview()), object: { summary: 's', findings: [finding({ line, endLine: line, evidence: text, title: 'eval allows code injection' })] } });
+    await processPullRequest('pr-9-1-abc', job, first, t.d);
+    expect(fileAt).toHaveBeenCalledWith(7, 'acme/app', 'src/user.js', job.headSha);
+    expect(t.reviews[0].comments).toEqual([expect.objectContaining({ path: 'src/user.js', line, body: expect.stringContaining('**Medium · Security: Text is run as code**') })]);
   });
 
   it.each<[string, boolean, () => Promise<boolean>, boolean]>([

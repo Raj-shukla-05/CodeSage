@@ -1,5 +1,8 @@
+import * as tsParser from '@typescript-eslint/parser';
+import { Linter } from 'eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
 import { PositionEncoding, Workspace } from '@astral-sh/ruff-wasm-nodejs';
-import { command, dynamicCode, LINT_RULES, type LintHit } from './lintRules';
+import { command, dynamicCode, isJs, LINT_RULES, type LintHit } from './lintRules';
 
 /** Names that some tools put there before the file runs, and names of Python 2 in code that runs on both. */
 const GIVEN = new Set(['_', 'ngettext', 'get_ipython', 'display', 'dbutils', 'spark', 'reveal_type', '__path__', 'unicode', 'basestring', 'raw_input', 'xrange', 'long']);
@@ -43,7 +46,43 @@ function lintPython(text: string): LintHit[] {
   });
 }
 
+const VARIES = ':matches(TemplateLiteral[expressions.length>0], BinaryExpression[operator="+"]:has(Identifier))';
+/** Our own patterns, by the rule they stand for. */
+const PATTERNS = {
+  'js-command': [`CallExpression[callee.name=/^exec(Sync)?$/] > ${VARIES}.arguments:first-child`, `CallExpression[callee.object.name=/^(child_process|childProcess|cp)$/][callee.property.name=/^exec(Sync)?$/] > ${VARIES}.arguments:first-child`],
+  'js-eval': ['CallExpression[callee.name="eval"][arguments.0.type!="Literal"]', 'NewExpression[callee.name="Function"]'],
+  'js-certificate': ['Property[key.name="rejectUnauthorized"][value.value=false]', 'AssignmentExpression[left.property.name="NODE_TLS_REJECT_UNAUTHORIZED"][right.value=/^0$/]'],
+};
+const linter = new Linter();
+const config: Linter.Config = {
+  files: ['**/*.{js,jsx,cjs,mjs,ts,tsx,cts,mts}'],
+  languageOptions: { parser: tsParser, parserOptions: { ecmaFeatures: { jsx: true } } },
+  linterOptions: { reportUnusedDisableDirectives: 'off' },
+  plugins: { 'react-hooks': reactHooks as never },
+  rules: {
+    'no-restricted-syntax': ['error', ...Object.entries(PATTERNS).flatMap(([message, selectors]) => selectors.map((selector) => ({ selector, message })))],
+    'react-hooks/rules-of-hooks': 'error',
+    'react-hooks/exhaustive-deps': 'error',
+  },
+};
+
+/** The settings of the repository itself are never used: they can contain code. */
+function lintJs(path: string, text: string): LintHit[] {
+  const messages = linter.verify(text, config, { filename: `file${/\.\w+$/.exec(path)![0]}` });
+  if (messages.some((m) => m.fatal)) throw new Error('not valid JavaScript');
+  return messages.flatMap((m): LintHit[] => {
+    const at = { line: m.line, endLine: m.endLine ?? m.line };
+    if (m.ruleId === 'no-restricted-syntax') return m.message === 'js-command' && !text.includes('child_process') ? [] : [{ rule: m.message, ...at }];
+    // Only what is certain: not that a function is new on every render, or that a hook's name looks odd.
+    const name =
+      m.ruleId === 'react-hooks/exhaustive-deps' ? /has (?:a )?missing dependenc(?:y|ies): '([^']+)'/.exec(m.message)?.[1]
+      : m.ruleId === 'react-hooks/rules-of-hooks' ? /^React Hook "([^"]+)" (?:is called conditionally|may be executed more than once)/.exec(m.message)?.[1]
+      : undefined;
+    return name ? [{ rule: /^React Hook use(?:Memo|Callback) has/.test(m.message) ? 'js-old-value' : m.ruleId!, name, ...at }] : [];
+  });
+}
+
 /** Every hit in one file. Only reads the text, never runs it. Throws when the file can't be read as code. */
-export function lintText(_path: string, text: string): LintHit[] {
-  return lintPython(text);
+export function lintText(path: string, text: string): LintHit[] {
+  return isJs(path) ? lintJs(path, text) : lintPython(text);
 }

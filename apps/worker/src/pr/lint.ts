@@ -10,17 +10,17 @@ import type { ScanFinding } from './scan';
 /** Checks files with the linters; null for a file that can't be read as code. */
 export type LintFiles = (files: { path: string; text: string }[]) => Promise<(LintHit[] | null)[]>;
 
-const TIMEOUT_MS = 20_000;
+const TIMEOUT_MS = 30_000;
 
 /** In a thread without our keys (env), so that a file made to keep a linter busy can be stopped and never holds up other reviews. */
-export const lintFiles: LintFiles = (files) =>
+export const lintFiles = (files: Parameters<LintFiles>[0], timeoutMs = TIMEOUT_MS): ReturnType<LintFiles> =>
   new Promise((resolve, reject) => {
     const tsx = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href;
     const thread = new Worker(new URL('./lintThread.ts', import.meta.url), { workerData: files, execArgv: ['--import', tsx], env: { TEMP: tmpdir(), TMP: tmpdir(), TMPDIR: tmpdir() }, resourceLimits: { maxOldGenerationSizeMb: 512 } });
     const timer = setTimeout(() => {
       reject(new Error('linters took too long'));
       void thread.terminate();
-    }, TIMEOUT_MS);
+    }, timeoutMs);
     thread.once('message', resolve);
     thread.once('error', reject);
     thread.once('exit', (code) => {
