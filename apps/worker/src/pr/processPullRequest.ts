@@ -9,6 +9,7 @@ import { reviewNotes, summaryBody, toReviewComment } from './format';
 import { sinceLastReview } from './incremental';
 import { CONFIG_FILE, ignoreMatcher, mergePreferences, parseRepoConfig } from './repoConfig';
 import { askSecondReviewer, type SecondReviewer } from './secondReviewer';
+import { isPrivateCode } from './visibility';
 import { isPermanent, PermanentReviewError, recordCall, type Attempt } from '../processReview';
 
 export const CHECK_NAME = 'CodeSage';
@@ -154,7 +155,8 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const check = (review: PrReviewOutput) => checkFindings(review.findings, patches);
     const filter = (findings: PrFinding[]) =>
       applyQualityGate(findings, patches, { maxComments: deps.maxComments ?? 10, isReported: (f) => isAlreadyReported(toReviewComment(f), posted), isNew: since?.isNew });
-    const ai = await deps.runReview(input, { preferences, privateCode: repository.private, onCall, check });
+    const askGithub = () => deps.github.isPrivate(installationId, repo);
+    const ai = await deps.runReview(input, { preferences, privateCode: await isPrivateCode(repository.private, askGithub, log), onCall, check });
 
     let gate = filter(ai.object.findings);
     if (repository.secondReviewer) {
@@ -162,7 +164,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
         reviewer: deps.secondReviewer,
         preview,
         storedPrivate: repository.private,
-        isPrivate: () => deps.github.isPrivate(installationId, repo),
+        isPrivate: askGithub,
         mainReview: { provider: ai.provider, kept: gate.kept },
         input,
         preferences,

@@ -4,6 +4,7 @@ import type { Logger } from '@codesage/logger';
 import type { ReplyJobData } from '@codesage/queue';
 import { isPermanent, type Attempt } from '../processReview';
 import { selectFiles } from './files';
+import { isPrivateCode } from './visibility';
 import { CONFIG_FILE, ignoreMatcher, parseRepoConfig } from './repoConfig';
 
 /** Everything the job needs, passed in so tests can fake it. */
@@ -14,6 +15,8 @@ export interface AnswerDeps {
   takeQuota: (repositoryId: number) => Promise<'ok' | 'notice' | 'silent'>;
   github: {
     botLogin: string;
+    /** Asks GitHub; anything but a clear "public" counts as private. */
+    isPrivate: (installationId: number, repo: string) => Promise<boolean>;
     canWrite: (installationId: number, repo: string, login: string) => Promise<boolean>;
     repoFile: (installationId: number, repo: string, path: string) => Promise<string | null>;
     pullRequestFiles: (installationId: number, repo: string, number: number) => Promise<GithubPrFile[]>;
@@ -86,7 +89,7 @@ export async function answerQuestion(job: ReplyJobData, attempt: Attempt, deps: 
         thread: shown.map((c) => ({ author: c.user?.login === gh.botLogin ? 'CodeSage (you)' : (c.user?.login ?? 'unknown'), body: c.body.replace(/<!--[\s\S]*?-->/g, '').trim().slice(0, MAX_COMMENT_CHARS) })),
       },
       {
-        privateCode: repository.private,
+        privateCode: await isPrivateCode(repository.private, () => gh.isPrivate(installationId, repo), log),
         onCall: (call) => deps.saveCall(call, installation.organizationId).catch((err) => log.warn({ err: String(err) }, 'could not save the AI call')),
       },
     );

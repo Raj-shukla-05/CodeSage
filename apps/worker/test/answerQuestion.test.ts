@@ -17,6 +17,7 @@ function deps(over: Partial<AnswerDeps> = {}, gh: Partial<AnswerDeps['github']> 
     takeQuota: async () => 'ok',
     github: {
       botLogin: bot.login,
+      isPrivate: async () => false,
       canWrite: async () => true,
       repoFile: async () => null,
       pullRequestFiles: async () => [file('src/a.ts'), file('src/b.ts')],
@@ -46,6 +47,16 @@ describe('answerQuestion', () => {
       expect.objectContaining({ privateCode: true }),
     );
     expect(t.posted).toEqual([{ threadId: 10, body: 'Because @\u200bbob said so.\n\n<!-- codesage:reply=20 -->' }]);
+  });
+
+  it.each<[string, () => Promise<boolean>, boolean]>([
+    ['public', async () => false, false],
+    ['private since we last looked', async () => true, true],
+    ['unknown because GitHub fails', async () => Promise.reject(new Error('502')), true],
+  ])('keeps code from free models unless the repository is public: %s', async (_what, isPrivate, privateCode) => {
+    const t = deps({ loadRepository: async () => ({ private: false, repliesEnabled: true }) }, { isPrivate });
+    await expect(answerQuestion(job, first, t.d)).resolves.toBe('answered');
+    expect(t.answer).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ privateCode }));
   });
 
   it('answers in the main conversation with the whole diff and a link to the question', async () => {

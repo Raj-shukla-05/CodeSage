@@ -284,6 +284,17 @@ describe('processPullRequest', () => {
     expect(t.notes).toMatchObject([{ type: 'review_done', userId: 'u1' }]);
   });
 
+  it.each<[string, boolean, () => Promise<boolean>, boolean]>([
+    ['stored as private', true, async () => false, true],
+    ['public', false, async () => false, false],
+    ['private since we last looked', false, async () => true, true],
+    ['unknown because GitHub fails', false, async () => Promise.reject(new Error('502')), true],
+  ])('keeps code from free models unless the repository is public: %s', async (_what, stored, isPrivate, privateCode) => {
+    const t = deps({ loadRepository: async () => ({ private: stored, reviewMode: 'preview', secondReviewer: false }) }, { isPrivate });
+    await expect(processPullRequest('pr-9-1-abc', job, first, t.d)).resolves.toBe('done');
+    expect(t.runReview).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ privateCode }));
+  });
+
   it('preview mode saves the exact review and leaves GitHub untouched', async () => {
     const createCheckRun = vi.fn(async () => 55);
     const t = deps({ loadRepository: async () => ({ private: true, reviewMode: 'preview', secondReviewer: false }) }, { createCheckRun });
