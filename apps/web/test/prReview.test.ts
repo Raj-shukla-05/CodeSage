@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { numberPatch } from '@codesage/github';
-import { issueText, issuesByFile, matchesReview, parseSavedDiff, reviewLabel, severityCounts } from '../src/lib/prReview';
+import { issueText, issuesByFile, matchesReview, parseSavedDiff, reviewLabel, severityCounts, textParts } from '../src/lib/prReview';
 import type { Issue } from '../src/types';
 
 const issue = (over: Partial<Issue>): Issue => ({ type: 'bug', severity: 'low', line: 1, path: 'a.ts', description: 'x', recommendation: '', ...over });
@@ -23,6 +23,15 @@ describe('issues', () => {
   it('groups by file, worst file first, in line order', () => {
     const files = issuesByFile([issue({ line: 9 }), issue({ path: 'z.ts', severity: 'critical' }), issue({ line: 2 })]);
     expect(files.map((f) => [f.path, f.issues.map((i) => i.line)])).toEqual([['z.ts', [1]], ['a.ts', [2, 9]]]);
+  });
+  it('keeps the saved order for equally bad files, so leaked passwords stay first', () => {
+    const files = issuesByFile([issue({ path: 'settings.py', severity: 'high' }), issue({ path: 'requirements.txt', severity: 'high' }), issue({ path: 'a.ts' })]);
+    expect(files.map((f) => f.path)).toEqual(['settings.py', 'requirements.txt', 'a.ts']);
+  });
+  it('makes links only of the public security database', () => {
+    const osv = 'https://osv.dev/vulnerability/GHSA-x84v-xcm2-53pg';
+    expect(textParts(`\`requests\` is old. Details: ${osv}`)).toEqual([{ kind: 'code', text: 'requests' }, { kind: 'text', text: ' is old. Details: ' }, { kind: 'link', text: osv }]);
+    for (const text of ['https://evil.example/x', 'https://osv.dev.evil.example/vulnerability/x', 'http://osv.dev/vulnerability/x', 'javascript:alert(1)', 'a ` b']) expect(textParts(text)).toEqual([{ kind: 'text', text }]);
   });
   it('counts severities worst first', () => {
     expect(severityCounts([issue({}), issue({ severity: 'critical' }), issue({})])).toEqual([{ severity: 'critical', count: 1 }, { severity: 'low', count: 2 }]);

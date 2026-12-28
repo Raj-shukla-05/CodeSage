@@ -20,6 +20,24 @@ export function issueText(i: Pick<Issue, 'description' | 'path' | 'line'>): stri
   return i.path && i.description.startsWith(prefix) ? i.description.slice(prefix.length) : i.description;
 }
 
+export interface TextPart {
+  kind: 'text' | 'code' | 'link';
+  text: string;
+}
+
+/**
+ * Splits review text into plain text, `code` and links. Only links to the public database
+ * of security holes count: an AI can be talked into writing any other address.
+ */
+export const textParts = (text: string): TextPart[] =>
+  text
+    .split(/(`[^`]+`|https:\/\/osv\.dev\/vulnerability\/[\w-]+)/)
+    .filter(Boolean)
+    .map((part) => {
+      if (/^`[^`]+`$/.test(part)) return { kind: 'code', text: part.slice(1, -1) };
+      return { kind: /^https:\/\/osv\.dev\/vulnerability\/[\w-]+$/.test(part) ? 'link' : 'text', text: part };
+    });
+
 const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
 const rank = (s: Severity) => (SEVERITIES.includes(s) ? SEVERITIES.indexOf(s) : SEVERITIES.length);
 
@@ -27,7 +45,10 @@ const rank = (s: Severity) => (SEVERITIES.includes(s) ? SEVERITIES.indexOf(s) : 
 export const severityCounts = (issues: Issue[]) =>
   SEVERITIES.map((severity) => ({ severity, count: issues.filter((i) => i.severity === severity).length })).filter((c) => c.count > 0);
 
-/** Issues per file: the file with the worst issue first, then top to bottom inside each file. */
+/**
+ * Issues per file: the file with the worst issue first, then top to bottom inside each file.
+ * Equally bad files keep the order of the saved list, where the worker puts leaked passwords first.
+ */
 export function issuesByFile(issues: Issue[]): { path: string; issues: Issue[] }[] {
   const files = new Map<string, Issue[]>();
   for (const i of issues) {
@@ -37,7 +58,7 @@ export function issuesByFile(issues: Issue[]): { path: string; issues: Issue[] }
   const worst = (list: Issue[]) => Math.min(...list.map((i) => rank(i.severity)));
   return [...files]
     .map(([path, list]) => ({ path, issues: [...list].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)) }))
-    .sort((a, b) => worst(a.issues) - worst(b.issues) || a.path.localeCompare(b.path));
+    .sort((a, b) => worst(a.issues) - worst(b.issues));
 }
 
 export interface DiffRow {

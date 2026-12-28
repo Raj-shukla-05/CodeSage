@@ -5,12 +5,17 @@ import { CheckCircle2, ExternalLink, EyeOff, FileCode2, GitPullRequest, Send } f
 import { ApiError } from '@/api/reviewApi';
 import { useReview } from '@/context/ReviewContext';
 import type { Review, ToastType } from '@/types';
-import { issueText, issuesByFile, parseSavedDiff, severityCounts } from '@/lib/prReview';
+import { issueText, issuesByFile, parseSavedDiff, severityCounts, textParts } from '@/lib/prReview';
 import { usageLabel } from '@/lib/aiCost';
 import { formatDuration, issueLabel, timeAgo } from '@/lib/statsMath';
 
-/** Shows `code` in AI text as code. Plain React nodes, so nothing in the text can inject HTML. */
-const inlineCode = (text: string) => text.split(/`([^`]+)`/).map((part, n) => (n % 2 ? <code key={n} className="ap-pr__inline">{part}</code> : part));
+/** Shows `code` and links in review text. Plain React nodes, so nothing in the text can inject HTML. */
+const inlineCode = (text: string) =>
+  textParts(text).map((p, n) => {
+    if (p.kind === 'code') return <code key={n} className="ap-pr__inline">{p.text}</code>;
+    if (p.kind === 'link') return <a key={n} className="ap-pr__link" href={p.text} target="_blank" rel="noreferrer">{p.text}</a>;
+    return p.text;
+  });
 const Text = ({ children }: { children: string }) => <p>{inlineCode(children)}</p>;
 
 /** A review of a GitHub pull request: already posted, or a preview waiting to be published. */

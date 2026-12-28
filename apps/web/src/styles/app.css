@@ -492,6 +492,7 @@ a.ap-notif { color: inherit; text-decoration: none; }
 .ap-diff .is-flagged { background: rgba(217, 164, 65, .2); }
 .ap-diff .is-flagged .ap-diff__n { color: #e6bd6c; box-shadow: inset 3px 0 0 var(--warn); }
 .ap-pr__inline { padding: 1px 5px; border-radius: 4px; background: rgba(242, 216, 181, .1); color: #e6c79a; }
+.ap-pr__link { color: #F2D8B5; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .ap-table td.ap-cell-review { min-width: 170px; white-space: normal; overflow-wrap: break-word; line-height: 1.35; }
 .ap-cell-review small, .ap-cell-findings small { display: block; }
 .ap-elsewhere { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid rgba(242, 216, 181, .25); border-radius: 12px; background: rgba(242, 216, 181, .05); color: var(--text); font-size: 14px; }
