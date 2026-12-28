@@ -111,6 +111,13 @@ function locate(patch: ParsedPatch, f: PrFinding, window: number): { line: numbe
   return 'evidence_mismatch';
 }
 
+/** The same finding without the diff's "+" in front of its quoted lines, or null when it has none. */
+function withoutDiffMarks(f: PrFinding): PrFinding | null {
+  const lines = f.evidence.split('\n').filter((l) => l.trim());
+  if (lines.length === 0 || !lines.every((l) => /^\s*\+/.test(l))) return null;
+  return { ...f, evidence: lines.map((l) => l.replace(/^\s*\+/, '')).join('\n') };
+}
+
 /** Reasons that mean the AI got the code wrong (not just "already posted" or "unchanged line"). */
 const UNPROVEN: ReadonlySet<RejectedFinding['reason']> = new Set(['unknown_file', 'no_evidence', 'evidence_mismatch', 'not_in_diff']);
 
@@ -133,13 +140,20 @@ export function applyQualityGate(findings: PrFinding[], patches: Map<string, Par
   const valid: GatedFinding[] = [];
   const seen = new Set<string>();
 
-  for (const f of findings) {
+  for (const found of findings) {
+    let f = found;
     const patch = patches.get(f.path);
     if (!patch) {
       rejected.push({ finding: f, reason: 'unknown_file' });
       continue;
     }
-    const where = locate(patch, f, window);
+    let where = locate(patch, f, window);
+    // Only when the quote as given isn't in the code: a line of code can start with "+" too.
+    const unmarked = where === 'evidence_mismatch' ? withoutDiffMarks(f) : null;
+    if (unmarked) {
+      f = unmarked;
+      where = locate(patch, f, window);
+    }
     if (typeof where === 'string') {
       rejected.push({ finding: f, reason: where });
       continue;

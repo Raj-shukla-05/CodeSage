@@ -46,6 +46,16 @@ describe('quality gate', () => {
     expect(kept[0].line).toBe(2);
   });
 
+  it('accepts evidence copied with the "+" of the diff, but not made-up code behind one', () => {
+    const { kept, rejected } = applyQualityGate(
+      [finding({ evidence: '+   const user = users.find(u => u.id = id);\n+   return user.name;', endLine: 3 }), finding({ evidence: '+ eval(userInput)' })],
+      patches,
+    );
+    expect(kept).toMatchObject([{ line: 2, endLine: 3 }]);
+    expect(kept[0].evidence).not.toContain('+');
+    expect(rejected.map((r) => r.reason)).toEqual(['evidence_mismatch']);
+  });
+
   it('rejects made-up evidence, unknown files, lines outside the diff and context-only lines', () => {
     const { kept, rejected } = applyQualityGate(
       [
