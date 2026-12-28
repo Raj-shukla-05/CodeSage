@@ -68,7 +68,7 @@ pnpm db:up          # docker compose up -d (Postgres + Redis)
 pnpm db:migrate     # prisma migrate dev (packages/db)
 pnpm dev            # web (:3000) + worker; pnpm dev:web / pnpm dev:worker separately
 pnpm build | pnpm test | pnpm typecheck
-pnpm eval           # review quality on test PRs, real Gemini calls (--only <id>, --tune, --fresh, --save-baseline)
+pnpm eval           # review quality on test PRs, real Gemini calls (--only <id>, --tune, --model <gemini model>, --fresh, --save-baseline)
 ```
 
 Env: `apps/web/.env.local` (template `apps/web/.env.example`; the worker reads the same file) and `packages/db/.env` (DATABASE_URL for the Prisma CLI).

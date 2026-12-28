@@ -8,6 +8,8 @@ import type { ProviderId } from './providers';
  */
 const PRICES: Record<string, { input: number; output: number }> = {
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
+  // Price from 2027-01-01 (half of this until then); only used to compare models so far.
+  'gemini-3.8-flash': { input: 1.5, output: 7.5 },
   // Groq, paid plan only (https://console.groq.com/docs/models)
   'openai/gpt-oss-120b': { input: 0.33, output: 0.71 },
   'qwen/qwen3.8-27b': { input: 0.8, output: 4 },

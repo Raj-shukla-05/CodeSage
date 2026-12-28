@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { resolveModels } from '@codesage/ai';
+import { resolveModels, ReviewError } from '@codesage/ai';
 import pino from 'pino';
 import { loadCases } from './cases';
 import { meterModel, RequestCapError, type SavedAnswer } from './model';
@@ -12,6 +12,8 @@ import { runCase } from './runCase';
 
 // Gemini's free plan allows 15 requests a minute and 500 a day. The gap covers retries too, so this is 12 a minute at most.
 const GAP_MS = 5_000;
+// Other Gemini models (--model) allow as few as 5 a minute.
+const OTHER_MODEL_GAP_MS = 13_000;
 const MAX_REQUESTS = 40;
 const WAITS_MS = [60_000, 120_000];
 
@@ -19,7 +21,7 @@ const WAITS_MS = [60_000, 120_000];
 const { values: args } = parseArgs({
   // `pnpm eval -- --only x` passes the "--" on.
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, 'save-baseline': { type: 'boolean' } },
+  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, model: { type: 'string' }, 'save-baseline': { type: 'boolean' } },
 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,11 +29,11 @@ const answers = join(here, '.answers');
 const baselineFile = join(here, 'baseline.json');
 mkdirSync(answers, { recursive: true });
 
-const resolved = resolveModels(process.env, 'pr').find((m) => m.provider === 'gemini');
+const resolved = resolveModels(args.model ? { ...process.env, GEMINI_MODEL: args.model } : process.env, 'pr').find((m) => m.provider === 'gemini');
 if (!resolved) throw new Error('GEMINI_API_KEY is not set, or gemini is missing from AI_ORDER_PR');
 const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || c.id.includes(args.only)) && !(args.tune && c.id.startsWith('holdout-')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
-if (args['save-baseline'] && (args.only || args.tune)) throw new Error('a baseline needs every test pull request: leave out --only and --tune');
+if (args['save-baseline'] && (args.only || args.tune || args.model)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune and --model');
 
 const file = (key: string) => join(answers, `${key}.json`);
 const meter = meterModel(resolved, {
@@ -39,7 +41,7 @@ const meter = meterModel(resolved, {
   write: (key, saved) => writeFileSync(file(key), JSON.stringify(saved)),
   now: Date.now,
   sleep: async (ms) => void (await sleep(ms)),
-  gapMs: GAP_MS,
+  gapMs: args.model ? OTHER_MODEL_GAP_MS : GAP_MS,
   maxRequests: MAX_REQUESTS,
 });
 const log = pino({ level: 'silent' });
@@ -57,7 +59,7 @@ for (const c of cases) {
       refusals = 0;
       break;
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = err instanceof ReviewError && err.causes[0] ? err.causes[0].message : err instanceof Error ? err.message : String(err);
       const { status } = meter.last();
       if (err instanceof RequestCapError || meter.requests() >= MAX_REQUESTS) {
         stopped = `stopped at the cap of ${MAX_REQUESTS} requests`;
