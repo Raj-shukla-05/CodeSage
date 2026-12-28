@@ -12,8 +12,8 @@ import { runCase } from './runCase';
 
 // Gemini's free plan allows 15 requests a minute and 500 a day. The gap covers retries too, so this is 12 a minute at most.
 const GAP_MS = 5_000;
-// Other Gemini models (--model) allow as few as 5 a minute.
-const OTHER_MODEL_GAP_MS = 13_000;
+// Other models (--model): some Gemini ones allow 5 requests a minute, Groq's free plan 8K tokens a minute (a review takes 2-3K).
+const OTHER_MODEL_GAP_MS = { gemini: 13_000, groq: 20_000 };
 const MAX_REQUESTS = 40;
 const WAITS_MS = [60_000, 120_000];
 
@@ -29,8 +29,12 @@ const answers = join(here, '.answers');
 const baselineFile = join(here, 'baseline.json');
 mkdirSync(answers, { recursive: true });
 
-const resolved = resolveModels(args.model ? { ...process.env, GEMINI_MODEL: args.model } : process.env, 'pr').find((m) => m.provider === 'gemini');
-if (!resolved) throw new Error('GEMINI_API_KEY is not set, or gemini is missing from AI_ORDER_PR');
+// --model is "groq:<model>" or a Gemini model. GROQ_PLAN only makes the report show paid prices: the test code is made up.
+const [, prefix, modelId] = /^(?:(gemini|groq):)?(.+)$/.exec(args.model ?? '') ?? [];
+const provider = prefix === 'groq' ? 'groq' : 'gemini';
+const env = modelId ? { ...process.env, [`${provider.toUpperCase()}_MODEL`]: modelId, GROQ_PLAN: 'paid', AI_ORDER_PR: provider } : process.env;
+const resolved = resolveModels(env, 'pr').find((m) => m.provider === provider);
+if (!resolved) throw new Error(`${provider.toUpperCase()}_API_KEY is not set, or ${provider} is missing from AI_ORDER_PR`);
 const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || c.id.includes(args.only)) && !(args.tune && c.id.startsWith('holdout-')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
 if (args['save-baseline'] && (args.only || args.tune || args.model)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune and --model');
@@ -41,7 +45,7 @@ const meter = meterModel(resolved, {
   write: (key, saved) => writeFileSync(file(key), JSON.stringify(saved)),
   now: Date.now,
   sleep: async (ms) => void (await sleep(ms)),
-  gapMs: args.model ? OTHER_MODEL_GAP_MS : GAP_MS,
+  gapMs: args.model ? OTHER_MODEL_GAP_MS[provider] : GAP_MS,
   maxRequests: MAX_REQUESTS,
 });
 const log = pino({ level: 'silent' });
@@ -65,15 +69,15 @@ for (const c of cases) {
         stopped = `stopped at the cap of ${MAX_REQUESTS} requests`;
       } else if (status === 429 || (status ?? 0) >= 500) {
         const wait = WAITS_MS[refusals++];
-        if (wait === undefined) stopped = `Gemini kept refusing (HTTP ${status})`;
+        if (wait === undefined) stopped = `${provider} kept refusing (HTTP ${status}): ${message}`;
         else {
           console.log(`${c.id}: HTTP ${status}, waiting ${wait / 1000} s`);
           await sleep(wait);
         }
-      } else if (status !== null && status >= 400) {
+      } else if (status !== null && status >= 400 && status !== 413) {
         stopped = `HTTP ${status}: ${message}`;
       } else {
-        // Timed out or answered in the wrong format: only this case is lost.
+        // Timed out, too large for the plan, or answered in the wrong format: only this case is lost.
         result.notMeasured.push({ id: c.id, reason: message });
         console.log(`${c.id}: ${message}`);
         break;

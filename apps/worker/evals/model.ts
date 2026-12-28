@@ -46,7 +46,9 @@ export function meterModel(resolved: ResolvedModel, deps: MeterDeps): Meter {
     const saved = deps.read(key);
     if (saved) {
       last = { durationMs: saved.durationMs, saved: true, status: null };
-      return saved.answer;
+      // Saved as JSON, which turns the date (sent by Groq, not by Gemini) into text.
+      const { response } = saved.answer;
+      return response?.timestamp ? { ...saved.answer, response: { ...response, timestamp: new Date(response.timestamp) } } : saved.answer;
     }
     if (requests >= deps.maxRequests) throw new RequestCapError(`stopped at the cap of ${deps.maxRequests} requests`);
     const wait = lastStart + deps.gapMs - deps.now();

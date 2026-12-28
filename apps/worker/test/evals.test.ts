@@ -72,7 +72,7 @@ describe('eval model wrapper', () => {
     const doGenerate = vi.fn(async (_options: unknown) => ({ text: '{}' }));
     const sleep = vi.fn(async (ms: number) => void (now += ms));
     const resolved = { provider: 'gemini', modelId: 'm', model: { doGenerate, provider: 'p' } } as unknown as ResolvedModel;
-    const meter = meterModel(resolved, { read: (k) => store.get(k) ?? null, write: (k, v) => void store.set(k, v), now: () => now, sleep, gapMs: 10_000, maxRequests });
+    const meter = meterModel(resolved, { read: (k) => store.get(k) ?? null, write: (k, v) => void store.set(k, JSON.parse(JSON.stringify(v)) as SavedAnswer), now: () => now, sleep, gapMs: 10_000, maxRequests });
     const ask = (prompt: string) => meter.model.model.doGenerate({ prompt, abortSignal: new AbortController().signal } as never);
     return { ask, doGenerate, sleep, meter };
   };
@@ -85,6 +85,14 @@ describe('eval model wrapper', () => {
     expect(t.sleep.mock.calls).toEqual([[10_000]]);
     expect(t.meter.requests()).toBe(2);
     expect(t.meter.last().saved).toBe(true);
+  });
+
+  it('gives a date back as a date after saving it as JSON', async () => {
+    const t = setup();
+    t.doGenerate.mockResolvedValueOnce({ text: '{}', response: { timestamp: new Date(5) } } as never);
+    await t.ask('a');
+    expect((await t.ask('a')).response?.timestamp).toEqual(new Date(5));
+    expect(t.meter.requests()).toBe(1);
   });
 
   it('stops at the cap, failed requests included, and saves no failures', async () => {
