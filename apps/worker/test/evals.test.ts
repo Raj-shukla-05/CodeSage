@@ -112,21 +112,31 @@ describe('two reviewers and a checker', () => {
   const raw = (over: Partial<PrFinding> = {}): PrFinding => ({ path: 'a.ts', line: 3, severity: 'critical', category: 'bug', title: 'T', explanation: 'E', evidence: 'x', ...over });
 
   it('only sends on what the first reviewer did not say at the same place', () => {
-    const first = [comment({ line: 3, endLine: 5 })];
-    const far = comment({ line: 9, endLine: 9 });
-    const otherKind = comment({ category: 'security' });
-    expect(onlyIn([comment({ line: 6, endLine: 6 }), far, otherKind], first)).toEqual([far, otherKind]);
+    const text = 'Loop skips the last item';
+    const first = [comment({ line: 3, endLine: 5, text })];
+    const far = comment({ line: 9, endLine: 9, text });
+    const otherKind = comment({ category: 'security', text });
+    expect(onlyIn([comment({ line: 6, endLine: 6, text }), far, otherKind], first)).toEqual([far, otherKind]);
+  });
+
+  it('sends on a different problem on the same line', () => {
+    const first = [comment({ text: 'Redis expiration resets on every failed login attempt. An attacker can keep an account locked.' })];
+    const units = comment({ text: 'Expiration time uses minutes but Redis expects seconds. The lock ends far too early.' });
+    const repeat = comment({ text: 'Expiration resets with each failed login. The account stays locked for good.' });
+    expect(onlyIn([units, repeat], first)).toEqual([units]);
   });
 
   it('keeps only a clear yes, with the severity of the checker', () => {
-    const reports = ['A', 'B', 'C'].map((t) => comment({ text: `${t}. E` }));
+    const reports = ['A', 'B', 'C', 'D', 'E'].map((t) => comment({ text: `${t}. E` }));
     const verdicts = [
-      { id: 0, reasoning: 'r', verdict: 'real' as const, severity: 'medium' as const },
-      { id: 1, reasoning: 'r', verdict: 'not_real' as const, severity: 'high' as const },
+      { id: 0, reasoning: 'r', trigger: 'normal_use' as const, promise: 'p', verdict: 'real' as const, severity: 'medium' as const },
+      { id: 1, reasoning: 'r', trigger: 'normal_use' as const, promise: 'p', verdict: 'not_real' as const, severity: 'high' as const },
+      { id: 4, reasoning: 'r', trigger: 'normal_use' as const, promise: 'None.', verdict: 'real' as const, severity: 'low' as const },
+      { id: 3, reasoning: 'r', trigger: 'own_code_misuse' as const, promise: 'p', verdict: 'real' as const, severity: 'high' as const },
     ];
-    const { approved, judged } = applyVerdicts(reports, verdicts, ['A', 'B', 'C'].map((title) => raw({ title })));
+    const { approved, judged } = applyVerdicts(reports, verdicts, ['A', 'B', 'C', 'D', 'E'].map((title) => raw({ title })));
     expect(approved).toEqual([raw({ title: 'A', severity: 'medium' })]);
-    expect(judged.map((j) => j.verdict)).toEqual(['real', 'not_real', 'no_answer']);
+    expect(judged.map((j) => j.verdict)).toEqual(['real', 'not_real', 'no_answer', 'own_code_misuse', 'no_promise']);
   });
 
   it('puts approved findings through the real filter, and asks nothing when there is nothing to check', async () => {
@@ -138,7 +148,7 @@ describe('two reviewers and a checker', () => {
     const answers: Record<string, PrFinding[]> = { one: [found(skip!, 'first page skipped')], two: [found(size!, 'limit is a minimum'), { ...found(size!, 'made up'), category: 'security', evidence: 'nope()' }] };
     const run: typeof runCase = (x, model, log, review) =>
       runCase(x, model, log, review ?? (async () => ({ object: { summary: '', findings: answers[model.modelId]! }, provider: 'gemini', model: 'm', inputTokens: 0, outputTokens: 0, durationMs: 0 })));
-    const check = vi.fn(async () => [{ id: 0, reasoning: '', verdict: 'real' as const, severity: 'high' as const }]);
+    const check = vi.fn(async () => [{ id: 0, reasoning: '', trigger: 'normal_use' as const, promise: 'p', verdict: 'real' as const, severity: 'high' as const }]);
     const log = pino({ level: 'silent' });
     const both = await runPair(c, byModel('one'), byModel('two'), log, { run, check });
     expect(both.score.expected.map((e) => e.status)).toEqual(['posted', 'posted']);
