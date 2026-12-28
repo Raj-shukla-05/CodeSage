@@ -1,4 +1,4 @@
-import type { AiCall, GenerateResult, PrReviewInput, PrReviewOutput, ReviewPreferences, Verdict } from '@codesage/ai';
+import type { AiCall, GenerateResult, PrFinding, PrReviewInput, PrReviewOutput, ReviewPreferences, Verdict } from '@codesage/ai';
 import { isAlreadyReported, issuesCheck, numberPatch, parsePatch, postDraft, reviewMarker, type GithubPrFile, type GithubReviewInput, type ParsedPatch, type PostedComment, type ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import type { PullRequestJobData } from '@codesage/queue';
@@ -8,6 +8,7 @@ import { selectFiles } from './files';
 import { reviewNotes, summaryBody, toReviewComment } from './format';
 import { sinceLastReview } from './incremental';
 import { CONFIG_FILE, ignoreMatcher, mergePreferences, parseRepoConfig } from './repoConfig';
+import { askSecondReviewer, type SecondReviewer } from './secondReviewer';
 import { isPermanent, PermanentReviewError, recordCall, type Attempt } from '../processReview';
 
 export const CHECK_NAME = 'CodeSage';
@@ -15,7 +16,7 @@ export const CHECK_NAME = 'CodeSage';
 /** Everything the job needs, passed in so tests can fake it. */
 export interface PrDeps {
   loadInstallation: (id: number) => Promise<{ organizationId: string; installedById: string | null; suspended: boolean } | null>;
-  loadRepository: (id: number) => Promise<{ private: boolean; reviewMode: string } | null>;
+  loadRepository: (id: number) => Promise<{ private: boolean; reviewMode: string; secondReviewer: boolean } | null>;
   loadPreferences: (organizationId: string) => Promise<ReviewPreferences | null>;
   /** Creates the review row for this PR commit, or returns the existing one (job retries). */
   upsertReview: (externalId: string, data: Record<string, unknown>) => Promise<{ id: string; status: string }>;
@@ -24,6 +25,8 @@ export interface PrDeps {
   lastPostedSha: (job: PullRequestJobData, organizationId: string) => Promise<string | null>;
   github: {
     pullRequestHead: (installationId: number, repo: string, number: number) => Promise<string>;
+    /** Asks GitHub; anything but a clear "public" counts as private. */
+    isPrivate: (installationId: number, repo: string) => Promise<boolean>;
     changesSince: (installationId: number, repo: string, base: string, head: string) => Promise<GithubPrFile[] | null>;
     /** A file on the default branch; null when it doesn't exist. */
     repoFile: (installationId: number, repo: string, path: string) => Promise<string | null>;
@@ -39,6 +42,8 @@ export interface PrDeps {
     ) => Promise<void>;
   };
   runReview: (input: PrReviewInput, opts: { preferences: ReviewPreferences | null; privateCode: boolean; onCall: (call: AiCall) => Promise<void>; check: (review: PrReviewOutput) => Verdict }) => Promise<GenerateResult<PrReviewOutput>>;
+  /** Used where repositories switched it on; null when this server has no second model. */
+  secondReviewer: SecondReviewer | null;
   /** Saves what one AI call used and cost */
   saveCall: (call: AiCall, review: { id: string; organizationId: string }) => Promise<unknown>;
   notify: (n: NotificationInput) => Promise<unknown>;
@@ -144,17 +149,32 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
 
     const preferences = mergePreferences(await deps.loadPreferences(installation.organizationId), config);
     const patches = new Map<string, ParsedPatch>(toReview.map((f) => [f.filename, parsePatch(f.patch)]));
-    const ai = await deps.runReview(
-      { title: job.title, files: since ? numbered.map((f) => ({ ...f, newLines: since.ranges(f.path) })) : numbered },
-      {
-        preferences,
-        privateCode: repository.private,
-        onCall: (call) => recordCall(deps, call, { id: row.id, organizationId: installation.organizationId }),
-        check: (review) => checkFindings(review.findings, patches),
-      },
-    );
+    const input: PrReviewInput = { title: job.title, files: since ? numbered.map((f) => ({ ...f, newLines: since.ranges(f.path) })) : numbered };
+    const onCall = (call: AiCall) => recordCall(deps, call, { id: row.id, organizationId: installation.organizationId });
+    const check = (review: PrReviewOutput) => checkFindings(review.findings, patches);
+    const filter = (findings: PrFinding[]) =>
+      applyQualityGate(findings, patches, { maxComments: deps.maxComments ?? 10, isReported: (f) => isAlreadyReported(toReviewComment(f), posted), isNew: since?.isNew });
+    const ai = await deps.runReview(input, { preferences, privateCode: repository.private, onCall, check });
 
-    const gate = applyQualityGate(ai.object.findings, patches, { maxComments: deps.maxComments ?? 10, isReported: (f) => isAlreadyReported(toReviewComment(f), posted), isNew: since?.isNew });
+    let gate = filter(ai.object.findings);
+    if (repository.secondReviewer) {
+      const second = await askSecondReviewer({
+        reviewer: deps.secondReviewer,
+        preview,
+        storedPrivate: repository.private,
+        isPrivate: () => deps.github.isPrivate(installationId, repo),
+        mainReview: { provider: ai.provider, kept: gate.kept },
+        input,
+        preferences,
+        gate: filter,
+        check,
+        onCall,
+        onError: warn(log, 'second reviewer failed, using the normal review'),
+      });
+      if (second.approved.length) gate = filter([...ai.object.findings, ...second.approved]);
+      const added = gate.kept.filter((f) => second.approved.some((s) => s.fingerprint === f.fingerprint)).length;
+      extra.push(second.model ? `Second reviewer (${second.model}): ${added ? `added ${added} issue${added === 1 ? '' : 's'}` : 'nothing to add'}` : `Second reviewer not used: ${second.skipped}`);
+    }
     const rejectedAs = (reason: string) => gate.rejected.filter((r) => r.reason === reason).length;
     const alreadyPosted = rejectedAs('already_posted');
     const oldCode = rejectedAs('old_code');
@@ -171,14 +191,14 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     };
 
     const marker = `\n${reviewMarker(row.id)}`;
-    const check = { ...issuesCheck(gate.kept.map((f) => f.severity), alreadyPosted), summary: ai.object.summary };
+    const checkRun = { ...issuesCheck(gate.kept.map((f) => f.severity), alreadyPosted), summary: ai.object.summary };
     const draft: ReviewDraft = {
       repositoryId: job.repositoryId,
       headSha,
       body: summaryBody(summaryInput) + marker,
       fallbackBody: summaryBody({ ...summaryInput, inlineFallback: gate.kept }) + marker,
       comments: gate.kept.map(toReviewComment),
-      check: { ...check, detailsUrl },
+      check: { ...checkRun, detailsUrl },
       alreadyReported: alreadyPosted,
     };
     const githubUrl = preview
@@ -212,7 +232,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       ...(preview ? { publishState: 'preview', githubDraft: draft } : {}),
     });
 
-    await finishCheck(check);
+    await finishCheck(checkRun);
     await tell((preview ? reviewPreviewNotification : reviewDoneNotification)(row.id, label, issues));
     log.info(
       { repo, pr: number, provider: ai.provider, model: ai.model, ms: ai.durationMs, found: ai.object.findings.length, preview, kept: gate.kept.length, rejected: gate.rejected.length },

@@ -33,7 +33,7 @@ const RANK = { low: 0, medium: 1, high: 2, critical: 3 } as const;
 /** Models are often a line or two off. */
 const NEARBY = 2;
 
-export const toComment = (f: PrFinding): Comment => ({
+export const toComment = (f: Omit<PrFinding, 'evidence' | 'suggestion'>): Comment => ({
   path: f.path,
   line: f.line,
   endLine: Math.max(f.line, f.endLine ?? f.line),

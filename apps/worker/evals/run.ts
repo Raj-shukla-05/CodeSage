@@ -8,8 +8,8 @@ import pino from 'pino';
 import { loadCases } from './cases';
 import { meterModel, RequestCapError, type LastAnswer, type SavedAnswer } from './model';
 import { report, type CaseResult, type EvalResult } from './report';
-import { runPair, type PairRun } from './pair';
-import { runCase, type CaseRun } from './runCase';
+import { runCase } from './runCase';
+import { createSecondReviewer } from '../src/pr/secondReviewer';
 
 // Gemini's free plan allows 15 requests a minute and 500 a day. The gap covers retries too, so this is 12 a minute at most.
 const GAP_MS = 5_000;
@@ -60,6 +60,8 @@ const metered = ({ resolved, gapMs }: ReturnType<typeof pick>) => meterModel(res
 });
 const meter = metered(main);
 const second = other && metered(other);
+const secondReviewer = createSecondReviewer(meter.model, second?.model ?? null);
+if (second && !secondReviewer) throw new Error('--second must be from another provider than the main model');
 const requests = () => meter.requests() + (second?.requests() ?? 0);
 const log = pino({ level: 'silent' });
 const result: EvalResult = { date: new Date().toISOString().slice(0, 10), model: other ? `${main.resolved.modelId} + ${other.resolved.modelId}, checked by the first` : main.resolved.modelId, cases: [], notMeasured: [] };
@@ -70,12 +72,12 @@ for (const c of cases) {
   while (!stopped) {
     try {
       done = [];
-      const run: CaseRun & Partial<PairRun> = second ? await runPair(c, meter.model, second.model, log) : await runCase(c, meter.model, log);
+      const run = await runCase(c, meter.model, log, { second: secondReviewer });
       const durationMs = done.reduce((n, d) => n + d.durationMs, 0);
       const saved = done.every((d) => d.saved);
       result.cases.push({ ...run.score, costUsd: run.costUsd, durationMs } satisfies CaseResult);
       console.log(`${c.id}: ${saved ? 'saved answer' : `${(durationMs / 1000).toFixed(1)} s`}`);
-      for (const j of run.judged ?? []) console.log(`  ${j.verdict}: ${j.report.path}:${j.report.line} ${j.report.title}\n    ${j.reasoning}`);
+      for (const j of run.judged) console.log(`  ${j.verdict}: ${j.report.path}:${j.report.line} ${j.report.title}\n    ${j.reasoning}`);
       refusals = 0;
       break;
     } catch (err) {

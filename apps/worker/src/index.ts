@@ -1,6 +1,6 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { prisma, type Prisma } from '@codesage/db';
-import { answerPrQuestion, resolveEscalation, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
+import { answerPrQuestion, resolveEscalation, resolveModels, resolveSecondReviewer, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
 import { checkLimits, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type PullRequestJobData, type FeedbackJobData, type PrCommentJob, type ReplyJobData, type ReviewJobData } from '@codesage/queue';
@@ -10,6 +10,7 @@ import { PermanentReviewError, processReview } from './processReview';
 import { collectFeedback } from './pr/collectFeedback';
 import { answerQuestion } from './pr/answerQuestion';
 import { processPullRequest } from './pr/processPullRequest';
+import { createSecondReviewer } from './pr/secondReviewer';
 
 const log = createLogger('worker');
 const env = loadEnv();
@@ -60,6 +61,11 @@ const escalation = resolveEscalation(process.env);
 if (escalation) log.info({ provider: escalation.provider, model: escalation.modelId }, 'poor answers get a second opinion');
 else if (process.env.AI_ESCALATION_MODEL) log.warn('AI_ESCALATION_MODEL is ignored: use "provider:model", with that provider\'s key set and not a free model');
 
+const secondModel = resolveSecondReviewer(process.env);
+const secondReviewer = createSecondReviewer(resolveModels(process.env, 'pr')[0], secondModel);
+if (secondReviewer) log.info({ provider: secondModel?.provider, model: secondModel?.modelId }, 'second reviewer available for public repositories');
+else if (process.env.AI_SECOND_REVIEWER && process.env.AI_SECOND_REVIEWER !== 'none') log.warn('AI_SECOND_REVIEWER is ignored: use "provider:model", with that provider\'s key set and not the main provider');
+
 worker.on('ready', () => log.info({ queue: REVIEW_QUEUE, concurrency: env.WORKER_CONCURRENCY }, 'worker ready'));
 worker.on('error', (err) => log.error({ err: err.message }, 'worker error'));
 
@@ -105,7 +111,7 @@ const prWorker = new Worker<PullRequestJobData>(
           const installer = row.installedById ? await prisma.user.findUnique({ where: { id: row.installedById }, select: { id: true } }) : null;
           return { organizationId: row.organizationId, installedById: installer?.id ?? null, suspended: row.suspendedAt !== null };
         },
-        loadRepository: (id) => prisma.githubRepository.findUnique({ where: { id }, select: { private: true, reviewMode: true } }),
+        loadRepository: (id) => prisma.githubRepository.findUnique({ where: { id }, select: { private: true, reviewMode: true, secondReviewer: true } }),
         loadPreferences,
         upsertReview: (externalId, data) =>
           prisma.review.upsert({
@@ -125,6 +131,7 @@ const prWorker = new Worker<PullRequestJobData>(
         },
         github,
         runReview: (input, opts) => reviewPullRequest(input, opts),
+        secondReviewer,
         saveCall: saveCall('pr'),
         notify: (n) => notify(n, { publisher, log }),
         log: jobLog,

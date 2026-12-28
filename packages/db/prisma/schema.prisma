@@ -283,6 +283,8 @@ model GithubRepository {
   reviewMode     String             @default("preview")
   /// Answer /codesage questions in pull request comments. Separate from reviewMode: answers are posted without approval.
   repliesEnabled Boolean            @default(false)
+  /// Another model reviews too and the main one judges what only it found. Public repositories in preview mode only: the worker checks.
+  secondReviewer Boolean            @default(false)
   syncedAt       DateTime           @default(now())
 
   @@index([installationId])

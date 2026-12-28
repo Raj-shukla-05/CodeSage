@@ -189,6 +189,12 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       return out.slice(0, maxFiles);
     },
 
+    /** Whether the repository is private right now. Anything but a clear "public" counts as private. */
+    async isPrivate(installationId: number, repo: string): Promise<boolean> {
+      const auth = `token ${await installationToken(installationId)}`;
+      return (await call<{ private?: boolean }>(`/repos/${repo}`, auth)).private !== false;
+    },
+
     /** Text of one file on the default branch, or null when it doesn't exist. */
     async repoFile(installationId: number, repo: string, path: string): Promise<string | null> {
       const auth = `token ${await installationToken(installationId)}`;

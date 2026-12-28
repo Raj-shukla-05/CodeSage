@@ -240,13 +240,14 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
   }));
   const d: PrDeps = {
     loadInstallation: async () => ({ organizationId: 'org1', installedById: 'u1', suspended: false }),
-    loadRepository: async () => ({ private: true, reviewMode: 'auto' }),
+    loadRepository: async () => ({ private: true, reviewMode: 'auto', secondReviewer: false }),
     loadPreferences: async () => null,
     upsertReview: async () => ({ id: 'r1', status: 'queued' }),
     updateReview: async (_id, data) => void updates.push(data),
     lastPostedSha: async () => null,
     github: {
       repoFile: async () => null,
+      isPrivate: async () => false,
       pullRequestHead: async () => job.headSha,
       changesSince: async () => null,
       pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 3, deletions: 1, changes: 4, patch }],
@@ -260,6 +261,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
       ...gh,
     },
     runReview,
+    secondReviewer: null,
     saveCall: async () => {},
     notify: async (n) => void notes.push(n),
     log: pino({ level: 'silent' }),
@@ -284,7 +286,7 @@ describe('processPullRequest', () => {
 
   it('preview mode saves the exact review and leaves GitHub untouched', async () => {
     const createCheckRun = vi.fn(async () => 55);
-    const t = deps({ loadRepository: async () => ({ private: true, reviewMode: 'preview' }) }, { createCheckRun });
+    const t = deps({ loadRepository: async () => ({ private: true, reviewMode: 'preview', secondReviewer: false }) }, { createCheckRun });
     await expect(processPullRequest('pr-9-1-abc', job, first, t.d)).resolves.toBe('done');
     expect(t.reviews).toEqual([]);
     expect(createCheckRun).not.toHaveBeenCalled();
@@ -347,7 +349,7 @@ describe('processPullRequest', () => {
   });
 
   describe('.codesage.yml', () => {
-    const withConfig = (text: string, mode = 'auto') => deps({ loadRepository: async () => ({ private: false, reviewMode: mode }) }, { repoFile: async () => text });
+    const withConfig = (text: string, mode = 'auto') => deps({ loadRepository: async () => ({ private: false, reviewMode: mode, secondReviewer: false }) }, { repoFile: async () => text });
 
     it('adds its strictness and rules to the workspace settings', async () => {
       const t = withConfig('strictness: strict\nrules: Money is in cents.');

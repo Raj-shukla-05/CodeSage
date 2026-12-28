@@ -12,6 +12,8 @@ const schema = z
     AI_ORDER_PR: z.string().optional(),
     /** "provider:model", asked once when an answer is poor. Used by the worker. */
     AI_ESCALATION_MODEL: z.string().optional(),
+    /** "provider:model" or "none": reviews public pull requests too, where switched on. Used by the worker. */
+    AI_SECOND_REVIEWER: z.string().optional(),
     GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().optional(),
     GEMINI_FALLBACK_MODEL: z.string().optional(),

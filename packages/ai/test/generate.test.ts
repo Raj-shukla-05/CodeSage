@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { generateWithFallback } from '../src/generate';
 import { costUsd } from '../src/pricing';
 import { checkReview } from '../src/quality';
-import { resolveEscalation } from '../src/providers';
+import { resolveEscalation, resolveSecondReviewer } from '../src/providers';
 import type { ResolvedModel } from '../src/providers';
 import type { AiCall } from '../src/usage';
 
@@ -98,6 +98,12 @@ describe('quality switch', () => {
     for (const v of ['', 'claude', 'openai:gpt', 'openrouter:openrouter/free', 'openrouter:vendor/x:free']) {
       expect(resolveEscalation({ ...env, AI_ESCALATION_MODEL: v })).toBeNull();
     }
+  });
+  it('reads AI_SECOND_REVIEWER: Groq by default, free models allowed, "none" switches it off', () => {
+    expect(resolveSecondReviewer({ GROQ_API_KEY: 'g' })).toMatchObject({ provider: 'groq', modelId: 'openai/gpt-oss-120b', free: true });
+    expect(resolveSecondReviewer({ GROQ_API_KEY: 'g', OPENAI_API_KEY: 'o', AI_SECOND_REVIEWER: 'openai:gpt-4.1-mini' })).toMatchObject({ provider: 'openai' });
+    expect(resolveSecondReviewer({ GROQ_API_KEY: 'g', AI_SECOND_REVIEWER: 'none' })).toBeNull();
+    expect(resolveSecondReviewer({})).toBeNull();
   });
 });
 

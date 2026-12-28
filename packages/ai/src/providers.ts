@@ -143,18 +143,29 @@ const resolve = (cfg: ProviderConfig, env: NodeJS.ProcessEnv, modelId: string): 
   free: isFreeModel(cfg.id, modelId) || Boolean(cfg.freePlan?.(env)),
 });
 
+/** One model written as "provider:model"; null when that provider isn't switched on. */
+function resolveChoice(env: NodeJS.ProcessEnv, choice: string | undefined): ResolvedModel | null {
+  const [, id = '', modelId = ''] = /^\s*(\w+):(.+?)\s*$/.exec(choice ?? '') ?? [];
+  const provider = id.toLowerCase();
+  return isProvider(provider) && env[PROVIDERS[provider].enableEnv] ? resolve(PROVIDERS[provider], env, modelId) : null;
+}
+
 /**
  * The stronger model asked once when an answer is poor: AI_ESCALATION_MODEL as
  * "provider:model". Null when unset, unusable (no key), or free: free models are
  * picked at random and may log prompts, so they are never the stronger choice.
  */
 export function resolveEscalation(env: NodeJS.ProcessEnv): ResolvedModel | null {
-  const [, id = '', modelId = ''] = /^\s*(\w+):(.+?)\s*$/.exec(env.AI_ESCALATION_MODEL ?? '') ?? [];
-  const provider = id.toLowerCase();
-  if (!isProvider(provider) || !env[PROVIDERS[provider].enableEnv] ) return null;
-  const model = resolve(PROVIDERS[provider], env, modelId);
-  return model.free ? null : model;
+  const model = resolveChoice(env, env.AI_ESCALATION_MODEL);
+  return model?.free ? null : model;
 }
+
+/**
+ * The model that reviews public pull requests as well, where a repository switched it on:
+ * AI_SECOND_REVIEWER as "provider:model". Groq's when unset (needs GROQ_API_KEY), "none" for nobody.
+ */
+export const resolveSecondReviewer = (env: NodeJS.ProcessEnv): ResolvedModel | null =>
+  resolveChoice(env, env.AI_SECOND_REVIEWER?.trim() || `groq:${PROVIDERS.groq.defaultModel}`);
 
 /**
  * Models to try, in order. Providers that aren't switched on (no key / no model)

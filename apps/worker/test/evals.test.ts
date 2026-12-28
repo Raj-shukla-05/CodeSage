@@ -5,9 +5,9 @@ import type { PrFinding, ResolvedModel } from '@codesage/ai';
 import { parsePatch } from '@codesage/github';
 import { loadCases, spotLines, type EvalCase } from '../evals/cases';
 import { meterModel, RequestCapError, type SavedAnswer } from '../evals/model';
-import { runPair } from '../evals/pair';
 import { report } from '../evals/report';
 import { runCase } from '../evals/runCase';
+import type { SecondReviewer } from '../src/pr/secondReviewer';
 import { scoreCase, totals, type Comment } from '../evals/score';
 
 const cases = loadCases(join(__dirname, '../evals/cases'));
@@ -115,17 +115,19 @@ describe('two reviewers and a checker', () => {
     const code = c.after.get('src/orders/listOrders.ts')!.split('\n');
     const [size, skip] = c.expected.map((e) => spotLines(c, e)[0]!).reverse();
     const found = (line: number, title: string) => raw({ path: 'src/orders/listOrders.ts', line, title, evidence: code[line - 1]! });
-    const byModel = (id: string) => ({ provider: 'gemini', modelId: id }) as unknown as ResolvedModel;
-    const answers: Record<string, PrFinding[]> = { one: [found(skip!, 'first page skipped')], two: [found(size!, 'limit is a minimum'), { ...found(size!, 'made up'), category: 'security', evidence: 'nope()' }] };
-    const run: typeof runCase = (x, model, log, review) =>
-      runCase(x, model, log, review ?? (async () => ({ object: { summary: '', findings: answers[model.modelId]! }, provider: 'gemini', model: 'm', inputTokens: 0, outputTokens: 0, durationMs: 0 })));
-    const check = vi.fn(async () => [{ id: 0, reasoning: '', trigger: 'normal_use' as const, promise: 'p', verdict: 'real' as const, severity: 'high' as const }]);
+    const answer = (findings: PrFinding[]) => async () => ({ object: { summary: '', findings }, provider: 'gemini' as const, model: 'm', inputTokens: 0, outputTokens: 0, durationMs: 0 });
     const log = pino({ level: 'silent' });
-    const both = await runPair(c, byModel('one'), byModel('two'), log, { run, check });
+    const first = [found(skip!, 'first page skipped')];
+    const judge = vi.fn(async () => [{ id: 0, reasoning: '', trigger: 'normal_use' as const, promise: 'p', verdict: 'real' as const, severity: 'high' as const }]);
+    const run = (second: PrFinding[], over: Partial<SecondReviewer> = {}) =>
+      runCase(c, {} as ResolvedModel, log, { review: answer(first), second: { mainProvider: 'gemini', review: answer(second), judge, ...over } });
+    const both = await run([found(size!, 'limit is a minimum'), { ...found(size!, 'made up'), category: 'security', evidence: 'nope()' }]);
     expect(both.score.expected.map((e) => e.status)).toEqual(['posted', 'posted']);
     expect(both.judged).toHaveLength(1);
-    await runPair(c, byModel('one'), byModel('one'), log, { run, check });
-    expect(check).toHaveBeenCalledTimes(1);
+    await run(first);
+    expect(judge).toHaveBeenCalledTimes(1);
+    // The job would go on alone; a score must not hide that.
+    await expect(run([], { review: async () => Promise.reject(new Error('429')) })).rejects.toThrow('429');
   });
 });
 
@@ -145,7 +147,7 @@ describe('eval test pull requests', () => {
       return { path: e.file, line, severity: e.severity[0]!, category: 'bug', title: e.what, explanation: '', evidence: code!.text };
     });
     const review = vi.fn(async () => ({ object: { summary: 's', findings }, provider: 'gemini' as const, model: 'm', inputTokens: 1, outputTokens: 1, durationMs: 1 }));
-    const { score } = await runCase(c, {} as ResolvedModel, pino({ level: 'silent' }), review);
+    const { score } = await runCase(c, {} as ResolvedModel, pino({ level: 'silent' }), { review });
     expect(score.unexpected).toEqual([]);
     for (const e of score.expected) expect(e, e.id).toMatchObject({ status: e.kind === 'old_minor' ? 'filtered' : 'posted', rated: 'ok' });
   });

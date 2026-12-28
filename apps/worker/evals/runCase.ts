@@ -1,7 +1,8 @@
-import { reviewPullRequest, type AiCall, type PrFinding, type PrReviewInput, type ResolvedModel } from '@codesage/ai';
+import { applyVerdicts, reviewPullRequest, type AiCall, type Judged, type PrFinding, type ResolvedModel } from '@codesage/ai';
 import type { ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
+import type { SecondReviewer } from '../src/pr/secondReviewer';
 import type { EvalCase } from './cases';
 import { scoreCase, toComment, type CaseScore, type Comment } from './score';
 
@@ -10,11 +11,10 @@ const LAST_REVIEWED = 'b'.repeat(40);
 
 export interface CaseRun {
   score: CaseScore;
-  /** Everything the AI reported, and what would be posted. */
-  found: PrFinding[];
+  /** What would be posted. */
   posted: Comment[];
-  /** What the AI was asked; null when there was nothing to review. */
-  input: PrReviewInput | null;
+  /** With a second reviewer: what the main model decided about its reports. */
+  judged: Judged[];
   costUsd: number | null;
 }
 
@@ -23,14 +23,24 @@ const never = async (): Promise<never> => {
 };
 
 /** Runs the real pull request job in preview mode; only GitHub, the database and notifications are faked. */
-export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, review: typeof reviewPullRequest = reviewPullRequest): Promise<CaseRun> {
-  let found: PrFinding[] = [];
-  let asked: PrReviewInput | null = null;
+export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { review = reviewPullRequest, second = null }: { review?: typeof reviewPullRequest; second?: SecondReviewer | null } = {}): Promise<CaseRun> {
+  let found: Omit<PrFinding, 'evidence' | 'suggestion'>[] = [];
+  let judged: Judged[] = [];
+  // The job goes on without the second reviewer when it fails; a score must not hide that.
+  let failure: { err: unknown } | null = null;
+  const orFail = async <T>(work: Promise<T>): Promise<T> => {
+    try {
+      return await work;
+    } catch (err) {
+      failure = { err };
+      throw err;
+    }
+  };
   let saved: Record<string, unknown> = {};
   const calls: AiCall[] = [];
   const deps: PrDeps = {
     loadInstallation: async () => ({ organizationId: 'eval', installedById: null, suspended: false }),
-    loadRepository: async () => ({ private: false, reviewMode: 'preview' }),
+    loadRepository: async () => ({ private: false, reviewMode: 'preview', secondReviewer: second !== null }),
     loadPreferences: async () => null,
     upsertReview: async () => ({ id: `eval-${c.id}`, status: 'queued' }),
     updateReview: async (_id, data) => {
@@ -38,6 +48,7 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, re
     },
     lastPostedSha: async () => (c.changes ? LAST_REVIEWED : null),
     github: {
+      isPrivate: async () => false,
       pullRequestHead: async () => HEAD,
       changesSince: async () => c.changes,
       repoFile: async () => (c.strictness ? `strictness: ${c.strictness}\n` : null),
@@ -48,11 +59,21 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, re
       completeCheckRun: never,
     },
     runReview: async (input, opts) => {
-      asked = input;
       // One model and no second opinion, so a score belongs to one model.
       const result = await review(input, { ...opts, models: [model], escalation: null });
       found = result.object.findings;
       return result;
+    },
+    secondReviewer: second && {
+      ...second,
+      review: (input, opts) => orFail(second.review(input, opts)),
+      judge: async (input, made, reports, onCall) => {
+        const verdicts = await orFail(second.judge(input, made, reports, onCall));
+        const result = applyVerdicts(reports, verdicts);
+        judged = result.judged;
+        found = [...found, ...result.approved];
+        return verdicts;
+      },
     },
     saveCall: async (call) => calls.push(call),
     notify: async () => undefined,
@@ -64,6 +85,7 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, re
     { number: 1, max: 1, nextDelayMs: 0 },
     deps,
   );
+  if (failure) throw (failure as { err: unknown }).err;
 
   // Both lists come from the same kept findings, in the same order.
   const draft = saved.githubDraft as ReviewDraft;
@@ -75,9 +97,8 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, re
   const costs = calls.map((x) => x.costUsd);
   return {
     score: scoreCase(c, found.map(toComment), posted),
-    found,
     posted,
-    input: asked,
+    judged,
     costUsd: costs.includes(null) ? null : costs.reduce<number>((a, b) => a + b!, 0),
   };
 }

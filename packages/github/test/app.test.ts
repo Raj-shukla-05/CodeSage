@@ -72,6 +72,16 @@ describe('changesSince and repoFile', () => {
   });
 });
 
+describe('isPrivate', () => {
+  it('only calls a repository public when GitHub clearly says so', async () => {
+    const ask = (body: unknown) => {
+      const fetch = vi.fn(async (url: string) => json(url.includes('access_tokens') ? { token: 't', expires_at: '2099-01-01T00:00:00Z' } : body));
+      return createGithubApp(config, { fetch: fetch as unknown as typeof globalThis.fetch }).isPrivate(1, 'a/b');
+    };
+    expect([await ask({ private: false }), await ask({ private: true }), await ask({})]).toEqual([false, true, true]);
+  });
+});
+
 describe('userInstallations', () => {
   it('keeps only installations of this app', async () => {
     const fetch = vi.fn(async () => json({ installations: [
