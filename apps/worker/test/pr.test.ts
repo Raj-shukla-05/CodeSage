@@ -317,6 +317,42 @@ describe('processPullRequest', () => {
     expect(everything).not.toContain('```suggestion');
   });
 
+  describe('a secret in the pull request', () => {
+    const secret = `ghp_${'aZ3kQ9mB7x'.repeat(4)}`;
+    const leak = (filename: string) => ({ filename, status: 'modified' as const, additions: 1, deletions: 0, changes: 1, patch: `@@ -0,0 +1 @@\n+TOKEN="${secret}"` });
+    const code = { filename: 'src/user.js', status: 'modified' as const, additions: 3, deletions: 1, changes: 4, patch };
+    const hardcoded = finding({ path: 'src/b.js', line: 1, title: 'Hardcoded token', evidence: 'TOKEN="[secret hidden]"', suggestion: undefined });
+
+    it('comes first, in one comment, even when the AI saw it too and the comment limit is reached', async () => {
+      const t = deps({ maxComments: 1 }, { pullRequestFiles: async () => [code, leak('src/b.js')] });
+      t.d.runReview = vi.fn(async () => ({ object: { summary: 's', findings: [hardcoded, finding()] }, provider: 'gemini' as const, model: 'm', inputTokens: 1, outputTokens: 1, durationMs: 1 }));
+      await processPullRequest('x', job, first, t.d);
+      expect(t.reviews[0].comments).toMatchObject([{ path: 'src/b.js', line: 1, body: expect.stringContaining('**Critical · Security: This looks like a GitHub token**') }, { path: 'src/user.js' }]);
+      expect(t.reviews[0].body).toContain('**2 issues found** (1 critical, 1 high)');
+      expect(t.reviews[0].body).not.toContain('dropped by the quality check');
+      expect(t.updates.at(-1)).toMatchObject({ detectedIssues: [{ type: 'security', severity: 'critical', path: 'src/b.js', line: 1 }, {}] });
+      expect(t.notes).toMatchObject([{ type: 'review_critical' }]);
+    });
+
+    it('is reported without asking the AI when there is no code to review', async () => {
+      const t = deps({}, { pullRequestFiles: async () => [leak('package-lock.json')] });
+      await expect(processPullRequest('x', job, first, t.d)).resolves.toBe('done');
+      expect(t.runReview).not.toHaveBeenCalled();
+      expect(t.reviews[0].comments).toHaveLength(1);
+      expect(t.reviews[0].body).toContain('Security scan only');
+      expect(t.updates.at(-1)).toMatchObject({ status: 'done', explanation: expect.stringContaining('security scan found') });
+    });
+
+    it('is not reported twice', async () => {
+      const once = deps({}, { pullRequestFiles: async () => [leak('.env')] });
+      await processPullRequest('x', job, first, once.d);
+      const again = deps({}, { pullRequestFiles: async () => [leak('.env')], ownReviewComments: async () => once.reviews[0].comments as never });
+      await processPullRequest('x', job, first, again.d);
+      expect(again.reviews[0].comments).toEqual([]);
+      expect(again.checks[0]).toMatchObject({ title: 'No new issues, 1 already reported' });
+    });
+  });
+
   it('preview mode saves the exact review and leaves GitHub untouched', async () => {
     const createCheckRun = vi.fn(async () => 55);
     const t = deps({ loadRepository: async () => ({ private: true, reviewMode: 'preview', secondReviewer: false }) }, { createCheckRun });

@@ -38,6 +38,7 @@ describe('finding secrets', () => {
     ['const dbPassword: string = `hunter2`;', 'src/a.ts'],
     ['{ "password": "blue-Horse-77!" }', 'config.json'],
     ["settings['db_password'] = 'blue-Horse-77!'", 'settings.py'],
+    ['SMTP_PASSWORD=blue-Horse-77', '.env'],
     [`api_key: "${random(32)}",`, 'src/a.ts'],
     [`DB_PASSWORD=${random(12)}`, '.env.production'],
     [`  password: ${random(12)}  # main`, 'deploy/app.yml'],

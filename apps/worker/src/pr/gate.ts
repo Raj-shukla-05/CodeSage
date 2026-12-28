@@ -24,7 +24,7 @@ export interface GatedFinding extends PrFinding {
 
 export interface RejectedFinding {
   finding: PrFinding;
-  reason: 'unknown_file' | 'no_evidence' | 'evidence_mismatch' | 'not_in_diff' | 'context_only' | 'duplicate' | 'already_posted' | 'old_code';
+  reason: 'unknown_file' | 'no_evidence' | 'evidence_mismatch' | 'not_in_diff' | 'context_only' | 'duplicate' | 'already_posted' | 'old_code' | 'scanned';
 }
 
 export interface GateResult {
@@ -38,6 +38,8 @@ export interface GateOptions {
   maxComments?: number;
   /** Whether an earlier review already commented on this problem. */
   isReported?: (f: GatedFinding) => boolean;
+  /** Whether a scanner already reports this problem. */
+  isScanned?: (f: GatedFinding) => boolean;
   /** Repeated reviews: whether a line changed since the last one. Elsewhere only high and critical findings count. */
   isNew?: (path: string, line: number) => boolean;
   /** How far a finding may be moved to where its evidence really is. */
@@ -185,7 +187,8 @@ export function applyQualityGate(findings: PrFinding[], patches: Map<string, Par
 
     const manualFix = suggestion !== undefined && mayOverlapNeighbours(patch, where.line, where.endLine, suggestion);
     const gated = { ...f, line: where.line, endLine: where.endLine, suggestion, manualFix, fingerprint: fp };
-    if (opts.isReported?.(gated)) rejected.push({ finding: f, reason: 'already_posted' });
+    if (opts.isScanned?.(gated)) rejected.push({ finding: f, reason: 'scanned' });
+    else if (opts.isReported?.(gated)) rejected.push({ finding: f, reason: 'already_posted' });
     else if (opts.isNew && SEVERITY_RANK[f.severity] > SEVERITY_RANK.high && !range.some((l) => opts.isNew!(f.path, l!.line))) rejected.push({ finding: f, reason: 'old_code' });
     else valid.push(gated);
   }

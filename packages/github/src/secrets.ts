@@ -96,7 +96,7 @@ const isLocal = (host: string) => !host.includes('.') || host === '127.0.0.1' ||
 function judge(name: string, value: string): { report: boolean } | null {
   if (isPlaceholder(value) || COMMON.test(value)) return null;
   const words = isWords(value);
-  if (new RegExp(`^(?:${PASSWORD_NAME})$`, 'i').test(name)) return { report: !words };
+  if (new RegExp(`^(?:${PASSWORD_NAME})$`, 'i').test(name)) return { report: !words || /\d/.test(value) };
   // Names of keys and tokens are everywhere ("nextPageToken: 'cursor_id'"): the value must look random.
   return !words && value.length >= 16 && /\d/.test(value) && /[a-z]/i.test(value) && entropy(value) >= 3 ? { report: true } : null;
 }

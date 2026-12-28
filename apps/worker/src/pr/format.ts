@@ -1,6 +1,7 @@
-import { issueLinePrefix, issuesHeadline, type GithubReviewComment } from '@codesage/github';
+import { issueLinePrefix, issuesHeadline, SCAN_MARK, type GithubReviewComment } from '@codesage/github';
 import type { GatedFinding } from './gate';
 import type { SkipReason } from './files';
+import type { ScanFinding } from './scan';
 
 const SEVERITY = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as const;
 const CATEGORY = { bug: 'Bug', security: 'Security', performance: 'Performance', maintainability: 'Maintainability' } as const;
@@ -15,15 +16,16 @@ const SKIP_TEXT: Record<SkipReason, string> = {
   ignored: 'ignored in .codesage.yml',
 };
 
-export function commentBody(f: GatedFinding): string {
+export function commentBody(f: GatedFinding | ScanFinding): string {
   const parts = [`**${SEVERITY[f.severity]} · ${CATEGORY[f.category]}: ${f.title}**`, '', f.explanation];
   if (f.suggestion && f.manualFix) parts.push('', 'Suggested fix (apply by hand, it may change nearby lines too):', '', '```', f.suggestion, '```');
   else if (f.suggestion) parts.push('', '```suggestion', f.suggestion, '```');
   parts.push('', `<!-- codesage:fp=${f.fingerprint} -->`);
+  if ('scanner' in f) parts.push(SCAN_MARK);
   return parts.join('\n');
 }
 
-export function toReviewComment(f: GatedFinding): GithubReviewComment {
+export function toReviewComment(f: GatedFinding | ScanFinding): GithubReviewComment {
   const multi = f.endLine > f.line;
   return {
     path: f.path,
@@ -67,7 +69,8 @@ export interface SummaryInput {
   findings: GatedFinding[];
   notes: string[];
   alreadyPosted: number;
-  model: string;
+  /** Null when only the scanners ran. */
+  model: string | null;
   detailsUrl?: string;
   /** Findings that couldn't be posted inline (GitHub rejected the line), listed in the body instead. */
   inlineFallback?: GatedFinding[];
@@ -82,6 +85,6 @@ export function summaryBody(s: SummaryInput): string {
     lines.push('', '### Issues');
     for (const f of s.inlineFallback) lines.push(`${issueLinePrefix(f.severity, f.path, f.line, f.title)} ${f.explanation}`);
   }
-  lines.push('', `<sub>Model: ${s.model}${s.detailsUrl ? ` · [Open in CodeSage](${s.detailsUrl})` : ''}</sub>`);
+  lines.push('', `<sub>${s.model ? `Model: ${s.model}` : 'Security scan only'}${s.detailsUrl ? ` · [Open in CodeSage](${s.detailsUrl})` : ''}</sub>`);
   return lines.join('\n');
 }
