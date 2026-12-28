@@ -75,7 +75,7 @@ for (const c of cases) {
       const saved = done.every((d) => d.saved);
       result.cases.push({ ...run.score, costUsd: run.costUsd, durationMs } satisfies CaseResult);
       console.log(`${c.id}: ${saved ? 'saved answer' : `${(durationMs / 1000).toFixed(1)} s`}`);
-      for (const j of run.judged ?? []) console.log(`  ${j.verdict}: ${j.comment.path}:${j.comment.line} ${j.comment.title}\n    ${j.reasoning}`);
+      for (const j of run.judged ?? []) console.log(`  ${j.verdict}: ${j.report.path}:${j.report.line} ${j.report.title}\n    ${j.reasoning}`);
       refusals = 0;
       break;
     } catch (err) {

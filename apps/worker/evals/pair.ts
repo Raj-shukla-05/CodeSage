@@ -1,8 +1,10 @@
-import type { AiCall, PrFinding, ResolvedModel, reviewPullRequest } from '@codesage/ai';
+import { applyVerdicts, checkReports, onlyIn, type AiCall, type Judged, type PrFinding, type Report, type ResolvedModel, type reviewPullRequest } from '@codesage/ai';
 import type { Logger } from '@codesage/logger';
 import type { EvalCase } from './cases';
-import { applyVerdicts, checkReports, onlyIn, type Judged } from './checker';
 import { runCase, type CaseRun } from './runCase';
+import type { Comment } from './score';
+
+const toReport = (c: Comment): Report => ({ ...c, explanation: c.text.slice(c.title.length + 2) });
 
 export interface PairRun extends CaseRun {
   judged: Judged[];
@@ -23,12 +25,12 @@ export async function runPair(
   const check = deps.check ?? checkReports;
   const a = await run(c, first, log);
   const b = await run(c, second, log);
-  const reports = onlyIn(b.posted, a.posted);
+  const reports = onlyIn(b.posted.map(toReport), a.posted.map(toReport));
   const calls: AiCall[] = [];
-  const verdicts = reports.length ? await check(first, a.input!, a.posted, reports, (call) => calls.push(call)) : [];
-  const { approved, judged } = applyVerdicts(reports, verdicts, b.found);
+  const verdicts = reports.length ? await check(first, a.input!, a.posted.map(toReport), reports, (call) => calls.push(call)) : [];
+  const { approved, judged } = applyVerdicts(reports, verdicts);
 
-  const findings: PrFinding[] = [...a.found, ...approved];
+  const findings: PrFinding[] = [...a.found, ...approved.flatMap((r) => b.found.filter((f) => f.path === r.path && f.title === r.title).slice(0, 1).map((f) => ({ ...f, severity: r.severity })))];
   const merged: typeof reviewPullRequest = async () => ({
     object: { summary: '', findings }, provider: first.provider, model: first.modelId, inputTokens: 0, outputTokens: 0, durationMs: 0,
   });
