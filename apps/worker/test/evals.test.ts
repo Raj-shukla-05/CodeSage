@@ -5,6 +5,8 @@ import type { PrFinding, ResolvedModel } from '@codesage/ai';
 import { parsePatch } from '@codesage/github';
 import { loadCases, spotLines, type EvalCase } from '../evals/cases';
 import { meterModel, RequestCapError, type SavedAnswer } from '../evals/model';
+import { applyVerdicts, onlyIn } from '../evals/checker';
+import { runPair } from '../evals/pair';
 import { report } from '../evals/report';
 import { runCase } from '../evals/runCase';
 import { scoreCase, totals, type Comment } from '../evals/score';
@@ -22,7 +24,7 @@ const example = (over: Partial<EvalCase> = {}): EvalCase => ({
   acceptable: [],
   ...over,
 });
-const comment = (over: Partial<Comment> = {}): Comment => ({ path: 'a.ts', line: 3, endLine: 3, severity: 'high', title: 't', text: 'Off by one', ...over });
+const comment = (over: Partial<Comment> = {}): Comment => ({ path: 'a.ts', line: 3, endLine: 3, severity: 'high', category: 'bug', title: 't', text: 'Off by one', ...over });
 
 describe('eval scoring', () => {
   it('needs the right place and the right subject', () => {
@@ -103,6 +105,46 @@ describe('eval model wrapper', () => {
     await t.ask('a');
     await expect(t.ask('b')).rejects.toThrow(RequestCapError);
     expect(t.doGenerate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('two reviewers and a checker', () => {
+  const raw = (over: Partial<PrFinding> = {}): PrFinding => ({ path: 'a.ts', line: 3, severity: 'critical', category: 'bug', title: 'T', explanation: 'E', evidence: 'x', ...over });
+
+  it('only sends on what the first reviewer did not say at the same place', () => {
+    const first = [comment({ line: 3, endLine: 5 })];
+    const far = comment({ line: 9, endLine: 9 });
+    const otherKind = comment({ category: 'security' });
+    expect(onlyIn([comment({ line: 6, endLine: 6 }), far, otherKind], first)).toEqual([far, otherKind]);
+  });
+
+  it('keeps only a clear yes, with the severity of the checker', () => {
+    const reports = ['A', 'B', 'C'].map((t) => comment({ text: `${t}. E` }));
+    const verdicts = [
+      { id: 0, reasoning: 'r', verdict: 'real' as const, severity: 'medium' as const },
+      { id: 1, reasoning: 'r', verdict: 'not_real' as const, severity: 'high' as const },
+    ];
+    const { approved, judged } = applyVerdicts(reports, verdicts, ['A', 'B', 'C'].map((title) => raw({ title })));
+    expect(approved).toEqual([raw({ title: 'A', severity: 'medium' })]);
+    expect(judged.map((j) => j.verdict)).toEqual(['real', 'not_real', 'no_answer']);
+  });
+
+  it('puts approved findings through the real filter, and asks nothing when there is nothing to check', async () => {
+    const c = cases.find((x) => x.id === 'bugs-ts-pagination')!;
+    const code = c.after.get('src/orders/listOrders.ts')!.split('\n');
+    const [size, skip] = c.expected.map((e) => spotLines(c, e)[0]!).reverse();
+    const found = (line: number, title: string) => raw({ path: 'src/orders/listOrders.ts', line, title, evidence: code[line - 1]! });
+    const byModel = (id: string) => ({ provider: 'gemini', modelId: id }) as unknown as ResolvedModel;
+    const answers: Record<string, PrFinding[]> = { one: [found(skip!, 'first page skipped')], two: [found(size!, 'limit is a minimum'), { ...found(size!, 'made up'), category: 'security', evidence: 'nope()' }] };
+    const run: typeof runCase = (x, model, log, review) =>
+      runCase(x, model, log, review ?? (async () => ({ object: { summary: '', findings: answers[model.modelId]! }, provider: 'gemini', model: 'm', inputTokens: 0, outputTokens: 0, durationMs: 0 })));
+    const check = vi.fn(async () => [{ id: 0, reasoning: '', verdict: 'real' as const, severity: 'high' as const }]);
+    const log = pino({ level: 'silent' });
+    const both = await runPair(c, byModel('one'), byModel('two'), log, { run, check });
+    expect(both.score.expected.map((e) => e.status)).toEqual(['posted', 'posted']);
+    expect(both.judged).toHaveLength(1);
+    await runPair(c, byModel('one'), byModel('one'), log, { run, check });
+    expect(check).toHaveBeenCalledTimes(1);
   });
 });
 

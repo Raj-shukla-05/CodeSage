@@ -6,6 +6,7 @@ export interface Comment {
   line: number;
   endLine: number;
   severity: PrFinding['severity'];
+  category: PrFinding['category'];
   title: string;
   text: string;
 }
@@ -37,6 +38,7 @@ export const toComment = (f: PrFinding): Comment => ({
   line: f.line,
   endLine: Math.max(f.line, f.endLine ?? f.line),
   severity: f.severity,
+  category: f.category,
   title: f.title,
   text: `${f.title}. ${f.explanation}`,
 });

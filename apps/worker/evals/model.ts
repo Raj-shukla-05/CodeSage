@@ -4,6 +4,13 @@ import type { ResolvedModel } from '@codesage/ai';
 type Model = ResolvedModel['model'];
 type Answer = Awaited<ReturnType<Model['doGenerate']>>;
 
+export interface LastAnswer {
+  durationMs: number;
+  saved: boolean;
+  /** HTTP status; null when there was none (saved, or timed out). */
+  status: number | null;
+}
+
 export interface SavedAnswer {
   answer: Answer;
   durationMs: number;
@@ -17,6 +24,8 @@ export interface MeterDeps {
   /** Time between the starts of two requests. */
   gapMs: number;
   maxRequests: number;
+  /** Told about every answer or failure. */
+  onDone?: (last: LastAnswer) => void;
 }
 
 export class RequestCapError extends Error {}
@@ -26,7 +35,7 @@ export interface Meter {
   /** Real requests sent, the SDK's own retries included. */
   requests: () => number;
   /** How the last question was answered. */
-  last: () => { durationMs: number; saved: boolean; status: number | null };
+  last: () => LastAnswer;
 }
 
 /**
@@ -37,7 +46,11 @@ export interface Meter {
 export function meterModel(resolved: ResolvedModel, deps: MeterDeps): Meter {
   let requests = 0;
   let lastStart = -Infinity;
-  let last: ReturnType<Meter['last']> = { durationMs: 0, saved: false, status: null };
+  let last: LastAnswer = { durationMs: 0, saved: false, status: null };
+  const done = (l: LastAnswer) => {
+    last = l;
+    deps.onDone?.(l);
+  };
   const inner = resolved.model;
 
   const doGenerate: Model['doGenerate'] = async (options) => {
@@ -45,7 +58,7 @@ export function meterModel(resolved: ResolvedModel, deps: MeterDeps): Meter {
     const key = createHash('sha256').update(JSON.stringify([resolved.provider, resolved.modelId, sent])).digest('hex').slice(0, 32);
     const saved = deps.read(key);
     if (saved) {
-      last = { durationMs: saved.durationMs, saved: true, status: null };
+      done({ durationMs: saved.durationMs, saved: true, status: null });
       // Saved as JSON, which turns the date (sent by Groq, not by Gemini) into text.
       const { response } = saved.answer;
       return response?.timestamp ? { ...saved.answer, response: { ...response, timestamp: new Date(response.timestamp) } } : saved.answer;
@@ -58,12 +71,12 @@ export function meterModel(resolved: ResolvedModel, deps: MeterDeps): Meter {
     try {
       const answer = await inner.doGenerate(options);
       const durationMs = deps.now() - lastStart;
-      last = { durationMs, saved: false, status: 200 };
+      done({ durationMs, saved: false, status: 200 });
       deps.write(key, { answer, durationMs });
       return answer;
     } catch (err) {
       const status = (err as { statusCode?: unknown }).statusCode;
-      last = { durationMs: deps.now() - lastStart, saved: false, status: typeof status === 'number' ? status : null };
+      done({ durationMs: deps.now() - lastStart, saved: false, status: typeof status === 'number' ? status : null });
       throw err;
     }
   };

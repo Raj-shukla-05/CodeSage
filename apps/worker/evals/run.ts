@@ -3,12 +3,13 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { resolveModels, ReviewError } from '@codesage/ai';
+import { resolveModels, ReviewError, type ResolvedModel } from '@codesage/ai';
 import pino from 'pino';
 import { loadCases } from './cases';
-import { meterModel, RequestCapError, type SavedAnswer } from './model';
+import { meterModel, RequestCapError, type LastAnswer, type SavedAnswer } from './model';
 import { report, type CaseResult, type EvalResult } from './report';
-import { runCase } from './runCase';
+import { runPair, type PairRun } from './pair';
+import { runCase, type CaseRun } from './runCase';
 
 // Gemini's free plan allows 15 requests a minute and 500 a day. The gap covers retries too, so this is 12 a minute at most.
 const GAP_MS = 5_000;
@@ -21,7 +22,7 @@ const WAITS_MS = [60_000, 120_000];
 const { values: args } = parseArgs({
   // `pnpm eval -- --only x` passes the "--" on.
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, model: { type: 'string' }, 'save-baseline': { type: 'boolean' } },
+  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, model: { type: 'string' }, second: { type: 'string' }, 'save-baseline': { type: 'boolean' } },
 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,47 +30,62 @@ const answers = join(here, '.answers');
 const baselineFile = join(here, 'baseline.json');
 mkdirSync(answers, { recursive: true });
 
-// --model is "groq:<model>" or a Gemini model. GROQ_PLAN only makes the report show paid prices: the test code is made up.
-const [, prefix, modelId] = /^(?:(gemini|groq):)?(.+)$/.exec(args.model ?? '') ?? [];
-const provider = prefix === 'groq' ? 'groq' : 'gemini';
-const env = modelId ? { ...process.env, [`${provider.toUpperCase()}_MODEL`]: modelId, GROQ_PLAN: 'paid', AI_ORDER_PR: provider } : process.env;
-const resolved = resolveModels(env, 'pr').find((m) => m.provider === provider);
-if (!resolved) throw new Error(`${provider.toUpperCase()}_API_KEY is not set, or ${provider} is missing from AI_ORDER_PR`);
+/** Finds a model and the pace its plan allows. */
+function pick(choice: string | undefined): { resolved: ResolvedModel; gapMs: number } {
+  // --model is "groq:<model>" or a Gemini model. GROQ_PLAN only makes the report show paid prices: the test code is made up.
+  const [, prefix, modelId] = /^(?:(gemini|groq):)?(.+)$/.exec(choice ?? '') ?? [];
+  const provider = prefix === 'groq' ? 'groq' : 'gemini';
+  const env = modelId ? { ...process.env, [`${provider.toUpperCase()}_MODEL`]: modelId, GROQ_PLAN: 'paid', AI_ORDER_PR: provider } : process.env;
+  const resolved = resolveModels(env, 'pr').find((m) => m.provider === provider);
+  if (!resolved) throw new Error(`${provider.toUpperCase()}_API_KEY is not set, or ${provider} is missing from AI_ORDER_PR`);
+  return { resolved, gapMs: choice ? OTHER_MODEL_GAP_MS[provider] : GAP_MS };
+}
+const main = pick(args.model);
+const other = args.second ? pick(args.second) : null;
 const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || c.id.includes(args.only)) && !(args.tune && c.id.startsWith('holdout-')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
-if (args['save-baseline'] && (args.only || args.tune || args.model)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune and --model');
+if (args['save-baseline'] && (args.only || args.tune || args.model || args.second)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune, --model and --second');
 
 const file = (key: string) => join(answers, `${key}.json`);
-const meter = meterModel(resolved, {
+/** Everything the models did for the current pull request. */
+let done: LastAnswer[] = [];
+const metered = ({ resolved, gapMs }: ReturnType<typeof pick>) => meterModel(resolved, {
   read: (key) => (!args.fresh && existsSync(file(key)) ? (JSON.parse(readFileSync(file(key), 'utf8')) as SavedAnswer) : null),
   write: (key, saved) => writeFileSync(file(key), JSON.stringify(saved)),
   now: Date.now,
   sleep: async (ms) => void (await sleep(ms)),
-  gapMs: args.model ? OTHER_MODEL_GAP_MS[provider] : GAP_MS,
+  gapMs,
   maxRequests: MAX_REQUESTS,
+  onDone: (l) => done.push(l),
 });
+const meter = metered(main);
+const second = other && metered(other);
+const requests = () => meter.requests() + (second?.requests() ?? 0);
 const log = pino({ level: 'silent' });
-const result: EvalResult = { date: new Date().toISOString().slice(0, 10), model: resolved.modelId, cases: [], notMeasured: [] };
+const result: EvalResult = { date: new Date().toISOString().slice(0, 10), model: other ? `${main.resolved.modelId} + ${other.resolved.modelId}, checked by the first` : main.resolved.modelId, cases: [], notMeasured: [] };
 
 let refusals = 0;
 let stopped: string | null = null;
 for (const c of cases) {
   while (!stopped) {
     try {
-      const run = await runCase(c, meter.model, log);
-      const { durationMs, saved } = meter.last();
+      done = [];
+      const run: CaseRun & Partial<PairRun> = second ? await runPair(c, meter.model, second.model, log) : await runCase(c, meter.model, log);
+      const durationMs = done.reduce((n, d) => n + d.durationMs, 0);
+      const saved = done.every((d) => d.saved);
       result.cases.push({ ...run.score, costUsd: run.costUsd, durationMs } satisfies CaseResult);
       console.log(`${c.id}: ${saved ? 'saved answer' : `${(durationMs / 1000).toFixed(1)} s`}`);
+      for (const j of run.judged ?? []) console.log(`  ${j.verdict}: ${j.comment.path}:${j.comment.line} ${j.comment.title}\n    ${j.reasoning}`);
       refusals = 0;
       break;
     } catch (err) {
       const message = err instanceof ReviewError && err.causes[0] ? err.causes[0].message : err instanceof Error ? err.message : String(err);
-      const { status } = meter.last();
-      if (err instanceof RequestCapError || meter.requests() >= MAX_REQUESTS) {
+      const status = done.at(-1)?.status ?? null;
+      if (err instanceof RequestCapError || requests() >= MAX_REQUESTS) {
         stopped = `stopped at the cap of ${MAX_REQUESTS} requests`;
       } else if (status === 429 || (status ?? 0) >= 500) {
         const wait = WAITS_MS[refusals++];
-        if (wait === undefined) stopped = `${provider} kept refusing (HTTP ${status}): ${message}`;
+        if (wait === undefined) stopped = `the provider kept refusing (HTTP ${status}): ${message}`;
         else {
           console.log(`${c.id}: HTTP ${status}, waiting ${wait / 1000} s`);
           await sleep(wait);
@@ -88,7 +104,7 @@ for (const c of cases) {
 }
 
 const baseline = existsSync(baselineFile) ? (JSON.parse(readFileSync(baselineFile, 'utf8')) as EvalResult) : null;
-console.log(`\n${report(result, baseline)}\n\nRequests sent: ${meter.requests()}`);
+console.log(`\n${report(result, baseline)}\n\nRequests sent: ${requests()}`);
 if (stopped) console.log('Answers so far are saved: run again (without --fresh) to continue.');
 if (args['save-baseline']) {
   if (result.notMeasured.length) throw new Error('baseline not saved: some pull requests were not measured');
