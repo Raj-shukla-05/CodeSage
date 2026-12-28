@@ -9,6 +9,8 @@ import { reviewNotes, summaryBody, toReviewComment } from './format';
 import { sinceLastReview } from './incremental';
 import { CONFIG_FILE, ignoreMatcher, mergePreferences, parseRepoConfig } from './repoConfig';
 import { askSecondReviewer, type SecondReviewer } from './secondReviewer';
+import type { FindAdvisories } from './osv';
+import { checkPackages } from './packages';
 import { limitScan, repeatsScan, scanSecrets, type ScanFinding } from './scan';
 import { isPrivateCode } from './visibility';
 import { isPermanent, PermanentReviewError, recordCall, type Attempt } from '../processReview';
@@ -30,6 +32,8 @@ export interface PrDeps {
     /** Asks GitHub; anything but a clear "public" counts as private. */
     isPrivate: (installationId: number, repo: string) => Promise<boolean>;
     changesSince: (installationId: number, repo: string, base: string, head: string) => Promise<GithubPrFile[] | null>;
+    mergeBase: (installationId: number, repo: string, base: string, head: string) => Promise<string>;
+    fileAt: (installationId: number, repo: string, path: string, ref: string) => Promise<string | null>;
     /** A file on the default branch; null when it doesn't exist. */
     repoFile: (installationId: number, repo: string, path: string) => Promise<string | null>;
     pullRequestFiles: (installationId: number, repo: string, number: number) => Promise<GithubPrFile[]>;
@@ -46,6 +50,8 @@ export interface PrDeps {
   runReview: (input: PrReviewInput, opts: { preferences: ReviewPreferences | null; privateCode: boolean; onCall: (call: AiCall) => Promise<void>; check: (review: PrReviewOutput) => Verdict }) => Promise<GenerateResult<PrReviewOutput>>;
   /** Used where repositories switched it on; null when this server has no second model. */
   secondReviewer: SecondReviewer | null;
+  /** Known security holes of packages. Sends their names and versions out, so it is only used for public repositories. */
+  findAdvisories: FindAdvisories;
   /** Saves what one AI call used and cost */
   saveCall: (call: AiCall, review: { id: string; organizationId: string }) => Promise<unknown>;
   notify: (n: NotificationInput) => Promise<unknown>;
@@ -136,14 +142,29 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const since = lastSha && changes ? sinceLastReview(lastSha, changes) : null;
 
     const { review: toReview, skipped } = selectFiles(files, { isIgnored, isUrgent: since?.hasNew });
-    const extra = [...config.notes, ...secrets.notes];
+    const askGithub = () => deps.github.isPrivate(installationId, repo);
+    let visibility: Promise<boolean> | undefined;
+    const isPrivate = () => (visibility ??= isPrivateCode(repository.private, askGithub, log));
+    let base: Promise<string> | undefined;
+    const packages = await checkPackages({
+      files,
+      isIgnored,
+      isPrivate,
+      read: async (path) => {
+        const before = await (base ??= deps.github.mergeBase(installationId, repo, job.baseSha, headSha));
+        return { before: await deps.github.fileAt(installationId, repo, path, before), after: await deps.github.fileAt(installationId, repo, path, headSha) };
+      },
+      findAdvisories: deps.findAdvisories,
+      onError: warn(log, 'could not check packages, reviewing without'),
+    });
+    const extra = [...config.notes, ...secrets.notes, ...packages.notes];
     if (files.some((f) => f.filename === CONFIG_FILE)) extra.push(`Changes to \`${CONFIG_FILE}\` count only once they are on the default branch`);
     const numbered = toReview.map((f) => ({ path: f.filename, numberedPatch: numberPatch(f.patch), whole: f.status === 'added' }));
     const diffText = numbered.map((f) => `--- ${f.path}\n${f.numberedPatch}`).join('\n\n').slice(0, 200_000);
 
-    const found = secrets.findings;
+    const found = [...secrets.findings, ...packages.findings];
 
-    if (toReview.length === 0 && found.length === 0) {
+    if (toReview.length === 0 && found.length === 0 && packages.listed.length === 0) {
       const explanation = 'No reviewable source changes (only deleted, ignored, generated, binary or lock files).';
       await deps.updateReview(row.id, { status: 'done', finishedAt: new Date(), explanation, originalCode: diffText, notes: reviewNotes({ reviewedFiles: 0, skipped, extra }) });
       await finishCheck({ conclusion: 'success', title: 'Nothing to review', summary: explanation });
@@ -161,9 +182,8 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const check = (review: PrReviewOutput) => checkFindings(review.findings, patches);
     const filter = (findings: PrFinding[]) =>
       applyQualityGate(findings, patches, { maxComments: deps.maxComments ?? 10, isScanned: (f) => repeatsScan(f, found), isReported: (f) => isAlreadyReported(toReviewComment(f), posted), isNew: since?.isNew });
-    const askGithub = () => deps.github.isPrivate(installationId, repo);
     // Passwords in a settings file or a lockfile are worth a review even when there is no code for the AI.
-    const ai = toReview.length ? await deps.runReview(input, { preferences, privateCode: await isPrivateCode(repository.private, askGithub, log), onCall, check }) : null;
+    const ai = toReview.length ? await deps.runReview(input, { preferences, privateCode: await isPrivate(), onCall, check }) : null;
     const summary = ai?.object.summary ?? 'There is no code to review in this pull request, but the security scan found something.';
 
     let gate = filter(ai?.object.findings ?? []);
@@ -199,6 +219,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const summaryInput = {
       summary,
       findings: kept,
+      packages: packages.listed,
       notes,
       alreadyPosted: alreadyReported,
       model: ai?.model ?? null,
@@ -206,7 +227,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     };
 
     const marker = `\n${reviewMarker(row.id)}`;
-    const checkRun = { ...issuesCheck(kept.map((f) => f.severity), alreadyReported), summary };
+    const checkRun = { ...issuesCheck([...kept, ...packages.listed].map((f) => f.severity), alreadyReported), summary };
     const draft: ReviewDraft = {
       repositoryId: job.repositoryId,
       headSha,
@@ -215,6 +236,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       comments: kept.map(toReviewComment),
       check: { ...checkRun, detailsUrl },
       alreadyReported,
+      listed: packages.listed.map((p) => p.severity),
     };
     const githubUrl = preview
       ? null
@@ -230,13 +252,15 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
       description: `${f.path}:${f.line} ${f.title}. ${f.explanation}`,
       recommendation: f.suggestion ?? '',
     }));
+    // Shown under the lock file; there is no line to point at.
+    const allIssues = [...issues, ...packages.listed.map((p) => ({ type: 'security' as const, severity: p.severity, line: null, path: p.path, description: `${p.title}. ${p.explanation}`, recommendation: '' }))];
     await deps.updateReview(row.id, {
       status: 'done',
       finishedAt: new Date(),
       originalCode: diffText,
       explanation: summary,
       notes,
-      detectedIssues: issues,
+      detectedIssues: allIssues,
       ...(ai && { provider: ai.provider, model: ai.model, inputTokens: ai.inputTokens, outputTokens: ai.outputTokens, durationMs: ai.durationMs }),
       comparedToSha: since?.sha ?? null,
       githubUrl,
@@ -244,9 +268,9 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     });
 
     await finishCheck(checkRun);
-    await tell((preview ? reviewPreviewNotification : reviewDoneNotification)(row.id, label, issues));
+    await tell((preview ? reviewPreviewNotification : reviewDoneNotification)(row.id, label, allIssues));
     log.info(
-      { repo, pr: number, provider: ai?.provider, model: ai?.model, ms: ai?.durationMs, found: ai?.object.findings.length, scanned: found.length, preview, kept: kept.length, rejected: gate.rejected.length },
+      { repo, pr: number, provider: ai?.provider, model: ai?.model, ms: ai?.durationMs, found: ai?.object.findings.length, scanned: found.length + packages.listed.length, preview, kept: kept.length, rejected: gate.rejected.length },
       'pull request reviewed',
     );
     return 'done';

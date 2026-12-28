@@ -57,6 +57,13 @@ describe('withoutReported', () => {
     check: { ...issuesCheck(['critical', 'high'], 0), summary: 's' },
   };
 
+  it('still counts problems that are only in the summary', () => {
+    const before = issuesHeadline(['critical', 'high', 'medium'], 0);
+    const r = withoutReported({ ...draft, listed: ['medium'], body: before, fallbackBody: before }, [december23]);
+    expect(r.body).toBe(issuesHeadline(['high', 'medium'], 1));
+    expect(r.check.title).toBe('2 new issues found (1 high, 1 medium), 1 already reported');
+  });
+
   it('drops the repeat and corrects every count', () => {
     const out = withoutReported(draft, [december23]);
     expect(out.comments).toEqual([fresh]);

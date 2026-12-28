@@ -23,6 +23,8 @@ export interface ReviewDraft {
   check: CheckResult;
   /** Problems left out because an earlier review already commented on them. */
   alreadyReported?: number;
+  /** Severities of problems that are only in the summary, such as vulnerable packages. They count, but have no comment. */
+  listed?: string[];
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -59,7 +61,7 @@ export const issueLinePrefix = (severity: string, path: string, line: number, ti
 export function withoutReported(draft: ReviewDraft, posted: PostedComment[]): ReviewDraft {
   const comments = draft.comments.filter((c) => !isAlreadyReported(c, posted));
   if (comments.length === draft.comments.length) return draft;
-  const severities = (cs: GithubReviewComment[]) => cs.map((c) => commentHead(c.body)?.severity ?? '');
+  const severities = (cs: GithubReviewComment[]) => [...cs.map((c) => commentHead(c.body)?.severity ?? ''), ...(draft.listed ?? [])];
   const before = draft.alreadyReported ?? 0;
   const alreadyReported = before + draft.comments.length - comments.length;
   const recount = (body: string) => body.replace(issuesHeadline(severities(draft.comments), before), () => issuesHeadline(severities(comments), alreadyReported));

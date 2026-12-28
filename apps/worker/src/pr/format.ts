@@ -1,6 +1,7 @@
 import { issueLinePrefix, issuesHeadline, SCAN_MARK, type GithubReviewComment } from '@codesage/github';
 import type { GatedFinding } from './gate';
 import type { SkipReason } from './files';
+import type { ListedPackage } from './packages';
 import type { ScanFinding } from './scan';
 
 const SEVERITY = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' } as const;
@@ -64,9 +65,13 @@ export function reviewNotes(n: NotesInput): string[] {
   return [...notes, ...(n.extra ?? [])];
 }
 
+const MAX_LISTED = 30;
+
 export interface SummaryInput {
   summary: string;
   findings: GatedFinding[];
+  /** Vulnerable packages without a line to comment on */
+  packages?: ListedPackage[];
   notes: string[];
   alreadyPosted: number;
   /** Null when only the scanners ran. */
@@ -78,8 +83,14 @@ export interface SummaryInput {
 
 export function summaryBody(s: SummaryInput): string {
   const lines = ['## CodeSage review', '', s.summary.trim(), ''];
-  lines.push(issuesHeadline(s.findings.map((f) => f.severity), s.alreadyPosted));
+  lines.push(issuesHeadline([...s.findings, ...(s.packages ?? [])].map((f) => f.severity), s.alreadyPosted));
   lines.push('', ...s.notes.map((n) => `- ${n}`));
+
+  if (s.packages?.length) {
+    lines.push('', '### Vulnerable packages');
+    for (const p of s.packages.slice(0, MAX_LISTED)) lines.push(`- **${SEVERITY[p.severity]}** ${p.title}, in \`${p.path}\`. ${p.explanation}`);
+    if (s.packages.length > MAX_LISTED) lines.push(`- and ${s.packages.length - MAX_LISTED} more`);
+  }
 
   if (s.inlineFallback?.length) {
     lines.push('', '### Issues');

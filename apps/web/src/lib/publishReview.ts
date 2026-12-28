@@ -18,6 +18,7 @@ const draftSchema: z.ZodType<ReviewDraft> = z.object({
   ),
   check: z.object({ conclusion: z.enum(['success', 'neutral', 'failure']), title: z.string(), summary: z.string(), detailsUrl: z.string().optional() }),
   alreadyReported: z.number().int().optional(),
+  listed: z.array(z.string()).optional(),
 });
 
 export interface PublishDeps {

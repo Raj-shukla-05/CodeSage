@@ -43,6 +43,14 @@ describe('changesSince and repoFile', () => {
     const fetch = vi.fn(async (url: string) => (url.includes('access_tokens') ? json({ token: 't', expires_at: '2099-01-01T00:00:00Z' }) : json(body, status)));
     return { gh: createGithubApp(config, { fetch: fetch as unknown as typeof globalThis.fetch }), fetch };
   };
+  it('reads a file at one commit as text, and finds where a pull request started', async () => {
+    const t = withAnswer({ merge_base_commit: { sha: 'm' } });
+    expect(await t.gh.mergeBase(1, 'a/b', 'x', 'y')).toBe('m');
+    expect(await t.gh.fileAt(1, 'a/b', 'web app/lock.json', 'y')).toBe('{"merge_base_commit":{"sha":"m"}}');
+    expect(t.fetch.mock.calls.at(-1)![0]).toBe('https://api.github.com/repos/a/b/contents/web%20app/lock.json?ref=y');
+    expect(await withAnswer({}, 404).gh.fileAt(1, 'a/b', 'x', 'y')).toBeNull();
+    await expect(withAnswer({}, 500).gh.fileAt(1, 'a/b', 'x', 'y')).rejects.toThrow('500');
+  });
   it('returns the files only when the old commit is an ancestor', async () => {
     const files = [{ filename: 'a.ts' }];
     expect(await withAnswer({ status: 'ahead', files }).gh.changesSince(1, 'a/b', 'x', 'y')).toEqual(files);

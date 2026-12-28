@@ -267,6 +267,22 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       }
     },
 
+    /** The commit a pull request started from: what the base branch got since then isn't its doing. */
+    async mergeBase(installationId: number, repo: string, base: string, head: string): Promise<string> {
+      const auth = `token ${await installationToken(installationId)}`;
+      return (await call<{ merge_base_commit: { sha: string } }>(`/repos/${repo}/compare/${base}...${head}?per_page=1&page=1`, auth)).merge_base_commit.sha;
+    },
+
+    /** A file at one commit, also a large one; null when it doesn't exist there. */
+    async fileAt(installationId: number, repo: string, path: string, ref: string): Promise<string | null> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const url = `/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(ref)}`;
+      const res = await doFetch(`${API}${url}`, { headers: { accept: 'application/vnd.github.raw+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'codesage', authorization: auth } });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new GithubError(`GitHub GET ${url} failed: ${res.status}`, res.status);
+      return res.text();
+    },
+
     /** Commit the pull request currently points at. */
     async pullRequestHead(installationId: number, repo: string, number: number): Promise<string> {
       const auth = `token ${await installationToken(installationId)}`;

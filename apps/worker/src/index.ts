@@ -9,6 +9,7 @@ import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
 import { collectFeedback } from './pr/collectFeedback';
 import { answerQuestion } from './pr/answerQuestion';
+import { createOsv } from './pr/osv';
 import { processPullRequest } from './pr/processPullRequest';
 import { createSecondReviewer } from './pr/secondReviewer';
 
@@ -57,6 +58,7 @@ const worker = new Worker<ReviewJobData>(
   { connection: createRedis(), concurrency: env.WORKER_CONCURRENCY },
 );
 
+const findAdvisories = createOsv();
 const escalation = resolveEscalation(process.env);
 if (escalation) log.info({ provider: escalation.provider, model: escalation.modelId }, 'poor answers get a second opinion');
 else if (process.env.AI_ESCALATION_MODEL) log.warn('AI_ESCALATION_MODEL is ignored: use "provider:model", with that provider\'s key set and not a free model');
@@ -132,6 +134,7 @@ const prWorker = new Worker<PullRequestJobData>(
         github,
         runReview: (input, opts) => reviewPullRequest(input, opts),
         secondReviewer,
+        findAdvisories,
         saveCall: saveCall('pr'),
         notify: (n) => notify(n, { publisher, log }),
         log: jobLog,

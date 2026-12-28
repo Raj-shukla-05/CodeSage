@@ -40,6 +40,8 @@ async function run(repo: { private?: boolean; reviewMode?: string; secondReviewe
       repoFile: async () => null,
       pullRequestHead: async () => job.headSha,
       changesSince: async () => null,
+      mergeBase: async () => 'base',
+      fileAt: async () => null,
       pullRequestFiles: async () => [{ filename: 'a.js', status: 'modified', additions: 2, deletions: 0, changes: 2, patch }],
       ownReviewComments: async () => [],
       createReview,
@@ -52,6 +54,7 @@ async function run(repo: { private?: boolean; reviewMode?: string; secondReviewe
       return answer([at(3, 'First page skipped')], 'gemini-x');
     },
     secondReviewer: { mainProvider: 'gemini', review, judge, ...over },
+    findAdvisories: async (p) => p.map(() => []),
     saveCall: async (c) => calls.push(c.provider),
     notify: async () => undefined,
     log: pino({ level: 'silent' }),

@@ -250,6 +250,8 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
       isPrivate: async () => false,
       pullRequestHead: async () => job.headSha,
       changesSince: async () => null,
+      mergeBase: async () => 'base',
+      fileAt: async () => null,
       pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 3, deletions: 1, changes: 4, patch }],
       ownReviewComments: async () => [],
       createReview: async (_i, _r, _n, review) => {
@@ -262,6 +264,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
     },
     runReview,
     secondReviewer: null,
+    findAdvisories: async (p) => p.map(() => []),
     saveCall: async () => {},
     notify: async (n) => void notes.push(n),
     log: pino({ level: 'silent' }),
@@ -350,6 +353,33 @@ describe('processPullRequest', () => {
       await processPullRequest('x', job, first, again.d);
       expect(again.reviews[0].comments).toEqual([]);
       expect(again.checks[0]).toMatchObject({ title: 'No new issues, 1 already reported' });
+    });
+  });
+
+  describe('a vulnerable package in a lock file', () => {
+    const lock = { filename: 'package-lock.json', status: 'modified' as const, additions: 1, deletions: 0, changes: 1 };
+    const setup = (isPrivate: boolean, over: Partial<PrDeps> = {}) => {
+      const fileAt = vi.fn(async (_i: number, _r: string, _p: string, ref: string) => JSON.stringify({ packages: ref === 'base' ? {} : { 'node_modules/lodash': { version: '4.17.20' } } }));
+      const findAdvisories = vi.fn<PrDeps['findAdvisories']>(async (p) => p.map(() => [{ id: 'GHSA-1', aliases: [], summary: 'Command Injection', severity: 'high' as const, affected: [] }]));
+      return { ...deps({ loadRepository: async () => ({ private: false, reviewMode: 'auto', secondReviewer: false }), findAdvisories, ...over }, { pullRequestFiles: async () => [lock], fileAt, isPrivate: async () => isPrivate }), findAdvisories };
+    };
+
+    it('is in the summary, the check and the saved review, without a comment', async () => {
+      const t = setup(false);
+      await processPullRequest('x', job, first, t.d);
+      expect(t.runReview).not.toHaveBeenCalled();
+      expect(t.reviews[0].comments).toEqual([]);
+      expect(t.reviews[0].body).toContain('**1 issue found** (1 high).');
+      expect(t.reviews[0].body).toContain('### Vulnerable packages\n- **High** `lodash` 4.17.20 has a known security hole, in `package-lock.json`. Command Injection (rated high).');
+      expect(t.checks[0]).toMatchObject({ conclusion: 'neutral', title: '1 issue found (1 high)' });
+      expect(t.updates.at(-1)).toMatchObject({ detectedIssues: [{ path: 'package-lock.json', line: null, severity: 'high' }] });
+    });
+
+    it('is never looked up when GitHub says the repository is private now', async () => {
+      const t = setup(true);
+      await processPullRequest('x', job, first, t.d);
+      expect(t.findAdvisories).not.toHaveBeenCalled();
+      expect(t.updates.at(-1)).toMatchObject({ status: 'done', notes: expect.arrayContaining([expect.stringContaining('this repository is private')]) });
     });
   });
 

@@ -50,6 +50,9 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { 
     github: {
       isPrivate: async () => false,
       pullRequestHead: async () => HEAD,
+      // The test pull requests change no lock files.
+      mergeBase: never,
+      fileAt: never,
       changesSince: async () => c.changes,
       repoFile: async () => (c.strictness ? `strictness: ${c.strictness}\n` : null),
       pullRequestFiles: async () => c.files,
@@ -75,6 +78,7 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { 
         return verdicts;
       },
     },
+    findAdvisories: never,
     saveCall: async (call) => calls.push(call),
     notify: async () => undefined,
     log,
