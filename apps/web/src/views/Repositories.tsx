@@ -7,7 +7,7 @@ import { authClient } from '@/lib/auth-client';
 import AppShell from '../layouts/AppShell';
 
 type ReviewMode = 'preview' | 'auto';
-interface Repo { reviewMode: ReviewMode; repliesEnabled: boolean; id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
+interface Repo { reviewMode: ReviewMode; repliesEnabled: boolean; secondReviewer: boolean; id: number; fullName: string; private: boolean; defaultBranch: string; htmlUrl: string }
 interface Installation {
   id: number;
   accountLogin: string;
@@ -18,6 +18,9 @@ interface Installation {
   repositories: Repo[];
 }
 interface Data { configured: boolean; canManage: boolean; installations: Installation[]; connectedElsewhere: { id: string; name: string }[] }
+
+/** It runs on public repositories only, and only while reviews wait for someone to publish them. */
+const secondReviewerLabel = (r: Repo) => (r.private ? 'Public only' : !r.secondReviewer ? 'Off' : r.reviewMode === 'auto' ? 'Paused' : 'On');
 
 const MODE_LABELS: Record<ReviewMode, string> = { preview: 'Preview first', auto: 'Post automatically' };
 
@@ -74,7 +77,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
     load();
   };
 
-  const save = async (repo: Repo, change: Partial<Pick<Repo, 'reviewMode' | 'repliesEnabled'>>, saved: string) => {
+  const save = async (repo: Repo, change: Partial<Pick<Repo, 'reviewMode' | 'repliesEnabled' | 'secondReviewer'>>, saved: string) => {
     setSavingRepo(repo.id);
     const res = await fetch(`/api/github/repositories/${repo.id}`, {
       method: 'PATCH',
@@ -170,7 +173,7 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
           ) : (
             <div className="ap-table-wrap">
               <table className="ap-table">
-                <thead><tr><th>Repository</th><th>Default branch</th><th>Visibility</th><th>When a review is ready</th><th>Answers</th></tr></thead>
+                <thead><tr><th>Repository</th><th>Default branch</th><th>Visibility</th><th>When a review is ready</th><th>Answers</th><th>Second reviewer</th></tr></thead>
                 <tbody>
                   {inst.repositories.map((r) => (
                     <tr key={r.id}>
@@ -191,6 +194,13 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
                           </label>
                         ) : r.repliesEnabled ? 'On' : 'Off'}
                       </td>
+                      <td>
+                        {data.canManage ? (
+                          <label className="ap-set__check">
+                            <input type="checkbox" aria-label={`Second reviewer for ${r.fullName}`} checked={r.secondReviewer && !r.private} disabled={r.private || savingRepo === r.id} onChange={(e) => save(r, { secondReviewer: e.target.checked }, e.target.checked ? 'second reviewer on' : 'second reviewer off')} /> {secondReviewerLabel(r)}
+                          </label>
+                        ) : secondReviewerLabel(r)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -205,6 +215,9 @@ function RepositoriesBody({ notify }: { notify: (m: string) => void }) {
       </p>
       <p className="ap-muted ap-members__foot">
         With <strong>Answers</strong> on, anyone who can push to the repository can write <code>/codesage</code> and a question in a pull request comment. Answers are posted straight away, also in repositories set to Preview first.
+      </p>
+      <p className="ap-muted ap-members__foot">
+        With <strong>Second reviewer</strong> on, another AI model reviews each pull request as well, and the main one checks what only that model found. This finds more bugs, with a few more false alarms. It works on public repositories only, because the code goes to a second AI provider, and pauses while a repository is set to Post automatically.
       </p>
     </>
   );

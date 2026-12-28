@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Second reviewer (Phase D) — 2026-12-28
+- Owners and admins can switch on **Second reviewer** for a public repository: another AI model reviews each pull request as well, and the main one checks what only that model found. Off by default, and only while reviews wait for someone to publish them. The review notes say whether it ran, and why not.
+
 ### Better pull request reviews (Phase D) — 2026-12-28
 - The AI works through the changed code step by step before it lists problems, and severity follows a clear definition: high means wrong results or a crash in normal use, not only with unusual input.
 - Fixed: real findings were dropped when the AI quoted the code with the "+" of the diff in front.

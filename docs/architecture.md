@@ -73,4 +73,4 @@ Every user gets a personal workspace; teams are extra workspaces (Better Auth or
 
 ## Planned (plan v2)
 
-PR review pipeline with a quality gate (evidence check, diff-line check, judge model, comment cap), model router (local Ollama, OpenRouter, Gemini, Claude), scanners in Docker, RAG over Tree-sitter chunks in pgvector, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.
+PR review pipeline with a quality gate (evidence check, diff-line check, comment cap) and an optional second reviewer whose extra findings the main model judges (ADR 0018), model router (local Ollama, OpenRouter, Gemini, Claude), scanners in Docker, RAG over Tree-sitter chunks in pgvector, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.
