@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Passwords in pasted code (Phase E) — 2026-12-29
+- Passwords and keys in pasted code are replaced with `[secret hidden]` before the code is saved or sent to an AI. The review lists those that look real with their line, and a note says how many were hidden.
+
 ### Security scanners (Phase E) — 2026-12-28
 - Pull request reviews find passwords and keys in the changed lines and list them first. CodeSage replaces them with `[secret hidden]` before the code is saved or sent to an AI, and never shows any part of them. `/codesage` answers do the same.
 - For public repositories, new and changed packages are checked for known security holes with OSV.dev, with the version that fixes them. Works with `package-lock.json`, `pnpm-lock.yaml` and pinned `requirements.txt` files. The review says when packages were not checked, and why.

@@ -1,11 +1,12 @@
 import type { AiCall, ReviewPreferences, ReviewResult } from '@codesage/ai';
+import { SAYS_SECRET } from '@codesage/github';
 import type { ReviewEvent } from '@codesage/queue';
 import type { Logger } from '@codesage/logger';
 import { reviewDoneNotification, reviewFailedNotification, type NotificationInput } from '@codesage/notify';
 
 /** Everything the job needs, passed in so tests can fake it. */
 export interface ReviewDeps {
-  loadReview: (id: string) => Promise<{ id: string; status: string; originalCode: string; language: string; organizationId: string; userId: string | null } | null>;
+  loadReview: (id: string) => Promise<{ id: string; status: string; originalCode: string; language: string; organizationId: string; userId: string | null; detectedIssues: unknown } | null>;
   /** The workspace's review preferences (null = defaults) */
   loadPreferences: (organizationId: string) => Promise<ReviewPreferences | null>;
   updateReview: (id: string, data: Record<string, unknown>) => Promise<unknown>;
@@ -52,6 +53,21 @@ async function tellReviewer(deps: ReviewDeps, review: { userId: string | null; o
   );
 }
 
+type FoundIssue = ReviewResult['review']['detectedIssues'][number] & { endLine?: number };
+
+/** How far off an AI's line number may be. */
+const NEAR = 2;
+
+/** Passwords found before the AI ran come first; the AI's own words about the same ones are left out. */
+export function mergeIssues(saved: unknown, fromAi: ReviewResult['review']['detectedIssues']): FoundIssue[] {
+  const secrets = Array.isArray(saved) ? (saved as FoundIssue[]) : [];
+  const repeats = (i: FoundIssue) =>
+    i.type === 'security' &&
+    SAYS_SECRET.test(`${i.description} ${i.recommendation}`) &&
+    secrets.some((s) => i.line === null || (s.line !== null && i.line >= s.line - NEAR && i.line <= (s.endLine ?? s.line) + NEAR));
+  return [...secrets, ...fromAi.filter((i) => !repeats(i))];
+}
+
 /**
  * Runs one review job: queued → running → done, or failed after the last
  * attempt. Safe to run twice for the same review (finished reviews are skipped).
@@ -78,12 +94,13 @@ export async function processReview(reviewId: string, attempt: Attempt, deps: Re
   try {
     const preferences = await deps.loadPreferences(review.organizationId);
     const result = await deps.runReview(review.originalCode, review.language, preferences, (call) => recordCall(deps, call, review));
+    const issues = mergeIssues(review.detectedIssues, result.review.detectedIssues);
     await deps.updateReview(reviewId, {
       status: 'done',
       finishedAt: new Date(),
       improvedCode: result.review.improvedCode,
       explanation: result.review.explanation,
-      detectedIssues: result.review.detectedIssues,
+      detectedIssues: issues,
       suggestions: result.review.suggestions,
       provider: result.provider,
       model: result.model,
@@ -92,10 +109,10 @@ export async function processReview(reviewId: string, attempt: Attempt, deps: Re
       durationMs: result.durationMs,
       cached: result.cached,
     });
-    await deps.publish(reviewId, { status: 'done', message: `Found ${result.review.detectedIssues.length} issue(s).` });
-    await tellReviewer(deps, review, reviewDoneNotification(reviewId, review.language, result.review.detectedIssues));
+    await deps.publish(reviewId, { status: 'done', message: `Found ${issues.length} issue(s).` });
+    await tellReviewer(deps, review, reviewDoneNotification(reviewId, review.language, issues));
     log.info(
-      { reviewId, provider: result.provider, model: result.model, ms: result.durationMs, cached: result.cached, issues: result.review.detectedIssues.length },
+      { reviewId, provider: result.provider, model: result.model, ms: result.durationMs, cached: result.cached, issues: issues.length },
       'review done',
     );
     return 'done';

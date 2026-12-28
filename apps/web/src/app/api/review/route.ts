@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@codesage/db';
+import { prisma, type Prisma } from '@codesage/db';
 import { reviewRequestSchema, sanitizeCode } from '@codesage/ai';
-import { cleanText } from '@codesage/github';
 import { enqueueReview } from '@codesage/queue';
 import { getContext, jsonError } from '@/lib/api';
 import { reviewLimit, tooManyRequests } from '@/lib/rateLimit';
 import { log } from '@/lib/logger';
+import { preparePastedCode } from '@/lib/pastedCode';
 
 /**
  * Starts a review: saves it as "queued", hands it to the worker through the
@@ -29,16 +29,16 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? 'Invalid request.');
   const { language } = parsed.data;
   // Before anything is saved: from here on nobody sees a password or key, not the database, the worker or the AI.
-  let code: string;
+  let pasted: ReturnType<typeof preparePastedCode>;
   try {
-    code = cleanText(parsed.data.code).text;
+    pasted = preparePastedCode(parsed.data.code);
   } catch (err) {
     log.error({ err: err instanceof Error ? err.name : 'unknown' }, 'could not hide secrets, review not started');
     return jsonError(500, 'We couldn’t check this code for passwords, so it was not saved or reviewed. Please try again.');
   }
 
   const review = await prisma.review.create({
-    data: { userId: user.id, organizationId, language, originalCode: code, status: 'queued' },
+    data: { userId: user.id, organizationId, language, originalCode: pasted.originalCode, detectedIssues: pasted.detectedIssues as unknown as Prisma.InputJsonValue, notes: pasted.notes, status: 'queued' },
     select: { id: true, status: true },
   });
 

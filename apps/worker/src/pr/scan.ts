@@ -1,4 +1,4 @@
-import { cleanPatch, HIDDEN, parsePatch, type GithubPrFile, type PatchSecret } from '@codesage/github';
+import { cleanPatch, HIDDEN, parsePatch, SAYS_SECRET, secretTitle, type GithubPrFile, type PatchSecret } from '@codesage/github';
 import { fingerprint, type GatedFinding } from './gate';
 
 /** A problem found by a scanner, not by an AI. */
@@ -44,9 +44,10 @@ export function scanSecrets(files: GithubPrFile[], isIgnored: (path: string) => 
 function describe(path: string, patch: string, secrets: PatchSecret[]): ScanFinding[] {
   const { lines } = parsePatch(patch);
   const seen = new Map<string, number>();
-  return secrets.map(({ what, known, line, endLine }) => {
+  return secrets.map((secret) => {
+    const { known, line, endLine } = secret;
     const evidence = lines.get(line)?.text ?? HIDDEN;
-    const title = known ? `This looks like ${what}` : `This looks like ${what} written in the code`;
+    const title = secretTitle(secret);
     // The secret itself must not play a part here: the fingerprint is posted on GitHub.
     // Two lines that look the same without their secrets are told apart by counting.
     const key = `${title}|${evidence}`;
@@ -67,9 +68,9 @@ function describe(path: string, patch: string, secrets: PatchSecret[]): ScanFind
   });
 }
 
-/** What an AI says when it means "there is a password in the code" or "this package has a known hole". */
+/** What an AI says when it means the same as a scanner. */
 const SAYS: Record<ScanFinding['scanner'], RegExp> = {
-  secret: /hard-?\s?coded|expos|leak|embedded|commit|checked in|version control|source code|plain[ -]?text|placeholder|secret hidden/i,
+  secret: SAYS_SECRET,
   package: /vulnerab|CVE-|GHSA-|outdated|security (?:hole|issue|flaw)|known (?:issue|hole)/i,
 };
 

@@ -10,6 +10,7 @@ import ImprovedCode from '../components/review/ImprovedCode';
 import ExplanationPanel from '../components/review/ExplanationPanel';
 import IssueList from '../components/review/IssueList';
 import SuggestionPanel from '../components/review/SuggestionPanel';
+import ReviewNotes from '../components/review/ReviewNotes';
 import PullRequestReview from '../components/review/PullRequestReview';
 import Loader from '../components/common/Loader';
 import Toast from '../components/common/Toast';
@@ -95,6 +96,7 @@ export const ReviewDetail = () => {
           )}
         </div>
         {isPr ? <PullRequestReview review={activeReview} onToast={triggerToast} /> : <>
+        <ReviewNotes notes={activeReview.notes} />
         <div className="split-viewer">
           <div className="glass-panel" style={{
             display: 'flex',

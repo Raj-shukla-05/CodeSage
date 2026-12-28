@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import pino from 'pino';
-import { processReview, PermanentReviewError, type ReviewDeps } from '../src/processReview';
+import { mergeIssues, processReview, PermanentReviewError, type ReviewDeps } from '../src/processReview';
 
 const result = {
   review: { improvedCode: 'fixed', explanation: 'ok', detectedIssues: [{}, {}], suggestions: ['s'] },
@@ -17,7 +17,7 @@ function deps(overrides: Partial<ReviewDeps> = {}, status = 'queued') {
   const events: { status: string; message?: string }[] = [];
   const notes: { type: string; userId: string; title: string }[] = [];
   const d: ReviewDeps = {
-    loadReview: async (id) => ({ id, status, originalCode: 'x', language: 'javascript', organizationId: 'org1', userId: 'u1' }),
+    loadReview: async (id) => ({ id, status, originalCode: 'x', language: 'javascript', organizationId: 'org1', userId: 'u1', detectedIssues: [] }),
     loadPreferences: async () => null,
     updateReview: async (_id, data) => void updates.push(data),
     runReview: async () => result,
@@ -53,7 +53,7 @@ describe('processReview', () => {
     await expect(processReview('r1', { number: 3, max: 3, nextDelayMs: 0 }, last.d)).rejects.toThrow();
     expect(last.notes).toMatchObject([{ type: 'review_failed' }]);
 
-    const orphan = deps({ loadReview: async (id) => ({ id, status: 'queued', originalCode: 'x', language: 'go', organizationId: 'o', userId: null }) });
+    const orphan = deps({ loadReview: async (id) => ({ id, status: 'queued', originalCode: 'x', language: 'go', organizationId: 'o', userId: null, detectedIssues: [] }) });
     await processReview('r1', first, orphan.d);
     expect(orphan.notes).toEqual([]);
   });
@@ -84,6 +84,24 @@ describe('processReview', () => {
     expect(updates[1]).toMatchObject({ status: 'done', explanation: 'ok', provider: 'gemini', durationMs: 1234 });
     expect(events.map((e) => e.status)).toEqual(['running', 'done']);
     expect(events[1].message).toBe('Found 2 issue(s).');
+  });
+
+  it('puts passwords found before the AI ran first, and drops what the AI says about the same ones', async () => {
+    const secret = { type: 'security', severity: 'critical', line: 3, endLine: 3, description: 'This looks like a GitHub token.', recommendation: 'r' };
+    const ai = (over: object) => ({ type: 'security' as const, severity: 'high' as const, line: 3, description: 'Hardcoded token', recommendation: 'r', ...over });
+    const others = [ai({ line: 30 }), ai({ type: 'bug' }), ai({ description: 'SQL injection' })];
+    expect(mergeIssues([secret], [ai({}), ai({ line: 5 }), ai({ line: null }), ...others])).toEqual([secret, ...others]);
+    // Nothing found before: every AI issue stays.
+    expect(mergeIssues([], [ai({}), ai({ line: null })])).toHaveLength(2);
+
+    const t = deps({
+      loadReview: async (id) => ({ id, status: 'queued', originalCode: 'x', language: 'go', organizationId: 'o', userId: 'u1', detectedIssues: [secret] }),
+      runReview: async () => ({ ...(result as object), review: { ...(result as { review: object }).review, detectedIssues: [ai({})] } }) as never,
+    });
+    await processReview('r1', first, t.d);
+    expect(t.updates.at(-1)).toMatchObject({ status: 'done', detectedIssues: [secret] });
+    expect(t.events.at(-1)?.message).toBe('Found 1 issue(s).');
+    expect(t.notes).toMatchObject([{ type: 'review_critical' }]);
   });
 
   it('puts the review back to queued and rethrows when a retry is left', async () => {

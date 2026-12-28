@@ -23,6 +23,12 @@ interface Found extends SecretKind {
   report: boolean;
 }
 
+/** The headline of a comment about a secret. */
+export const secretTitle = (s: SecretKind) => `This looks like ${s.what}${s.known ? '' : ' written in the code'}`;
+
+/** What an AI says when it means "there is a password in the code". */
+export const SAYS_SECRET = /hard-?\s?coded|expos|leak|embedded|commit|checked in|version control|source code|plain[ -]?text|placeholder|secret hidden/i;
+
 export interface PatchSecret extends SecretKind {
   /** New-file lines the secret is on. */
   line: number;

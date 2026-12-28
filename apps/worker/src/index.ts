@@ -39,7 +39,7 @@ const worker = new Worker<ReviewJobData>(
         { number, max, nextDelayMs: base * 2 ** (number - 1) },
         {
           loadReview: (id) =>
-            prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true, organizationId: true, userId: true } }),
+            prisma.review.findUnique({ where: { id }, select: { id: true, status: true, originalCode: true, language: true, organizationId: true, userId: true, detectedIssues: true } }),
           loadPreferences,
           updateReview: (id, data) => prisma.review.update({ where: { id }, data: data as Prisma.ReviewUpdateInput }),
           runReview: (code, language, preferences, onCall) => reviewCode(code, language, { preferences, onCall }),

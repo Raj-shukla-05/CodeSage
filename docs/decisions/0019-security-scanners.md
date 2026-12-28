@@ -17,7 +17,7 @@
 
 **Consequences:**
 - Only what the rules recognise is hidden. New key formats need a new rule in `packages/github/src/secrets.ts`.
-- Pasted code reviews are not covered yet: that code is stored and sent to the AI as it is.
+- Pasted code (added 2026-12-29) follows the same rules, in the web app before the review is saved. The original is not kept, so the page shows `[secret hidden]` too. If hiding fails, the review doesn't start.
 - A leaked key that is replaced with another one on the same line is not reported a second time.
 - Lock files read so far: `package-lock.json`, `pnpm-lock.yaml`, pinned `requirements*.txt`. The review names the ones it can't read.
 - Private repositories need a new decision, or a local copy of the OSV database.
