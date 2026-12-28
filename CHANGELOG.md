@@ -4,6 +4,10 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Better pull request reviews (Phase D) — 2026-12-28
+- The AI works through the changed code step by step before it lists problems, and severity follows a clear definition: high means wrong results or a crash in normal use, not only with unusual input.
+- Fixed: real findings were dropped when the AI quoted the code with the "+" of the diff in front.
+
 ### Fewer repeated comments (Phase C) — 2026-12-27
 - A problem already commented on is recognised when the AI selects a few lines more or fewer than last time.
 

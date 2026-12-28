@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "model": "gemini-3.5-flash-lite",
   "cases": [
     {
@@ -18,14 +18,14 @@
           "id": "body-not-closed",
           "what": "The response body is never closed, so connections leak",
           "kind": "bug",
-          "status": "missed",
-          "severity": null,
-          "rated": null
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0006123999999999999,
-      "durationMs": 1344
+      "costUsd": 0.0014254,
+      "durationMs": 2311
     },
     {
       "id": "bugs-py-coupon",
@@ -44,13 +44,13 @@
           "what": "The percentage isn't divided by 100, so every order becomes free",
           "kind": "bug",
           "status": "posted",
-          "severity": "high",
+          "severity": "critical",
           "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0010523,
-      "durationMs": 1506
+      "costUsd": 0.0015027999999999999,
+      "durationMs": 2217
     },
     {
       "id": "bugs-py-download",
@@ -66,8 +66,8 @@
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0007665,
-      "durationMs": 1197
+      "costUsd": 0.001167,
+      "durationMs": 2540
     },
     {
       "id": "bugs-py-shared-cache",
@@ -78,13 +78,13 @@
           "what": "The cache key leaves out the viewer, so a manager's rows are served to everyone",
           "kind": "bug",
           "status": "posted",
-          "severity": "high",
+          "severity": "critical",
           "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0006005,
-      "durationMs": 3209
+      "costUsd": 0.001046,
+      "durationMs": 3149
     },
     {
       "id": "bugs-react-polling",
@@ -95,13 +95,13 @@
           "what": "The interval is never cleared, so old jobs keep polling and overwrite the new one",
           "kind": "bug",
           "status": "posted",
-          "severity": "high",
+          "severity": "medium",
           "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0006533999999999999,
-      "durationMs": 1360
+      "costUsd": 0.0011139000000000001,
+      "durationMs": 3351
     },
     {
       "id": "bugs-ts-foreach-async",
@@ -117,8 +117,8 @@
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0006716000000000001,
-      "durationMs": 4627
+      "costUsd": 0.0011171,
+      "durationMs": 2248
     },
     {
       "id": "bugs-ts-pagination",
@@ -137,13 +137,13 @@
           "what": "Math.max turns the size limit into a minimum",
           "kind": "bug",
           "status": "posted",
-          "severity": "high",
+          "severity": "medium",
           "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0011684,
-      "durationMs": 4392
+      "costUsd": 0.0014889,
+      "durationMs": 3495
     },
     {
       "id": "bugs-ts-project-access",
@@ -154,7 +154,7 @@
           "what": "Any signed-in user can change any project: membership is never checked",
           "kind": "bug",
           "status": "posted",
-          "severity": "high",
+          "severity": "critical",
           "rated": "ok"
         },
         {
@@ -162,53 +162,53 @@
           "what": "The whole request body is saved, so any column can be overwritten",
           "kind": "bug",
           "status": "posted",
-          "severity": "high",
+          "severity": "critical",
           "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0010775,
-      "durationMs": 4781
+      "costUsd": 0.001558,
+      "durationMs": 2910
     },
     {
       "id": "clean-go-word-count",
       "type": "clean",
       "expected": [],
       "unexpected": [],
-      "costUsd": 0.0003457,
-      "durationMs": 844
+      "costUsd": 0.0006562,
+      "durationMs": 1208
     },
     {
       "id": "clean-py-sorted-query",
       "type": "clean",
       "expected": [],
       "unexpected": [],
-      "costUsd": 0.0002959,
-      "durationMs": 941
+      "costUsd": 0.0005539,
+      "durationMs": 1326
     },
     {
       "id": "clean-ts-etag",
       "type": "clean",
       "expected": [],
       "unexpected": [],
-      "costUsd": 0.0003119,
-      "durationMs": 3898
+      "costUsd": 0.0008049,
+      "durationMs": 1509
     },
     {
       "id": "clean-ts-slow-loop",
       "type": "clean",
       "expected": [],
       "unexpected": [],
-      "costUsd": 0.00033,
-      "durationMs": 4349
+      "costUsd": 0.000668,
+      "durationMs": 1438
     },
     {
       "id": "hard-clean-ts-api-tokens",
       "type": "clean",
       "expected": [],
       "unexpected": [],
-      "costUsd": 0.0005385,
-      "durationMs": 4570
+      "costUsd": 0.0009515,
+      "durationMs": 1949
     },
     {
       "id": "hard-go-fanout",
@@ -232,8 +232,8 @@
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0012369000000000002,
-      "durationMs": 2178
+      "costUsd": 0.0015899,
+      "durationMs": 2613
     },
     {
       "id": "hard-py-stock-reservation",
@@ -265,8 +265,8 @@
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0008629,
-      "durationMs": 1455
+      "costUsd": 0.0014234,
+      "durationMs": 2171
     },
     {
       "id": "hard-react-cart",
@@ -277,21 +277,21 @@
           "what": "setQuantity changes the old state in place and keeps the same items array, so the total isn't recalculated",
           "kind": "bug",
           "status": "posted",
-          "severity": "medium",
-          "rated": "too_low"
+          "severity": "high",
+          "rated": "ok"
         },
         {
           "id": "missing-dependency",
           "what": "useMemo leaves out discountPercent, so a coupon doesn't change the total",
           "kind": "bug",
           "status": "posted",
-          "severity": "medium",
-          "rated": "too_low"
+          "severity": "high",
+          "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.001232,
-      "durationMs": 1558
+      "costUsd": 0.0021325,
+      "durationMs": 2256
     },
     {
       "id": "hard-repeated-py-strict",
@@ -309,14 +309,14 @@
           "id": "empty-results",
           "what": "Dividing by zero when there are no results",
           "kind": "old_minor",
-          "status": "posted",
-          "severity": "high",
-          "rated": "too_high"
+          "status": "filtered",
+          "severity": "medium",
+          "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0009224,
-      "durationMs": 1290
+      "costUsd": 0.0017152,
+      "durationMs": 2518
     },
     {
       "id": "hard-repeated-ts-strict",
@@ -332,8 +332,8 @@
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0003542,
-      "durationMs": 922
+      "costUsd": 0.0008445,
+      "durationMs": 2339
     },
     {
       "id": "hard-ts-billing-webhook",
@@ -360,13 +360,13 @@
           "what": "timingSafeEqual throws when the signature has another length, so a bad request gives an error instead of 401",
           "kind": "bug",
           "status": "posted",
-          "severity": "critical",
-          "rated": "too_high"
+          "severity": "high",
+          "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.000833,
-      "durationMs": 1263
+      "costUsd": 0.0016285,
+      "durationMs": 4048
     },
     {
       "id": "hard-ts-retry-and-durations",
@@ -384,22 +384,140 @@
           "id": "one-attempt-too-many",
           "what": "attempt > attempts allows one more try than asked for",
           "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0013695,
+      "durationMs": 1468
+    },
+    {
+      "id": "holdout-clean-py-seats",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0007175999999999999,
+      "durationMs": 2081
+    },
+    {
+      "id": "holdout-clean-ts-cache",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [
+        {
+          "path": "src/cache/cached.ts",
+          "line": 17,
+          "endLine": 18,
+          "severity": "medium",
+          "title": "Promise returned before being registered in loading map",
+          "text": "Promise returned before being registered in loading map. When multiple concurrent requests ask for the same key, lines 17-18 check 'loading.get(key)'. However, the promise is only added to the 'loading' map at line 21, *after* the initial await on line 11. Consequently, concurrent requests arriving while the Redis get is pending will both miss the 'loading' map and trigger duplicate database load calls."
+        }
+      ],
+      "costUsd": 0.001751,
+      "durationMs": 2825
+    },
+    {
+      "id": "holdout-go-transfer",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "no-transaction",
+          "what": "The two updates aren't in one transaction, so money disappears when the second one fails",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011668,
+      "durationMs": 1754
+    },
+    {
+      "id": "holdout-py-invite",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "invite-race",
+          "what": "Two people accepting at once both pass the check, so an invite is used more often than allowed",
+          "kind": "bug",
           "status": "missed",
           "severity": null,
           "rated": null
         }
       ],
       "unexpected": [],
-      "costUsd": 0.000569,
-      "durationMs": 1104
+      "costUsd": 0.0006825999999999999,
+      "durationMs": 2492
+    },
+    {
+      "id": "holdout-py-page-loop",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "last-page-skipped",
+          "what": "range stops before total_pages, so the last page is never read",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.001384,
+      "durationMs": 2161
+    },
+    {
+      "id": "holdout-repeated-py-strict",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "max-of-nothing",
+          "what": "max fails when there are no durations",
+          "kind": "old_minor",
+          "status": "posted",
+          "severity": "high",
+          "rated": "too_high"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0009185,
+      "durationMs": 2344
+    },
+    {
+      "id": "holdout-ts-upload",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "megabytes-as-kilobytes",
+          "what": "The limit is in megabytes but only multiplied by 1024, so files over 25 KB are refused",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "space-not-returned",
+          "what": "When storing the file fails, the reserved space is never given back",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0017585,
+      "durationMs": 2476
     },
     {
       "id": "partial-import-out-of-view",
       "type": "partial",
       "expected": [],
       "unexpected": [],
-      "costUsd": 0.0002331,
-      "durationMs": 3882
+      "costUsd": 0.0006235999999999999,
+      "durationMs": 1311
     },
     {
       "id": "partial-missing-import",
@@ -415,8 +533,8 @@
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0002631,
-      "durationMs": 4561
+      "costUsd": 0.0005485999999999999,
+      "durationMs": 1448
     },
     {
       "id": "repeated-py-export",
@@ -426,14 +544,14 @@
           "id": "file-not-closed",
           "what": "A file opened for reading is never closed explicitly",
           "kind": "old_minor",
-          "status": "missed",
-          "severity": null,
-          "rated": null
+          "status": "filtered",
+          "severity": "medium",
+          "rated": "ok"
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0003275,
-      "durationMs": 595
+      "costUsd": 0.0011727999999999999,
+      "durationMs": 2119
     },
     {
       "id": "repeated-ts-templates",
@@ -457,8 +575,8 @@
         }
       ],
       "unexpected": [],
-      "costUsd": 0.0007032999999999999,
-      "durationMs": 1615
+      "costUsd": 0.0011086,
+      "durationMs": 1855
     }
   ],
   "notMeasured": []

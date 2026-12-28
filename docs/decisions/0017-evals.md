@@ -15,5 +15,6 @@
 **Consequences:**
 - Answers are saved locally (`evals/.answers`, not in git) under everything that was sent. A filter change is measured for free; a prompt change asks again. `--fresh` ignores them.
 - `evals/baseline.json` is replaced on purpose only, with `--save-baseline`.
-- With 24 pull requests and 25 bugs, one bug moves the catch rate by 4 points: only large differences mean something.
+- `holdout-*` pull requests are left out while a prompt is tuned (`--tune`) and scored once at the end. Better on the known ones but not on these means the prompt was fitted to the test. Once looked at and used, write new ones.
+- With 31 pull requests and 30 bugs, one bug moves the catch rate by 3 points: only large differences mean something.
 - Not in CI yet, and no AI judge.

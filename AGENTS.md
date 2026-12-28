@@ -57,8 +57,8 @@ Instructions for AI coding agents (Claude Code, Cursor, Codex, …) working in t
 - **Rate limits:** `src/lib/rateLimitCore.ts` (limits; counting shared with the worker in `packages/queue/src/limits.ts`) + `src/lib/rateLimit.ts` (Redis Lua, keys `rl:*`, in-memory fallback, 429 + Retry-After). Table below.
 - **GitHub App (`packages/github`, only dep undici):** requests retry on network failures (`http.ts`: 3 s connect timeout, 4 tries, writes only if never sent); repeated comments are matched by place + category (`reported.ts`); app JWT (RS256), cached installation tokens, code exchange, user installations, repos, uninstall, webhook signature check + pure `planWebhook`. Web: `lib/github.ts`, `lib/githubState.ts` (HMAC-signed state + httpOnly cookie `cs_gh_state`), `lib/githubWebhook.ts` (dedupe via `github_webhook_delivery`, install/suspend/repo sync, PR events → queue `pr-reviews`, comments and closed PRs → `pr-comments`, job id `pr-<repo>-<n>-<sha>`). Routes under `/api/github/*`. Page `/app/repositories`.
 - **Logging:** Pino via `@codesage/logger` (pretty in worker dev, JSON otherwise, redacts code/tokens). Web uses `src/lib/logger.ts`.
-- **Tests:** Vitest in ai, github, queue, notify, worker, web (259 tests). **CI:** `.github/workflows/ci.yml` — install, prisma generate, typecheck, test, build.
-- **Evals (`apps/worker/evals`, ADR 0017):** each folder in `cases/` is a test PR (`case.json` = expected findings, `before/`, `after/`, `reviewed/` for repeated reviews, optional `strictness`). `runCase.ts` runs the real PR job with fakes, `model.ts` paces, caps and saves Gemini calls, `score.ts` scores. Result to compare with: `baseline.json`.
+- **Tests:** Vitest in ai, github, queue, notify, worker, web (267 tests). **CI:** `.github/workflows/ci.yml` — install, prisma generate, typecheck, test, build.
+- **Evals (`apps/worker/evals`, ADR 0017):** each folder in `cases/` is a test PR (`case.json` = expected findings, `before/`, `after/`, `reviewed/` for repeated reviews, optional `strictness`). `runCase.ts` runs the real PR job with fakes, `model.ts` paces, caps and saves Gemini calls, `score.ts` scores. Result to compare with: `baseline.json`. Prompt changes: tune with `--tune`, which leaves the `holdout-*` PRs out; run those once at the end and never adjust the prompt to them.
 - **Local services:** `docker-compose.yml` → Postgres **localhost:5433** (user/pass/db `codesage`), Redis 6379.
 
 ## Commands
@@ -68,7 +68,7 @@ pnpm db:up          # docker compose up -d (Postgres + Redis)
 pnpm db:migrate     # prisma migrate dev (packages/db)
 pnpm dev            # web (:3000) + worker; pnpm dev:web / pnpm dev:worker separately
 pnpm build | pnpm test | pnpm typecheck
-pnpm eval           # review quality on test PRs, real Gemini calls (--only <id>, --fresh, --save-baseline)
+pnpm eval           # review quality on test PRs, real Gemini calls (--only <id>, --tune, --fresh, --save-baseline)
 ```
 
 Env: `apps/web/.env.local` (template `apps/web/.env.example`; the worker reads the same file) and `packages/db/.env` (DATABASE_URL for the Prisma CLI).
