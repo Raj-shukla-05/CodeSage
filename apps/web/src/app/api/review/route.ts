@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@codesage/db';
 import { reviewRequestSchema, sanitizeCode } from '@codesage/ai';
+import { cleanText } from '@codesage/github';
 import { enqueueReview } from '@codesage/queue';
 import { getContext, jsonError } from '@/lib/api';
 import { reviewLimit, tooManyRequests } from '@/lib/rateLimit';
@@ -26,7 +27,15 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = reviewRequestSchema.safeParse({ ...body, code: sanitizeCode(body?.code) });
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? 'Invalid request.');
-  const { code, language } = parsed.data;
+  const { language } = parsed.data;
+  // Before anything is saved: from here on nobody sees a password or key, not the database, the worker or the AI.
+  let code: string;
+  try {
+    code = cleanText(parsed.data.code).text;
+  } catch (err) {
+    log.error({ err: err instanceof Error ? err.name : 'unknown' }, 'could not hide secrets, review not started');
+    return jsonError(500, 'We couldn’t check this code for passwords, so it was not saved or reviewed. Please try again.');
+  }
 
   const review = await prisma.review.create({
     data: { userId: user.id, organizationId, language, originalCode: code, status: 'queued' },

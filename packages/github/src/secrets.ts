@@ -72,6 +72,8 @@ const KEY_NAME = 'api[_-]?key|secret[_-]?key|access[_-]?key|private[_-]?key|sign
 const QUOTED = new RegExp(`(${PASSWORD_NAME}|${KEY_NAME})["'\\]]{0,2}\\s{0,20}(?::\\s{0,5}[\\w<>|]{1,20}\\s{0,5}=|:=|=>|={1,3}|:)\\s{0,20}(["'\`])([^"'\`\\s]{6,300})\\2`, 'dgi');
 /** Settings files: NAME=value or name: value, up to the end of the line. */
 const UNQUOTED = new RegExp(`^[ \\t]*(?:export[ \\t]+|ENV[ \\t]+|ARG[ \\t]+|-[ \\t]+)?[\\w.-]{0,80}?(${PASSWORD_NAME}|${KEY_NAME})[ \\t]*[=:][ \\t]*([^\\s"'\`#;,(){}<>$\\[\\]!&*|][^\\s"'\`#;,(){}<>$\\[\\]]{5,300})[ \\t]*(?:#.*)?$`, 'dgim');
+/** SQL: IDENTIFIED BY 'x', WITH PASSWORD 'x' */
+const SQL_LOGIN = /\b(?:IDENTIFIED\s{1,20}BY|(PASSWORD))\s{1,20}'([^'\s]{6,300})'/dgi;
 const SETTINGS_FILE = /(^|\/)(\.env[^/]*|[^/]*\.(env|ya?ml|properties|ini|conf|cfg|toml|sh|bash|tfvars)|Dockerfile[^/]*|\.npmrc|\.netrc)$/i;
 /** Made-up values live here, so only a known format is worth a comment. */
 const TEST_OR_DOCS = /(^|\/)(tests?|__tests__|specs?|e2e|fixtures?|mocks?|__mocks__|examples?|docs?)\/|[._-](test|spec|example|sample|template)(\.|$)|\.(md|mdx|rst|txt)$/i;
@@ -175,10 +177,11 @@ function find(text: string, path?: string): Found[] {
   }
   for (const m of text.matchAll(BEARER)) if (/\d/.test(m[1]!) && !isWords(m[1]!) && !isPlaceholder(m[1]!)) add(m, 1, { what: 'an access token', known: false, report: !inTests });
   const named = (m: RegExpMatchArray, group: number) => {
-    const verdict = judge(m[1]!, m[group]!);
+    const verdict = judge(m[1] ?? 'password', m[group]!);
     if (verdict) add(m, group, { what: 'a password or key', known: false, report: verdict.report && !inTests });
   };
   for (const m of text.matchAll(QUOTED)) named(m, 3);
+  for (const m of text.matchAll(SQL_LOGIN)) named(m, 2);
   if (path === undefined || SETTINGS_FILE.test(path)) for (const m of text.matchAll(UNQUOTED)) named(m, 2);
 
   // The first rule that matched a place names it; a wider match is still hidden completely.
@@ -207,6 +210,29 @@ function replace(text: string, found: Found[]): string {
 
 /** Text without its secrets: a title, a question, a comment, a settings file. */
 export const hideSecrets = (text: string, path?: string): string => replace(text, find(text, path));
+
+export interface CleanText {
+  text: string;
+  /** The ones worth reporting, with their lines. */
+  secrets: PatchSecret[];
+  /** How many places were hidden, reported or not. */
+  hidden: number;
+}
+
+/** Someone pasted a .env file: nothing but NAME=value lines and comments. */
+const isSettings = (text: string) => text.split('\n').every((l) => /^\s*(?:#.*|(?:export\s+)?[A-Z][A-Z0-9_]*\s*=.*)?$/.test(l));
+
+/** Code that somebody pasted, without its secrets. */
+export function cleanText(text: string): CleanText {
+  // Without a file name, "password = settings.password" must not count as a settings line.
+  const found = find(text, isSettings(text) ? '.env' : 'pasted');
+  const lineAt = (offset: number) => text.slice(0, offset).split('\n').length;
+  return {
+    text: replace(text, found),
+    secrets: found.filter((f) => f.report).map((f) => ({ what: f.what, known: f.known, line: lineAt(f.start), endLine: lineAt(f.end) })),
+    hidden: found.length,
+  };
+}
 
 const HUNK = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 

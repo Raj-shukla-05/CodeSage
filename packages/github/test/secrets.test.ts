@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { cleanPatch, HIDDEN, hideSecrets, planWebhook } from '../src';
+import { cleanPatch, cleanText, HIDDEN, hideSecrets, planWebhook } from '../src';
 
 // Made up, and put together here: written out in full they would look like real leaks to GitHub.
 const random = (n: number) => Array.from({ length: n }, (_, i) => 'aZ3kQ9mB7xW2pL5vT8cR1nY6dF4hJ0sG'[(i * 7 + 3) % 32]).join('');
@@ -40,6 +40,8 @@ describe('finding secrets', () => {
     ["settings['db_password'] = 'blue-Horse-77!'", 'settings.py'],
     ['SMTP_PASSWORD=blue-Horse-77', '.env'],
     [`api_key: "${random(32)}",`, 'src/a.ts'],
+    [`CREATE USER app WITH PASSWORD '${random(12)}';`, 'db/setup.sql'],
+    [`CREATE USER app IDENTIFIED BY 'blue-Horse-77';`, 'db/setup.sql'],
     [`DB_PASSWORD=${random(12)}`, '.env.production'],
     [`  password: ${random(12)}  # main`, 'deploy/app.yml'],
     [`export API_TOKEN=${random(24)}`, 'run.sh'],
@@ -134,6 +136,24 @@ describe('cleanPatch', () => {
     expect(cleanPatch(patch, 'a.ts')).toEqual({ patch, added: [], older: false });
     const cleaned = one(`password = "${random(12)}"`).patch;
     expect(cleanPatch(cleaned, 'src/a.ts')).toEqual({ patch: cleaned, added: [], older: false });
+  });
+});
+
+describe('cleanText', () => {
+  it('hides secrets in pasted code and says on which lines they were', () => {
+    const r = cleanText(`const a = 1;\nconst t = "ghp_${random(36)}";\nconst k = \`${pem()}\`;\nlogin({ password: "correcthorse" });`);
+    expect(r.secrets).toEqual([{ what: 'a GitHub token', known: true, line: 2, endLine: 2 }, { what: 'a private key', known: true, line: 3, endLine: 10 }]);
+    // The last one is only words: hidden, but not called a leak.
+    expect(r.hidden).toBe(3);
+    expect(r.text.split('\n')).toHaveLength(11);
+    expect(r.text).toContain(`login({ password: "${HIDDEN}" });`);
+  });
+
+  it('knows a pasted .env file, and leaves variables in code alone', () => {
+    const env = cleanText(`# main\nPORT=3000\n\nexport DB_PASSWORD=${random(12)}\n`);
+    expect(env).toMatchObject({ text: `# main\nPORT=3000\n\nexport DB_PASSWORD=${HIDDEN}\n`, secrets: [{ line: 4 }], hidden: 1 });
+    const code = 'import os\npassword = settings.db_password2\ntoken = request.token';
+    expect(cleanText(code)).toEqual({ text: code, secrets: [], hidden: 0 });
   });
 });
 
