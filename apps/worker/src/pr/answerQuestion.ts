@@ -1,5 +1,5 @@
 import type { AiCall, GenerateResult, PrQuestion } from '@codesage/ai';
-import { cleanAnswer, numberPatch, replyMarker, type DiffComment, type GithubPrFile } from '@codesage/github';
+import { cleanAnswer, cleanPatch, hideSecrets, numberPatch, replyMarker, type DiffComment, type GithubPrFile } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import type { ReplyJobData } from '@codesage/queue';
 import { isPermanent, type Attempt } from '../processReview';
@@ -83,10 +83,10 @@ export async function answerQuestion(job: ReplyJobData, attempt: Attempt, deps: 
     const shown = earlier.length > MAX_THREAD ? [earlier[0]!, ...earlier.slice(1 - MAX_THREAD)] : earlier;
     const result = await deps.answer(
       {
-        prTitle: job.prTitle,
-        question: job.question,
-        files: review.map((f) => ({ path: f.filename, numberedPatch: numberPatch(f.patch) })),
-        thread: shown.map((c) => ({ author: c.user?.login === gh.botLogin ? 'CodeSage (you)' : (c.user?.login ?? 'unknown'), body: c.body.replace(/<!--[\s\S]*?-->/g, '').trim().slice(0, MAX_COMMENT_CHARS) })),
+        prTitle: hideSecrets(job.prTitle),
+        question: hideSecrets(job.question),
+        files: review.map((f) => ({ path: f.filename, numberedPatch: numberPatch(cleanPatch(f.patch ?? '', f.filename).patch) })),
+        thread: shown.map((c) => ({ author: c.user?.login === gh.botLogin ? 'CodeSage (you)' : (c.user?.login ?? 'unknown'), body: hideSecrets(c.body.replace(/<!--[\s\S]*?-->/g, '')).trim().slice(0, MAX_COMMENT_CHARS) })),
       },
       {
         privateCode: await isPrivateCode(repository.private, () => gh.isPrivate(installationId, repo), log),

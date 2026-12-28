@@ -295,6 +295,28 @@ describe('processPullRequest', () => {
     expect(t.runReview).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ privateCode }));
   });
 
+  it.each(['auto', 'preview'])('lets no secret out of the job (%s)', async (reviewMode) => {
+    const secret = `ghp_${'aZ3kQ9mB7x'.repeat(4)}`;
+    const lines: string[] = [];
+    const t = deps(
+      { loadRepository: async () => ({ private: false, reviewMode, secondReviewer: false }), log: pino({ level: 'trace' }, { write: (l: string) => void lines.push(l) }) },
+      {
+        repoFile: async () => `rules: "Use ${secret}"`,
+        pullRequestFiles: async () => [{ filename: 'src/user.js', status: 'modified', additions: 2, deletions: 1, changes: 3, patch: `@@ -1,2 +1,3 @@ f("${secret}")\n const old = "${secret}";\n-const gone = "${secret}";\n+const mine = "${secret}";\n+run(mine);` }],
+      },
+    );
+    const upserts: unknown[] = [];
+    t.d.upsertReview = async (_id, data) => (upserts.push(data), { id: 'r1', status: 'queued' });
+    // An AI that repeats what it was shown, and wants to "fix" the line.
+    t.d.runReview = vi.fn(async (input) => ({ object: { summary: input.files[0]!.numberedPatch, findings: [finding({ line: 2, evidence: 'const mine = "[secret hidden]";', title: 'Odd value', suggestion: 'const mine = "[secret hidden]" + 1;' })] }, provider: 'gemini' as const, model: 'm', inputTokens: 1, outputTokens: 1, durationMs: 1 }));
+    await expect(processPullRequest('x', { ...job, title: `Use ${secret}` }, first, t.d)).resolves.toBe('done');
+    const everything = JSON.stringify([vi.mocked(t.d.runReview).mock.calls, upserts, t.updates, t.reviews, t.checks, t.notes, lines]);
+    expect(everything).not.toContain(secret);
+    expect(everything).toContain('[secret hidden]');
+    expect(lines.length).toBeGreaterThan(0);
+    expect(everything).not.toContain('```suggestion');
+  });
+
   it('preview mode saves the exact review and leaves GitHub untouched', async () => {
     const createCheckRun = vi.fn(async () => 55);
     const t = deps({ loadRepository: async () => ({ private: true, reviewMode: 'preview', secondReviewer: false }) }, { createCheckRun });

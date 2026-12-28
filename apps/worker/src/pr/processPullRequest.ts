@@ -1,5 +1,5 @@
 import type { AiCall, GenerateResult, PrFinding, PrReviewInput, PrReviewOutput, ReviewPreferences, Verdict } from '@codesage/ai';
-import { isAlreadyReported, issuesCheck, numberPatch, parsePatch, postDraft, reviewMarker, type GithubPrFile, type GithubReviewInput, type ParsedPatch, type PostedComment, type ReviewDraft } from '@codesage/github';
+import { cleanPatch, hideSecrets, isAlreadyReported, issuesCheck, numberPatch, parsePatch, postDraft, reviewMarker, type GithubPrFile, type GithubReviewInput, type ParsedPatch, type PostedComment, type ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import type { PullRequestJobData } from '@codesage/queue';
 import { reviewDoneNotification, reviewFailedNotification, reviewPreviewNotification, type NotificationInput } from '@codesage/notify';
@@ -73,6 +73,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
   const { log } = deps;
   const { installationId, repoFullName: repo, number, headSha } = job;
   const label = `${repo} #${number}`;
+  const title = hideSecrets(job.title);
 
   const installation = await deps.loadInstallation(installationId);
   if (!installation || installation.suspended) {
@@ -96,7 +97,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     originalCode: '',
     repoFullName: repo,
     prNumber: number,
-    prTitle: job.title.slice(0, 300),
+    prTitle: title.slice(0, 300),
     headSha,
   });
   if (row.status === 'done') {
@@ -117,12 +118,13 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
   try {
     // Read from the default branch, so a pull request can't change the rules for its own review.
     // If this fails, the job is retried: guessing "no file" could post what should have waited.
-    const config = parseRepoConfig(await deps.github.repoFile(installationId, repo, CONFIG_FILE));
+    const config = parseRepoConfig(await deps.github.repoFile(installationId, repo, CONFIG_FILE).then((text) => text && hideSecrets(text, CONFIG_FILE)));
     preview ||= config.forcePreview;
     // A failing Check must never stop the review itself.
     if (!preview) checkId = await deps.github.createCheckRun(installationId, repo, headSha, CHECK_NAME).catch(warn(log, 'could not create check run'));
 
-    const files = await deps.github.pullRequestFiles(installationId, repo, number);
+    // From here on nobody sees a secret: not the AI, the database, the logs or GitHub. If this fails, so does the review.
+    const files = (await deps.github.pullRequestFiles(installationId, repo, number)).map((f) => (f.patch ? { ...f, patch: cleanPatch(f.patch, f.filename).patch } : f));
     // GitHub lists the files of the newest commit, whichever that is. Checked after reading them, so they can't change in between.
     const head = await deps.github.pullRequestHead(installationId, repo, number);
     if (head !== headSha) throw new HeadMovedError(`pull request is at ${head.slice(0, 7)}, not ${headSha.slice(0, 7)}`);
@@ -150,7 +152,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
 
     const preferences = mergePreferences(await deps.loadPreferences(installation.organizationId), config);
     const patches = new Map<string, ParsedPatch>(toReview.map((f) => [f.filename, parsePatch(f.patch)]));
-    const input: PrReviewInput = { title: job.title, files: since ? numbered.map((f) => ({ ...f, newLines: since.ranges(f.path) })) : numbered };
+    const input: PrReviewInput = { title, files: since ? numbered.map((f) => ({ ...f, newLines: since.ranges(f.path) })) : numbered };
     const onCall = (call: AiCall) => recordCall(deps, call, { id: row.id, organizationId: installation.organizationId });
     const check = (review: PrReviewOutput) => checkFindings(review.findings, patches);
     const filter = (findings: PrFinding[]) =>

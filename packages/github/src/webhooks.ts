@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { parseQuestion } from './chat';
+import { hideSecrets } from './secrets';
 
 /**
  * Checks GitHub's `X-Hub-Signature-256` header: an HMAC-SHA256 of the exact
@@ -104,12 +105,13 @@ function planComment(p: Payload, installationId: number, onDiff: boolean): Webho
       repositoryId: repository.id,
       repoFullName: repository.full_name,
       number: pr.number,
-      prTitle: pr.title ?? '',
+      // Both are kept in the queue, so secrets are taken out first.
+      prTitle: hideSecrets(pr.title ?? ''),
       commentId: comment.id,
       commentUrl: comment.html_url ?? '',
       createdAt: comment.created_at ?? new Date().toISOString(),
       threadId: onDiff ? (comment.in_reply_to_id ?? comment.id) : null,
-      question,
+      question: hideSecrets(question),
       authorLogin: comment.user.login,
     },
   };
@@ -156,7 +158,7 @@ export function planWebhook(event: string, payload: unknown): WebhookPlan {
           number: pr.number,
           headSha: pr.head.sha,
           baseSha: pr.base?.sha ?? '',
-          title: pr.title ?? '',
+          title: hideSecrets(pr.title ?? ''),
           authorLogin: pr.user?.login ?? '',
           action: p.action!,
         },

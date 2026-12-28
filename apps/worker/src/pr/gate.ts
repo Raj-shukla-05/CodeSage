@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { PrFinding, Verdict } from '@codesage/ai';
-import type { ParsedPatch } from '@codesage/github';
+import { HIDDEN, type ParsedPatch } from '@codesage/github';
 
 /**
  * Quality gate: every AI finding must prove itself before it reaches GitHub.
@@ -178,7 +178,8 @@ export function applyQualityGate(findings: PrFinding[], patches: Map<string, Par
 
     let suggestion = cleanSuggestion(f.suggestion);
     const original = range.map((l) => l!.text).join('\n');
-    if (suggestion && (normalize(suggestion) === normalize(original) || suggestion.split('\n').length > MAX_SUGGESTION_LINES)) {
+    // The AI saw a placeholder instead of a secret: committing its fix would put that in the code.
+    if (suggestion && (suggestion.includes(HIDDEN) || original.includes(HIDDEN) || normalize(suggestion) === normalize(original) || suggestion.split('\n').length > MAX_SUGGESTION_LINES)) {
       suggestion = undefined;
     }
 

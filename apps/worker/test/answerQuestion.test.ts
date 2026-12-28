@@ -66,6 +66,17 @@ describe('answerQuestion', () => {
     expect(t.posted[0]).toMatchObject({ threadId: null, body: expect.stringContaining('[this question](https://github.com/acme/app/pull/1#c20)') });
   });
 
+  it('never shows the AI a secret, wherever it was written', async () => {
+    const secret = `ghp_${'aZ3kQ9mB7x'.repeat(4)}`;
+    const t = deps({}, {
+      pullRequestFiles: async () => [{ ...file('src/a.ts'), patch: `@@ -1 +1 @@\n-old = "${secret}"\n+x` }],
+      reviewComments: async () => [{ id: 10, ...at, user: { login: 'dev' }, body: `I pushed ${secret}` }],
+    });
+    await expect(answerQuestion({ ...job, prTitle: `Use ${secret}`, question: `is ${secret} safe?` }, first, t.d)).resolves.toBe('answered');
+    expect(JSON.stringify(t.answer.mock.calls)).not.toContain(secret);
+    expect(JSON.stringify(t.answer.mock.calls).match(/\[secret hidden\]/g)).toHaveLength(4);
+  });
+
   it('stays silent, without using the AI or the quota, when it should not answer', async () => {
     const takeQuota = vi.fn(async () => 'ok' as const);
     const cases = [
