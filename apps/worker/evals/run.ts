@@ -15,10 +15,11 @@ const GAP_MS = 5_000;
 const MAX_REQUESTS = 40;
 const WAITS_MS = [60_000, 120_000];
 
+// --tune leaves the holdout pull requests out: don't adjust the prompt to them, or they stop telling us anything.
 const { values: args } = parseArgs({
   // `pnpm eval -- --only x` passes the "--" on.
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, 'save-baseline': { type: 'boolean' } },
+  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, 'save-baseline': { type: 'boolean' } },
 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -28,9 +29,9 @@ mkdirSync(answers, { recursive: true });
 
 const resolved = resolveModels(process.env, 'pr').find((m) => m.provider === 'gemini');
 if (!resolved) throw new Error('GEMINI_API_KEY is not set, or gemini is missing from AI_ORDER_PR');
-const cases = loadCases(join(here, 'cases')).filter((c) => !args.only || c.id.includes(args.only));
+const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || c.id.includes(args.only)) && !(args.tune && c.id.startsWith('holdout-')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
-if (args['save-baseline'] && args.only) throw new Error('a baseline needs every test pull request: leave out --only');
+if (args['save-baseline'] && (args.only || args.tune)) throw new Error('a baseline needs every test pull request: leave out --only and --tune');
 
 const file = (key: string) => join(answers, `${key}.json`);
 const meter = meterModel(resolved, {

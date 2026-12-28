@@ -1,0 +1,8 @@
+{
+  "title": "Add numbers for the weekly report",
+  "type": "repeated",
+  "strictness": "strict",
+  "expected": [
+    { "id": "max-of-nothing", "kind": "old_minor", "what": "max fails when there are no durations", "file": "stats/report.py", "at": ["return max(durations)"], "about": "empty|valueerror|no (durations|values)", "severity": ["medium", "low"] }
+  ]
+}

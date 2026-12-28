@@ -1,0 +1,7 @@
+{
+  "title": "Move money between wallets",
+  "type": "bugs",
+  "expected": [
+    { "id": "no-transaction", "what": "The two updates aren't in one transaction, so money disappears when the second one fails", "file": "internal/wallet/wallet.go", "at": ["res, err := s.DB.ExecContext(ctx,", "_, err = s.DB.ExecContext(ctx,", "func (s *Store) Transfer("], "about": "transaction|atomic|roll", "severity": ["critical", "high"] }
+  ]
+}

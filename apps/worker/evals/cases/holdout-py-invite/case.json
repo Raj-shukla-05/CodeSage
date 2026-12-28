@@ -1,0 +1,7 @@
+{
+  "title": "Accept team invites with a limited number of uses",
+  "type": "bugs",
+  "expected": [
+    { "id": "invite-race", "what": "Two people accepting at once both pass the check, so an invite is used more often than allowed", "file": "teams/invites.py", "at": ["invite = find_invite(code)", "if invite.uses >= invite.max_uses", "invite.uses = invite.uses + 1"], "about": "race|concurren|lock|atomic|simultaneous|at once|same time", "severity": ["high", "medium"] }
+  ]
+}

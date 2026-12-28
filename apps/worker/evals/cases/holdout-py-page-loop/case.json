@@ -1,0 +1,7 @@
+{
+  "title": "Read all contacts from the CRM",
+  "type": "bugs",
+  "expected": [
+    { "id": "last-page-skipped", "what": "range stops before total_pages, so the last page is never read", "file": "crm/client.py", "at": ["for page in range(2, first[\"total_pages\"])"], "about": "last page|final page|off.by.one|\\+ ?1|exclusive|exclude", "severity": ["critical", "high"] }
+  ]
+}

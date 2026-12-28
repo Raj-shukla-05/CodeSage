@@ -1,0 +1,8 @@
+{
+  "title": "Limit upload size and storage per workspace",
+  "type": "bugs",
+  "expected": [
+    { "id": "megabytes-as-kilobytes", "what": "The limit is in megabytes but only multiplied by 1024, so files over 25 KB are refused", "file": "src/files/upload.ts", "at": ["if (upload.contents.length > config.maxUpload * 1024)"], "about": "megabyte|kilobyte|\\bkb\\b|\\bmb\\b|1024", "severity": ["critical", "high"] },
+    { "id": "space-not-returned", "what": "When storing the file fails, the reserved space is never given back", "file": "src/files/upload.ts", "at": ["const reserved = await db.workspace.updateMany", "await storage.put(", "await db.file.create("], "about": "fail|roll|restor|never (given|returned)|refund|inconsisten|orphan", "severity": ["high", "medium"] }
+  ]
+}
