@@ -67,10 +67,20 @@ GitHub ─▶ /api/github/webhook
      issue_comment | pull_request_review_comment with "/codesage …" → queue "pr-comments" (answer)
 ```
 
+## Pull request review
+
+```
+changed files ─▶ hide secrets ─▶ look up new packages (OSV.dev, public repos only)
+                     │                     │
+                     ▼                     │
+                AI review ─▶ quality gate ─┴─▶ secrets, packages, AI findings ─▶ preview or GitHub
+```
+Everything after the first step only sees `[secret hidden]` (ADR 0019).
+
 ## Multi-tenancy
 
 Every user gets a personal workspace; teams are extra workspaces (Better Auth organizations) with owner/admin/member roles. Every query is scoped by `organizationId`, checked against membership in the database.
 
 ## Planned (plan v2)
 
-PR review pipeline with a quality gate (evidence check, diff-line check, comment cap) and an optional second reviewer whose extra findings the main model judges (ADR 0018), model router (local Ollama, OpenRouter, Gemini, Claude), scanners in Docker, RAG over Tree-sitter chunks in pgvector, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.
+PR review pipeline with a quality gate (evidence check, diff-line check, comment cap) and an optional second reviewer whose extra findings the main model judges (ADR 0018), model router (local Ollama, OpenRouter, Gemini, Claude), Semgrep and linters, RAG over Tree-sitter chunks in pgvector, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.
