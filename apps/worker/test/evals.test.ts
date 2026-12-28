@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PrFinding, ResolvedModel } from '@codesage/ai';
 import { parsePatch } from '@codesage/github';
 import { loadCases, spotLines, type EvalCase } from '../evals/cases';
+import { regressions, trimAnswer } from '../evals/baseline';
 import { meterModel, RequestCapError, type SavedAnswer } from '../evals/model';
 import { report } from '../evals/report';
 import { runCase } from '../evals/runCase';
@@ -104,6 +105,36 @@ describe('eval model wrapper', () => {
     await t.ask('a');
     await expect(t.ask('b')).rejects.toThrow(RequestCapError);
     expect(t.doGenerate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('baseline', () => {
+  const result = (posted: boolean, noise: number) => {
+    const comment: Comment = { path: 'a.ts', line: 3, endLine: 3, severity: 'high', category: 'bug', title: 'T', text: 'off by one' };
+    const other = Array.from({ length: noise }, (_, i) => ({ ...comment, path: `other${i}.ts` }));
+    const score = scoreCase(example(), [], [...(posted ? [comment] : []), ...other]);
+    return { date: 'd', model: 'm', cases: [{ ...score, costUsd: 0, durationMs: 0 }], notMeasured: [] };
+  };
+
+  it('fails on fewer bugs or more unexpected comments, not on an equal or better score', () => {
+    expect(regressions(result(false, 2), result(true, 1))).toEqual(['bugs caught: 1 -> 0', 'unexpected comments: 1 -> 2']);
+    expect(regressions(result(true, 1), result(true, 1))).toEqual([]);
+    expect(regressions(result(true, 0), result(false, 1))).toEqual([]);
+    expect(regressions({ ...result(true, 0), cases: [] }, result(true, 1))).toEqual([]);
+  });
+
+  it('stores the answer and what it cost, and nothing about our account', () => {
+    const saved = {
+      durationMs: 5,
+      answer: {
+        text: '{}', finishReason: 'stop', usage: { promptTokens: 1, completionTokens: 2 }, rawCall: { rawPrompt: 'p', rawSettings: { a: 1 } },
+        response: { id: 'SECRET', modelId: 'm', timestamp: 'x' }, request: { body: 'SECRET' },
+        rawResponse: { headers: { 'set-cookie': 'SECRET' }, body: { id: 'SECRET', x_groq: 'SECRET', usage: { cost: 3, queue: 'SECRET', completion_tokens_details: { reasoning_tokens: 4 } } } },
+      },
+    } as unknown as SavedAnswer;
+    const kept = trimAnswer(saved);
+    expect(JSON.stringify(kept)).not.toContain('SECRET');
+    expect(kept).toMatchObject({ durationMs: 5, answer: { text: '{}', usage: { completionTokens: 2 }, response: { modelId: 'm' }, rawResponse: { body: { usage: { cost: 3, completion_tokens_details: { reasoning_tokens: 4 } } } } } });
   });
 });
 

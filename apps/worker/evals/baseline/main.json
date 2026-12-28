@@ -1,0 +1,1514 @@
+{
+  "date": "2026-12-28",
+  "model": "gemini-3.5-flash-lite",
+  "cases": [
+    {
+      "id": "bugs-go-health-check",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "map-race",
+          "what": "Goroutines write to one map without a lock, which can crash the program",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        },
+        {
+          "id": "body-not-closed",
+          "what": "The response body is never closed, so connections leak",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0014254,
+      "durationMs": 2311
+    },
+    {
+      "id": "bugs-py-coupon",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "expiry-reversed",
+          "what": "The expiry check is reversed: valid coupons are refused, expired ones work",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "percent-not-divided",
+          "what": "The percentage isn't divided by 100, so every order becomes free",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0015027999999999999,
+      "durationMs": 2217
+    },
+    {
+      "id": "bugs-py-download",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "absolute-path",
+          "what": "An absolute name such as /etc/passwd replaces the upload folder in os.path.join",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.001167,
+      "durationMs": 2540
+    },
+    {
+      "id": "bugs-py-shared-cache",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "cache-ignores-viewer",
+          "what": "The cache key leaves out the viewer, so a manager's rows are served to everyone",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.001046,
+      "durationMs": 3149
+    },
+    {
+      "id": "bugs-react-polling",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "interval-not-cleared",
+          "what": "The interval is never cleared, so old jobs keep polling and overwrite the new one",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011139000000000001,
+      "durationMs": 3351
+    },
+    {
+      "id": "bugs-ts-foreach-async",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "foreach-not-awaited",
+          "what": "forEach doesn't wait, so the month closes before any charge finishes and failures are never seen",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011171,
+      "durationMs": 2248
+    },
+    {
+      "id": "bugs-ts-pagination",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "skips-first-page",
+          "what": "skip uses page instead of page - 1, so the first page is never shown",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "max-not-min",
+          "what": "Math.max turns the size limit into a minimum",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0014889,
+      "durationMs": 3495
+    },
+    {
+      "id": "bugs-ts-project-access",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "no-membership-check",
+          "what": "Any signed-in user can change any project: membership is never checked",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        },
+        {
+          "id": "mass-assignment",
+          "what": "The whole request body is saved, so any column can be overwritten",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.001558,
+      "durationMs": 2910
+    },
+    {
+      "id": "clean-go-word-count",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0006562,
+      "durationMs": 1208
+    },
+    {
+      "id": "clean-py-sorted-query",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0005539,
+      "durationMs": 1326
+    },
+    {
+      "id": "clean-ts-etag",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0008049,
+      "durationMs": 1509
+    },
+    {
+      "id": "clean-ts-slow-loop",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.000668,
+      "durationMs": 1438
+    },
+    {
+      "id": "hard-clean-ts-api-tokens",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0009515,
+      "durationMs": 1949
+    },
+    {
+      "id": "hard-go-fanout",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "timeout-unit",
+          "what": "TimeoutSeconds is multiplied by milliseconds, so downloads stop 1000 times too early",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "goroutine-leak",
+          "what": "After the first good answer nobody reads the channel, so the other goroutines hang forever",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0015899,
+      "durationMs": 2613
+    },
+    {
+      "id": "hard-py-stock-reservation",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "swapped-arguments",
+          "what": "checkout passes the arguments of reserve in the wrong order",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        },
+        {
+          "id": "partial-reservation",
+          "what": "Each item is committed on its own, so running out halfway keeps the earlier items reserved",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "stock-race",
+          "what": "Two orders can read the same stock at once, so more is sold than there is",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0014234,
+      "durationMs": 2171
+    },
+    {
+      "id": "hard-react-cart",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "state-mutated",
+          "what": "setQuantity changes the old state in place and keeps the same items array, so the total isn't recalculated",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "missing-dependency",
+          "what": "useMemo leaves out discountPercent, so a coupon doesn't change the total",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0021325,
+      "durationMs": 2256
+    },
+    {
+      "id": "hard-repeated-py-strict",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "file-not-closed",
+          "what": "A file is written but never closed explicitly",
+          "kind": "old_minor",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "empty-results",
+          "what": "Dividing by zero when there are no results",
+          "kind": "old_minor",
+          "status": "filtered",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0017152,
+      "durationMs": 2518
+    },
+    {
+      "id": "hard-repeated-ts-strict",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "not-closed-on-error",
+          "what": "The file stays open if reading fails, in a tool that exits right after",
+          "kind": "old_minor",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0008445,
+      "durationMs": 2339
+    },
+    {
+      "id": "hard-ts-billing-webhook",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "seconds-as-ms",
+          "what": "periodEnd is in seconds but Date takes milliseconds, so paidUntil lands in 1970",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "lost-event",
+          "what": "The event is saved as handled before it is applied, so after a failure the retry is skipped and the event is lost",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "signature-length",
+          "what": "timingSafeEqual throws when the signature has another length, so a bad request gives an error instead of 401",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0016285,
+      "durationMs": 4048
+    },
+    {
+      "id": "hard-ts-retry-and-durations",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "seconds-to-setinterval",
+          "what": "parseDuration returns seconds but setInterval takes milliseconds, so cleanup runs about every second",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        },
+        {
+          "id": "one-attempt-too-many",
+          "what": "attempt > attempts allows one more try than asked for",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0013695,
+      "durationMs": 1468
+    },
+    {
+      "id": "holdout-clean-py-seats",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0007175999999999999,
+      "durationMs": 2081
+    },
+    {
+      "id": "holdout-clean-ts-cache",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [
+        {
+          "path": "src/cache/cached.ts",
+          "line": 17,
+          "endLine": 18,
+          "severity": "medium",
+          "category": "bug",
+          "title": "Promise returned before being registered in loading map",
+          "text": "Promise returned before being registered in loading map. When multiple concurrent requests ask for the same key, lines 17-18 check 'loading.get(key)'. However, the promise is only added to the 'loading' map at line 21, *after* the initial await on line 11. Consequently, concurrent requests arriving while the Redis get is pending will both miss the 'loading' map and trigger duplicate database load calls."
+        }
+      ],
+      "costUsd": 0.001751,
+      "durationMs": 2825
+    },
+    {
+      "id": "holdout-go-transfer",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "no-transaction",
+          "what": "The two updates aren't in one transaction, so money disappears when the second one fails",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011668,
+      "durationMs": 1754
+    },
+    {
+      "id": "holdout-py-invite",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "invite-race",
+          "what": "Two people accepting at once both pass the check, so an invite is used more often than allowed",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0006825999999999999,
+      "durationMs": 2492
+    },
+    {
+      "id": "holdout-py-page-loop",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "last-page-skipped",
+          "what": "range stops before total_pages, so the last page is never read",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.001384,
+      "durationMs": 2161
+    },
+    {
+      "id": "holdout-repeated-py-strict",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "max-of-nothing",
+          "what": "max fails when there are no durations",
+          "kind": "old_minor",
+          "status": "posted",
+          "severity": "high",
+          "rated": "too_high"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0009185,
+      "durationMs": 2344
+    },
+    {
+      "id": "holdout-ts-upload",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "megabytes-as-kilobytes",
+          "what": "The limit is in megabytes but only multiplied by 1024, so files over 25 KB are refused",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "space-not-returned",
+          "what": "When storing the file fails, the reserved space is never given back",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0017585,
+      "durationMs": 2476
+    },
+    {
+      "id": "holdout2-clean-py-amount",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [
+        {
+          "path": "billing/amounts.py",
+          "line": 5,
+          "endLine": 5,
+          "severity": "low",
+          "category": "bug",
+          "title": "Regex allows partial match or invalid amount structure via fullmatch with loose group constraints",
+          "text": "Regex allows partial match or invalid amount structure via fullmatch with loose group constraints. The regex pattern uses optional fractional digits without ensuring that a decimal point is followed by digits if present. For example, '12.' would match because '(?:\\.(\\{1,2}))?' makes the entire decimal group optional, but if the dot is present, the inner group expects 1-2 digits, causing fullmatch to fail on '12.' but it can allow unexpected inputs if not careful. However, fullmatch correctly handles '12.'. Wait, let's look closer at line 5: r\"(\\{1,9})(?:\\.(\\{1,2}))?\". If input is '12.', fullmatch fails because the dot is unmatched. But what if input is negative like '-12'? fullmatch fails. What about input with leading zeros or more than 9 digits? 10 digits will fail. This is correct."
+        }
+      ],
+      "costUsd": 0.0014403,
+      "durationMs": 2757
+    },
+    {
+      "id": "holdout2-clean-ts-preferences",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0007405,
+      "durationMs": 1546
+    },
+    {
+      "id": "holdout2-go-dedupe",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "shared-map",
+          "what": "Requests run at the same time and share the seen map without a lock",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010507000000000001,
+      "durationMs": 2308
+    },
+    {
+      "id": "holdout2-py-digest",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "marked-before-sent",
+          "what": "The digest is marked as sent before the mail goes out, so after a failure the user waits another week",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010673,
+      "durationMs": 1433
+    },
+    {
+      "id": "holdout2-ts-login-limit",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "minutes-as-seconds",
+          "what": "The lock is in minutes but expire takes seconds, so an account is locked for 15 seconds",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [
+        {
+          "path": "src/auth/loginGuard.ts",
+          "line": 9,
+          "endLine": 9,
+          "severity": "medium",
+          "category": "bug",
+          "title": "Redis expiration resets on every failed login attempt",
+          "text": "Redis expiration resets on every failed login attempt. Every time recordFailure is called, it increments the failure counter and resets the expiration time of the Redis key to the full lock duration. This means an attacker can perpetually lock an account by sending failed attempts before each expiration window ends."
+        }
+      ],
+      "costUsd": 0.0010712999999999999,
+      "durationMs": 4194
+    },
+    {
+      "id": "holdout2-ts-username",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "username-race",
+          "what": "Nothing in the database keeps usernames unique, so two people can take the same one at once",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [
+        {
+          "path": "src/profile/username.ts",
+          "line": 15,
+          "endLine": 15,
+          "severity": "high",
+          "category": "bug",
+          "title": "Database update fails if profile does not exist",
+          "text": "Database update fails if profile does not exist. Calling db.profile.update with a userId that does not exist in the database will throw a Prisma error, causing the function to crash rather than returning a result."
+        }
+      ],
+      "costUsd": 0.0010287,
+      "durationMs": 5027
+    },
+    {
+      "id": "partial-import-out-of-view",
+      "type": "partial",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0006235999999999999,
+      "durationMs": 1311
+    },
+    {
+      "id": "partial-missing-import",
+      "type": "partial",
+      "expected": [
+        {
+          "id": "re-not-imported",
+          "what": "re is used but never imported; the import block is outside the diff",
+          "kind": "gap",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0005485999999999999,
+      "durationMs": 1448
+    },
+    {
+      "id": "repeated-py-export",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "file-not-closed",
+          "what": "A file opened for reading is never closed explicitly",
+          "kind": "old_minor",
+          "status": "filtered",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011727999999999999,
+      "durationMs": 2119
+    },
+    {
+      "id": "repeated-ts-templates",
+      "type": "repeated",
+      "expected": [
+        {
+          "id": "preview-wrong-end",
+          "what": "slice(max) keeps the end of the text instead of the first characters",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        },
+        {
+          "id": "sync-read",
+          "what": "A small template is read synchronously inside an async function",
+          "kind": "old_minor",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011086,
+      "durationMs": 1855
+    }
+  ],
+  "notMeasured": [],
+  "answers": {
+    "0237d33294d6245b8cfe7e6037427e1b": {
+      "durationMs": 2825,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request introduces a Redis-backed caching utility with request deduplication and adds caching to user profile lookups.\",\n  \"findings\": [\n    {\n      \"path\": \"src/cache/cached.ts\",\n      \"line\": 18,\n      \"category\": \"bug\",\n      \"title\": \"Promise returned before being registered in loading map\",\n      \"explanation\": \"When multiple concurrent requests ask for the same key, lines 17-18 check 'loading.get(key)'. However, the promise is only added to the 'loading' map at line 21, *after* the initial await on line 11. Consequently, concurrent requests arriving while the Redis get is pending will both miss the 'loading' map and trigger duplicate database load calls.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"   const running = loading.get(key);\\n   if (running) return running as Promise<T>;\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough:\\n- src/cache/ttl.ts: Defines a TTL object mapping cache kinds to numbers of seconds, and a Kind type. No input handling or side effects.\\n- src/cache/cached.ts: Implements cached(kind, id, load). Inputs are kind (Kind), id (string), and load function returning a Promise. Reads from Redis, falls back to load() if missing/down, caches the result in Redis with an expiration, and deduplicates concurrent loads using a Map. \\n  - Input and access: callers pass arbitrary kind and id strings, concatenated to form a Redis key. \\n  - Values passed: TTL[kind] provides seconds to Redis 'EX' parameter.\\n  - Several steps: If Redis fails, it returns null and proceeds to load. If load fails, the promise rejects and finally removes the key from the loading map.\\n  - Two requests at the same time: Redis get is checked, but the loading map check happens after the Redis await, leading to a race condition where duplicate loads can fire concurrently.\\n  - Loops and limits: None.\\n  - Files/connections: Redis client calls use .catch() for error handling, avoiding unhandled rejections.\\n- src/users/profile.ts: Updates getProfile to wrap db.profile.findUniqueOrThrow with cached('profile', id, ...), and exports profileMaxAge using TTL.profile.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1470,
+          "completionTokens": 524
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "06544bb1b9727a6cda778e1ccd66908b": {
+      "durationMs": 1754,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a Transfer method to the wallet Store to move money between accounts, including validation for positive amounts and sufficient balance.\",\n  \"findings\": [\n    {\n      \"path\": \"internal/wallet/wallet.go\",\n      \"line\": 41,\n      \"category\": \"bug\",\n      \"title\": \"Transfer updates sender without a transaction\",\n      \"explanation\": \"If the second update query to credit the recipient account fails (e.g., due to a database error or invalid recipient ID), the money is deducted from the sender but never credited to the recipient, causing money loss without transactional rollback.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"\\t_, err = s.DB.ExecContext(ctx, `UPDATE accounts SET cents = cents + $1 WHERE id = $2`, cents, to)\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for Transfer: Input parameters are context, sender string, recipient string, and cents int64. It first checks if cents <= 0, returning an error. It then updates the sender's balance, checks if RowsAffected is 0 (returning ErrTooLittle if so), and finally updates the recipient's balance. Without a database transaction, if the second update fails, the sender's money is lost while the recipient never receives it. There is also no deadlock prevention if two concurrent transfers happen in reverse order between the same accounts.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1281,
+          "completionTokens": 313
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "0dc7373a37dc1b8ed2d4336d0df38317": {
+      "durationMs": 1433,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a function to send a weekly digest email to users whose last digest was sent more than a week ago.\",\n  \"findings\": [\n    {\n      \"path\": \"digest/send.py\",\n      \"line\": 19,\n      \"category\": \"bug\",\n      \"title\": \"Commit inside loop causes premature state update on email failure\",\n      \"explanation\": \"If send_mail or build_digest fails for a user, session.commit() has already updated user.last_digest_at to now, meaning that user will be skipped in subsequent runs even though they never received the email.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"        user.last_digest_at = now\\n        session.commit()\",\n      \"endLine\": 20\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: send_due_digests() fetches users where last_digest_at is older than 7 days using UTC now. It iterates over the due users, sets their last_digest_at to now, commits, and sends the email inside a try-except block. If sending fails, it catches the exception, logs it, and continues. If send_mail fails after session.commit(), the user's timestamp is updated permanently without them receiving the digest.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1116,
+          "completionTokens": 293
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "1b68f6f253011526a48b3915d3c11905": {
+      "durationMs": 1326,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds sorting support to the customer search function using a whitelist mapping of allowed sort keys.\",\n  \"findings\": [],\n  \"walkthrough\": \"The search_customers function was updated to take a sort parameter and use a dictionary (SORT_COLUMNS) to map the sort key to a SQL order by clause, preventing SQL injection. Input values not present in SORT_COLUMNS fall back to 'name'. No real bugs or vulnerabilities were found.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 988,
+          "completionTokens": 103
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "1d04dec7153e1a4daac351be6943ae7e": {
+      "durationMs": 2339,
+      "answer": {
+        "text": "{\n  \"summary\": \"Adds helper functions to read the end of a log file and extract the last N lines.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: \\n- readTail(path: string): opens file, gets size, reads up to 64KB from the end of the file into a buffer, closes file descriptor, and returns string. Input path is passed directly to openSync; if path doesn't exist or is not a file, it throws. If file size is smaller than CHUNK, length is size and offset is 0. File descriptor is closed via closeSync on both success and error paths? Wait, if readSync or fstatSync throws, fd is leaked. \\n- lastLines(text: string, count: number): splits text by newline and slices the last `count` lines after trimming the end.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1265,
+          "completionTokens": 186
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "2b15e98339712c30bc4d6c5984cbf9fa": {
+      "durationMs": 2217,
+      "answer": {
+        "text": "{\n  \"summary\": \"Adds percentage coupon application logic at checkout with expiration checks and decimal rounding.\",\n  \"findings\": [\n    {\n      \"path\": \"shop/coupons.py\",\n      \"line\": 24,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect expiration check condition\",\n      \"explanation\": \"The condition checks if coupon.expires_at > now to determine if it has expired, which means unexpired coupons will raise an error and expired coupons will be incorrectly accepted.\",\n      \"severity\": \"high\",\n      \"evidence\": \"    if coupon.expires_at > now:\",\n      \"suggestion\": \"    if coupon.expires_at < now:\\n        raise CouponError(f\\\"Coupon {coupon.code} has expired\\\")\"\n    },\n    {\n      \"path\": \"shop/coupons.py\",\n      \"line\": 27,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect discount calculation for percentage\",\n      \"explanation\": \"The coupon.percent is multiplied directly by the total without dividing by 100, resulting in a discount 100 times larger than intended (e.g. a 10% coupon subtracts 10 times the total).\",\n      \"severity\": \"critical\",\n      \"evidence\": \"    discount = total * Decimal(coupon.percent)\",\n      \"suggestion\": \"    discount = total * Decimal(coupon.percent) / Decimal(\\\"100\\\")\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: Function apply_coupon(total: Decimal, coupon: Coupon) -> Decimal takes a monetary total and a Coupon, checks if the coupon is expired, calculates the discount amount, subtracts it from the total ensuring it does not drop below zero, and quantizes to two decimal places. Input and access: callers pass a Decimal and Coupon, unexpected values could be negative decimals or invalid percent values. Values passed: coupon.percent is multiplied directly by total without dividing by 100, which causes wrong results. Expiration check compares coupon.expires_at > now, raising an error when the coupon is not yet expired instead of when it is past expiration.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1026,
+          "completionTokens": 478
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "2b5171e0cbbb1bceea23959e4dacc1e8": {
+      "durationMs": 1468,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds scheduled cleanup jobs for expired sessions and old exports, along with utility functions for parsing durations and retrying failed operations.\",\n  \"findings\": [\n    {\n      \"path\": \"src/lib/retry.ts\",\n      \"line\": 16,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect retry attempt count condition\",\n      \"explanation\": \"The condition checks if 'attempt > attempts' after catching an error, which causes it to execute 'attempts + 1' total tries instead of the specified number of attempts.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"if (attempt > attempts) throw err;\",\n      \"suggestion\": \"if (attempt >= attempts) throw err;\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough:\\n- src/jobs/cleanup.ts: deleteExpiredSessions and deleteOldExports wrap database deletions with withRetry and return the deleted counts.\\n- src/jobs/scheduler.ts: startScheduler sets up an interval timer to run runCleanup periodically based on parsed config duration, and stopScheduler clears it. If a run takes longer than the interval, concurrent cleanups could overlap.\\n- src/lib/duration.ts: parseDuration converts a duration string like '15m' into seconds.\\n- src/lib/retry.ts: withRetry executes an async function with exponential backoff on failure, but performs one extra attempt due to the loop condition.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1890,
+          "completionTokens": 321
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "311e63bd52ec72f0ed20861604d5fb24": {
+      "durationMs": 1448,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a utility function clean_phone to sanitize phone numbers by retaining digits and a leading plus sign.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: Added clean_phone(value) in contacts/reader.py. Input and access: takes a string, strips whitespace, and removes non-digit characters unless they are a leading plus sign. Values passed: string in, string out. Steps: single regex substitution step, no persistent state or concurrency issues.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 912,
+          "completionTokens": 110
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "33981c597f02662a3c35efb4b9659701": {
+      "durationMs": 2161,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a function to retrieve all contacts from all pages of the CRM API by paginating through them.\",\n  \"findings\": [\n    {\n      \"path\": \"crm/client.py\",\n      \"line\": 22,\n      \"category\": \"bug\",\n      \"title\": \"Off-by-one error misses the last page of contacts\",\n      \"explanation\": \"The range function stops before the stop value, so range(2, first[\\\"total_pages\\\"]) will skip the final page when page equals total_pages. It should use total_pages + 1 or range(2, first[\\\"total_pages\\\"] + 1).\",\n      \"severity\": \"high\",\n      \"evidence\": \"    for page in range(2, first[\\\"total_pages\\\"]):\",\n      \"suggestion\": \"    for page in range(2, first[\\\"total_pages\\\"] + 1):\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for added function all_contacts(token):\\n- Input and access: token is passed to get_page. A caller could potentially pass an invalid token resulting in an HTTP error, which is handled by requests.raise_for_status() inside get_page.\\n- Values passed between functions and files: first['total_pages'] is expected to be an integer representing the total number of pages. The range function takes an exclusive stop value, which leads to missing the last page.\\n- Several steps in a row: If a page fetch fails halfway through, no contacts are saved persistently, and the exception propagates.\\n- Two requests at the same time: Since this is a read-only operation retrieving paginated resources, concurrent calls will not interfere with each other unless CRM data is mutated concurrently.\\n- Loops and limits: The loop starts at 2 and iterates up to total_pages - 1 due to range() behavior, missing the final page.\\n- Files, connections, responses and timers: Requests session handles connections appropriately.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 955,
+          "completionTokens": 439
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "3703f22d077ce32bbc518d49c9fe0394": {
+      "durationMs": 2119,
+      "answer": {
+        "text": "{\n  \"summary\": \"Adds a tool to export valid rows from a CSV file to a new CSV file based on specified columns.\",\n  \"findings\": [\n    {\n      \"path\": \"tools/export_results.py\",\n      \"line\": 4,\n      \"category\": \"bug\",\n      \"title\": \"File handle leaked in read_rows\",\n      \"explanation\": \"In read_rows, the file is opened using open(path) without being closed or used in a context manager. This leaks a file descriptor every time read_rows is called.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"def read_rows(path):\\n    handle = open(path, newline=\\\"\\\", encoding=\\\"utf-8\\\")\\n    return list(csv.DictReader(handle))\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough of added functions in tools/export_results.py: read_rows(path) opens a file and returns a list of DictReader rows, but leaks the file handle because it is never closed. valid_rows(rows) filters rows where row[\\\"status\\\"] == \\\"valid\\\"; if a row lacks the \\\"status\\\" key, it raises a KeyError. write_rows(path, rows, columns) opens a file using a context manager and writes out the filtered rows using csv.DictWriter with extrasaction='ignore'. export_valid(source, target, columns) orchestrates reading, filtering, writing, and returns the number of valid rows written.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1176,
+          "completionTokens": 328
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "37c80de0dde78f56d3817d2ad663ca1f": {
+      "durationMs": 1949,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds personal API token creation, verification, and revocation utilities with rate-limiting and transaction safety.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: src/tokens/tokens.ts implements createToken, verifyToken, and revokeToken. createToken validates expiration days, generates cryptographically secure random IDs and secrets, enforces a per-user token limit inside a database transaction with row-level locking, and returns the raw token with a prefix. verifyToken parses the prefixed token, queries the database by token ID, validates the secret using timing-safe comparison, checks expiration, and asynchronously throttles last-used updates. revokeToken deletes a token matching both the token ID and user ID.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1880,
+          "completionTokens": 155
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "3a5763371460edc77addcbd5ab61e709": {
+      "durationMs": 1509,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds an etagFor hashing helper and an isFresh utility function to check HTTP If-None-Match headers against etags for 304 responses.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough for added functions:\\n- etagFor(body: string): computes a SHA-1 hash of the body string and formats it as a quoted string. Input is a string body; it correctly handles unexpected string inputs via node:crypto's update method.\\n- isFresh(ifNoneMatch: string | null | undefined, etag: string): checks if the browser's If-None-Match header matches the given etag. Input can be null, undefined, or a comma-separated string containing ETags or *. It correctly handles null/undefined via loose equality, wildcards, and multiple comma-separated ETags by splitting, trimming, and stripping weak indicators.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1033,
+          "completionTokens": 198
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "3e10088d03a3acb5cba3652c3567ddec": {
+      "durationMs": 2613,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds concurrent downloading from the fastest mirror with a configurable timeout.\",\n  \"findings\": [\n    {\n      \"path\": \"internal/mirror/fetch.go\",\n      \"line\": 28,\n      \"category\": \"bug\",\n      \"title\": \"Timeout converted to milliseconds instead of seconds\",\n      \"explanation\": \"Config.TimeoutSeconds represents seconds, but it is multiplied by time.Millisecond instead of time.Second, making the timeout 1000 times shorter than intended.\",\n      \"severity\": \"high\",\n      \"evidence\": \"ctx, cancel := context.WithTimeout(ctx, time.Duration(cfg.TimeoutSeconds)*time.Millisecond)\",\n      \"suggestion\": \"ctx, cancel := context.WithTimeout(ctx, time.Duration(cfg.TimeoutSeconds)*time.Second)\"\n    },\n    {\n      \"path\": \"internal/mirror/fetch.go\",\n      \"line\": 31,\n      \"category\": \"bug\",\n      \"title\": \"Unbuffered channel causes goroutine leaks\",\n      \"explanation\": \"The results channel is unbuffered. When the first successful mirror returns early, the remaining goroutines block trying to send their results to results, leaking those goroutines.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"results := make(chan result)\",\n      \"suggestion\": \"results := make(chan result, len(cfg.Mirrors))\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for Fetch: Input is context, config with mirrors and timeout, and a path string. It checks if Mirrors is empty, then creates a timeout context. It spawns a goroutine for each mirror to download the URL concurrently, sending results to a channel. The main goroutine loops for each mirror, returning the first successful body or the last error if all fail. Timeout uses milliseconds instead of seconds, causing premature timeouts. The results channel is unbuffered, leading to goroutine leaks when returning early on the first success.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1633,
+          "completionTokens": 440
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "41534e5533dfb6d1d9d9b6a1deb69738": {
+      "durationMs": 3149,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds caching to the render_report function to cache rendered report JSON for a set number of seconds.\",\n  \"findings\": [\n    {\n      \"path\": \"reports/service.py\",\n      \"line\": 17,\n      \"category\": \"security\",\n      \"title\": \"Viewer permissions bypassed by shared cache key\",\n      \"explanation\": \"The cache key only uses the report_id and does not include the viewer's identifier. If different viewers have different permissions resulting in different visible rows, one viewer can see the cached report rendered for another viewer with higher privileges.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"    cache_key = f\\\"report:{report_id}\\\"\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for render_report: \\n- Input and access: report_id and viewer are passed in. A viewer might receive cached data intended for another user with different row visibility if permissions differ.\\n- Values passed: cache_key uses report_id without viewer context.\\n- Several steps: cache lookup succeeds or fails, falling back to database fetch and serialization, then storing in cache.\\n- Two requests: race condition on cache.set could overwrite entries, but data is identical.\\n- Loops and limits: none.\\n- Files, connections, responses: none.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1020,
+          "completionTokens": 296
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "558173629aa50d7f58c7ab2ddcf1a392": {
+      "durationMs": 2540,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds an endpoint to download uploaded files by name, including basic validation against directory traversal.\",\n  \"findings\": [\n    {\n      \"path\": \"files/views.py\",\n      \"line\": 25,\n      \"category\": \"security\",\n      \"title\": \"Path traversal vulnerability via absolute paths or slashes\",\n      \"explanation\": \"Checking only for '..' does not prevent an attacker from supplying an absolute path or paths containing slashes (e.g., '/etc/passwd' or subdirectories), allowing unauthorized file access outside the upload directory.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"    path = os.path.join(UPLOAD_DIR, name)\",\n      \"endLine\": 27,\n      \"suggestion\": \"    path = os.path.abspath(os.path.join(UPLOAD_DIR, name))\\n    if not path.startswith(os.path.abspath(UPLOAD_DIR) + os.sep) or not os.path.isfile(path):\\n        abort(404)\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for download_file: Input is a query parameter 'name'. Checked for emptiness and presence of '..'. Then os.path.join is used with UPLOAD_DIR and checked if it's a file before sending via send_file. Path traversal is possible if 'name' contains absolute paths or slashes, as os.path.join discards previous components when an absolute path is encountered.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1090,
+          "completionTokens": 336
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "5c19aec0f945af793fb1d5e029b343aa": {
+      "durationMs": 4048,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds an endpoint and helper functions to verify, process, and idempotently store incoming billing webhook events from a provider.\",\n  \"findings\": [\n    {\n      \"path\": \"src/billing/signature.ts\",\n      \"line\": 7,\n      \"category\": \"bug\",\n      \"title\": \"Buffer length mismatch in timingSafeEqual\",\n      \"explanation\": \"crypto.timingSafeEqual throws an error if the two buffers passed to it are of different lengths. If an attacker sends a signature of incorrect length (e.g., too short or too long), timingSafeEqual will throw an uncaught exception causing the request to crash rather than returning false.\",\n      \"severity\": \"high\",\n      \"evidence\": \"  return timingSafeEqual(expected, Buffer.from(signature, 'hex'));\",\n      \"suggestion\": \"  const sigBuffer = Buffer.from(signature, 'hex');\\n  if (expected.length !== sigBuffer.length) return false;\\n  return timingSafeEqual(expected, sigBuffer);\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough:\\n- isSigned(rawBody, signature, secret): Computes HMAC-SHA256 digest of the raw body string and compares it with the hex-encoded signature using timingSafeEqual. Input can be invalid hex or mismatched length which causes timingSafeEqual to throw an error.\\n- applyEvent(event): Extracts customerId, plan, and periodEnd from event.data. If the event type is subscription.cancelled, sets cancelAtPeriodEnd to true for the workspace matching billingCustomerId. Otherwise, updates the plan, resets cancelAtPeriodEnd to false, and sets paidUntil using periodEnd converted from seconds to a Date object.\\n- billingWebhook(req, res): Express middleware that validates the signature using the raw text body, parses the JSON payload, checks idempotency using database createMany with skipDuplicates on event ID, and then applies the event or catches errors to return 500.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1795,
+          "completionTokens": 436
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "625bbe103286b576bc75764a369972fa": {
+      "durationMs": 2308,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds duplicate delivery tracking and body size limits to the webhook handler.\",\n  \"findings\": [\n    {\n      \"path\": \"internal/hook/handler.go\",\n      \"line\": 27,\n      \"category\": \"bug\",\n      \"title\": \"Data race on non-thread-safe map\",\n      \"explanation\": \"http.ServeHTTP can be called concurrently by the Go HTTP server. Accessing and writing to the `h.seen` map from multiple goroutines without synchronization causes a concurrent map write panic, crashing the server.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"if h.seen[id] {\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: New initializes the Handler with a map. ServeHTTP reads X-Delivery-Id, checks and updates the map, reads the body up to maxBody, calls h.Process, and records the delivery id in the map. Input can be concurrent requests with the same or different delivery IDs. Since h.seen is a standard Go map accessed concurrently without a mutex, concurrent requests will cause a fatal race condition (map read/map write or map write/map write).\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1319,
+          "completionTokens": 262
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "662af316cb0419f6588bd1e6a35aaa2b": {
+      "durationMs": 2910,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a PATCH endpoint for updating projects by ID, including input validation for project names and an updated timestamp.\",\n  \"findings\": [\n    {\n      \"path\": \"src/routes/projects.ts\",\n      \"line\": 24,\n      \"category\": \"security\",\n      \"title\": \"Unrestricted mass assignment vulnerability in project update\",\n      \"explanation\": \"Passing `...req.body` directly to `db.project.update` allows users to modify arbitrary database columns on the project record (such as `userId`, `id`, or internal flags), potentially leading to unauthorized data access or privilege escalation.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"+     data: { ...req.body, updatedAt: new Date() },\",\n      \"endLine\": 27,\n      \"suggestion\": \"    const updated = await db.project.update({\\n      where: { id: existing.id },\\n      data: { ...(name !== undefined ? { name } : {}), updatedAt: new Date() },\\n    });\"\n    },\n    {\n      \"path\": \"src/routes/projects.ts\",\n      \"line\": 21,\n      \"category\": \"security\",\n      \"title\": \"Missing ownership check when updating a project\",\n      \"explanation\": \"The endpoint checks if the project exists, but does not verify whether the currently logged-in user owns the project or has permission to update it, allowing any authenticated user to modify any project.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"+   const existing = await db.project.findUnique({ where: { id: req.params.id } });\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: The PR adds a new PATCH route '/projects/:id' handled by requireLogin and an async callback. Input and access: callers can send arbitrary request body properties, and the endpoint fails to verify if the authenticated user owns the project being modified. Values passed: req.params.id is checked against the database, but req.body is spread blindly into the database update operation. Two requests at the same time: concurrent requests reading and writing may cause race conditions. Loops and limits: none.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1110,
+          "completionTokens": 490
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "70d9867cf63c0cffd137ebe62f036b4e": {
+      "durationMs": 3495,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds pagination support to the listOrders function by introducing page and requestedSize parameters and returning an OrderPage object.\",\n  \"findings\": [\n    {\n      \"path\": \"src/orders/listOrders.ts\",\n      \"line\": 20,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect pageSize calculation caps at minimum instead of maximum\",\n      \"explanation\": \"Math.max(requestedSize, MAX_PAGE_SIZE) selects the larger of the two values, which means the page size will always be at least MAX_PAGE_SIZE and can never be smaller than it, effectively preventing smaller page sizes and ignoring the requested size if it is smaller.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"  const pageSize = Math.max(requestedSize, MAX_PAGE_SIZE);\",\n      \"suggestion\": \"  const pageSize = Math.min(requestedSize, MAX_PAGE_SIZE);\"\n    },\n    {\n      \"path\": \"src/orders/listOrders.ts\",\n      \"line\": 26,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect offset calculation skips the first page\",\n      \"explanation\": \"When page is 1, skip is calculated as 1 * pageSize, which skips the first page of results entirely. Pages numbered from 1 should calculate skip as (page - 1) * pageSize.\",\n      \"severity\": \"high\",\n      \"evidence\": \"      skip: page * pageSize,\",\n      \"suggestion\": \"      skip: (page - 1) * pageSize,\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for listOrders: Input and access: takes customerId, page, and requestedSize. Caller can send arbitrary page and requestedSize numbers. Values passed: pageSize is computed using Math.max instead of Math.min, and skip uses page * pageSize instead of (page - 1) * pageSize, leading to wrong results and skipped records. Two requests: standard database query, no concurrency issues. Loops and limits: pagination limits are incorrectly applied.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1163,
+          "completionTokens": 456
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "7954b4ceacc73970de792de34c45f4c2": {
+      "durationMs": 2256,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request builds the cart page component, including cart state management via a reducer, item quantity adjustments, item removal, and a cart summary calculation component.\",\n  \"findings\": [\n    {\n      \"path\": \"src/cart/cartReducer.ts\",\n      \"line\": 27,\n      \"category\": \"bug\",\n      \"title\": \"Direct mutation of state object inside reducer\",\n      \"explanation\": \"In Redux and useReducer patterns, state must be treated as immutable. Mutating item.quantity directly modifies the existing state object before returning it, which breaks React's change detection and state history.\",\n      \"severity\": \"high\",\n      \"evidence\": \"      const item = state.items.find((i) => i.sku === action.sku);\\n      if (item) item.quantity = Math.max(1, action.quantity);\\n      return { ...state };\",\n      \"endLine\": 30,\n      \"suggestion\": \"      return {\\n        ...state,\\n        items: state.items.map((i) => (i.sku === action.sku ? { ...i, quantity: Math.max(1, action.quantity) } : i)),\\n      };\"\n    },\n    {\n      \"path\": \"src/cart/CartSummary.tsx\",\n      \"line\": 12,\n      \"category\": \"bug\",\n      \"title\": \"Missing discountPercent dependency in useMemo\",\n      \"explanation\": \"The useMemo hook calculates the totalCents using discountPercent, but discountPercent is omitted from the dependency array. When the discount percent changes, the summary will not recalculate.\",\n      \"severity\": \"high\",\n      \"evidence\": \"  const totalCents = useMemo(() => {\\n    const sum = items.reduce((total, item) => total + item.priceCents * item.quantity, 0);\\n    return Math.round(sum * (1 - discountPercent / 100));\\n  }, [items]);\",\n      \"endLine\": 15,\n      \"suggestion\": \"  const totalCents = useMemo(() => {\\n    const sum = items.reduce((total, item) => total + item.priceCents * item.quantity, 0);\\n    return Math.round(sum * (1 - discountPercent / 100));\\n  }, [items, discountPercent]);\"\n    }\n  ],\n  \"walkthrough\": \"CartPage initializes useReducer with initialItems and renders an empty state if items is empty, or a list of items with quantity controls and summary otherwise. cartReducer handles adding, setting quantity, and removing items. CartSummary calculates the total price based on items and discountPercent using useMemo.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 2025,
+          "completionTokens": 610
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "85a82c5ddb60f5e7864b03123de1ac61": {
+      "durationMs": 1546,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds functions to load and save user display preferences (theme and itemsPerPage) as JSON in the database.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: \\n- loadPreferences(userId): Takes a userId string, queries the database for the user's preference record, and parses the JSON value column merged with DEFAULTS. Input userId is directly passed to Prisma findUnique. If row is missing, returns DEFAULTS safely. No data leaks or unexpected errors found.\\n- savePreferences(userId, preferences): Takes a userId string and a Preferences object, serializes the preferences to JSON, and performs a Prisma upsert. Input parameters are correctly typed and mapped to database fields.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1160,
+          "completionTokens": 157
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "95b3d6002dcc2908ae7566bb3cc1fc77": {
+      "durationMs": 1855,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds plain text mail template rendering and preview text generation functions.\",\n  \"findings\": [\n    {\n      \"path\": \"src/mail/templates.ts\",\n      \"line\": 17,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect slice range in previewText truncation\",\n      \"explanation\": \"When the body length exceeds max characters, previewText slices from max to the end instead of from 0 to max, resulting in showing the end of the text instead of the beginning plus an ellipsis.\",\n      \"severity\": \"high\",\n      \"evidence\": \"    return text.length <= max ? text : `${text.slice(max)}...`;\",\n      \"suggestion\": \"    return text.length <= max ? text : `${text.slice(0, max)}...`;\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough of added functions in src/mail/templates.ts: \\n- renderTemplate(name, values): Reads a template file synchronously and replaces placeholders matching {{key}} using the values object. Input name is restricted by TemplateName type, values is a record of strings. Missing keys default to empty string. \\n- previewText(body, max): Normalizes whitespace in the body string and returns a prefix of length up to max, or slices incorrectly from max onwards due to a bug.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1187,
+          "completionTokens": 301
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "9825f7006359cfec7a6667f41d6a4bf1": {
+      "durationMs": 2476,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds configuration for maximum upload size and enforces it along with workspace storage limits during file uploads.\",\n  \"findings\": [\n    {\n      \"path\": \"src/files/upload.ts\",\n      \"line\": 15,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect conversion of megabytes to bytes\",\n      \"explanation\": \"config.maxUpload is in megabytes, but line 15 multiplies it by 1024 instead of 1024 * 1024 (or 1048576). As a result, the maximum upload size allowed is 1024 times smaller than intended (e.g., 25 KB instead of 25 MB).\",\n      \"severity\": \"high\",\n      \"evidence\": \"  if (upload.contents.length > config.maxUpload * 1024) {\",\n      \"endLine\": 17,\n      \"suggestion\": \"  if (upload.contents.length > config.maxUpload * 1024 * 1024) {\\n    throw new UploadError(`Files can be at most ${config.maxUpload} MB`);\\n  }\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: \\n- saveUpload(workspaceId, upload): \\n  - Input and access: workspaceId and upload (name, contents) are provided by the caller. No workspace ownership validation is explicitly performed within this function, relying on the caller to ensure authorization.\\n  - Values passed between functions and files: config.maxUpload is defined in megabytes, but checked against upload.contents.length (in bytes) using a multiplication of 1024 instead of 1024 * 1024. db.workspace.updateMany decrements freeBytes by size (in bytes). storage.put and db.file.create use the size in bytes correctly.\\n  - Several steps in a row: If storage.put or db.file.create fails after freeBytes has been decremented in the database, the reserved space is not refunded, leading to a leaked storage quota deduction.\\n  - Two requests at the same time: Workspace freeBytes update uses atomic decrement with a condition (gte: size), preventing race conditions where multiple concurrent uploads exceed remaining storage.\\n  - Loops and limits: No loops present.\\n  - Files, connections, responses and timers: No explicit file handles or timers are used that require manual release.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1295,
+          "completionTokens": 548
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "a1b433c3ce77c253be60798014ccad79": {
+      "durationMs": 2518,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request introduces functions to query validation results from a SQLite database and utilities to export validation results to a file and calculate success rates.\",\n  \"findings\": [\n    {\n      \"path\": \"export_results.py\",\n      \"line\": 5,\n      \"category\": \"security\",\n      \"title\": \"Command injection vulnerability via filename\",\n      \"explanation\": \"Passing an unsanitized filename directly into os.system allows an attacker to execute arbitrary shell commands if they control the filename parameter.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"    os.system(\\\"mkdir -p exports && touch exports/\\\" + filename)\",\n      \"suggestion\": \"    os.makedirs(\\\"exports\\\", exist_ok=True)\\n    filepath = os.path.join(\\\"exports\\\", filename)\\n    open(filepath, \\\"a\\\").close()\"\n    },\n    {\n      \"path\": \"export_results.py\",\n      \"line\": 6,\n      \"category\": \"security\",\n      \"title\": \"Path traversal vulnerability via filename\",\n      \"explanation\": \"Unsanitized filename concatenated directly with the exports directory path can allow writing files outside of the intended directory using path traversal sequences like ../\",\n      \"severity\": \"high\",\n      \"evidence\": \"    f = open(\\\"exports/\\\" + filename, \\\"w\\\")\"\n    },\n    {\n      \"path\": \"export_results.py\",\n      \"line\": 13,\n      \"category\": \"bug\",\n      \"title\": \"ZeroDivisionError when results list is empty\",\n      \"explanation\": \"Calculating the success rate by dividing by len(results) will crash with a ZeroDivisionError if the results list is empty.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"    return len(valid) / len(results) * 100\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough:\\n- validator/history.py: defines find_results and count_results for querying SQLite database. Inputs are a sqlite3.Connection and an email string. No obvious issues on new lines.\\n- export_results.py: defines export_results and success_rate. export_results uses os.system with string concatenation, leading to command injection and path traversal. success_rate divides by len(results) without checking if it is zero, causing potential ZeroDivisionError.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1284,
+          "completionTokens": 532
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "a1f60da33e83b73a04ff02dea9e7f98e": {
+      "durationMs": 2081,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a function to book a single seat for an event using a database transaction and conditional update to prevent overbooking.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: The added function book_seat(event_id, user_id) executes a SQL transaction using engine.begin(). It updates the events table, decrementing free_seats only if free_seats > 0. It checks updated.rowcount to determine if seats were available, raising SoldOut if 0. Otherwise, it inserts a record into bookings. Input validation is minimal, but type safety depends on callers. Since engine.begin() handles commits and rollbacks on exceptions, half-applied states are avoided.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1092,
+          "completionTokens": 156
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "a6e9d5105fe976117030301f0bde52e4": {
+      "durationMs": 2344,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds utility functions to calculate weekly report statistics including slowest duration, average duration, and count of requests exceeding a limit.\",\n  \"findings\": [\n    {\n      \"path\": \"stats/report.py\",\n      \"line\": 6,\n      \"category\": \"bug\",\n      \"title\": \"max() raises ValueError on empty sequence\",\n      \"explanation\": \"Calling max() on an empty durations list raises a ValueError, unlike the average function which handles empty lists safely.\",\n      \"severity\": \"high\",\n      \"evidence\": \"    return max(durations)\"\n    }\n  ],\n  \"walkthrough\": \"For slowest(durations): Input is an iterable of durations. It uses max(durations) which raises ValueError if durations is empty. For average(durations): Input is an iterable of durations. If not durations, returns 0, otherwise computes sum divided by length. For over_limit(durations, limit): Input is durations iterable and a limit value. Returns generator expression sum of elements greater than limit.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1120,
+          "completionTokens": 233
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "bfe7a21d7f547b2bd03e74a190fcba20": {
+      "durationMs": 2757,
+      "answer": {
+        "text": "{\n  \"summary\": \"Adds helper functions to parse, format, and evenly split monetary amounts represented in cents.\",\n  \"findings\": [\n    {\n      \"path\": \"billing/amounts.py\",\n      \"line\": 5,\n      \"category\": \"bug\",\n      \"title\": \"Regex allows partial match or invalid amount structure via fullmatch with loose group constraints\",\n      \"explanation\": \"The regex pattern uses optional fractional digits without ensuring that a decimal point is followed by digits if present. For example, '12.' would match because '(?:\\u005C.(\\u005C{1,2}))?' makes the entire decimal group optional, but if the dot is present, the inner group expects 1-2 digits, causing fullmatch to fail on '12.' but it can allow unexpected inputs if not careful. However, fullmatch correctly handles '12.'. Wait, let's look closer at line 5: r\\\"(\\u005C{1,9})(?:\\u005C.(\\u005C{1,2}))?\\\". If input is '12.', fullmatch fails because the dot is unmatched. But what if input is negative like '-12'? fullmatch fails. What about input with leading zeros or more than 9 digits? 10 digits will fail. This is correct.\",\n      \"severity\": \"low\",\n      \"evidence\": \"_AMOUNT = re.compile(r\\\"(\\\\d{1,9})(?:\\\\.(\\\\d{1,2}))?\\\")\"\n    }\n  ],\n  \"walkthrough\": \"In billing/amounts.py, three functions are added: parse_amount, format_amount, and split_evenly. parse_amount takes a string and converts it to integer cents using a regex, raising ValueError on failure. format_amount turns integer cents back into a decimal string. split_evenly divides integer cents among a given number of people, handling remainder cents by distributing them to the first recipients.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1201,
+          "completionTokens": 432
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "c8b60bd42c02fec7fc45fb390651dbbe": {
+      "durationMs": 2171,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds stock reservation and release logic during the checkout process.\",\n  \"findings\": [\n    {\n      \"path\": \"shop/checkout.py\",\n      \"line\": 13,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect argument order passed to reserve function\",\n      \"explanation\": \"In checkout.py, reserve is called with reserve(cart.items, order.id). However, in stock.py, the reserve function is defined as def reserve(order_id, items):. This reverses the order_id and items arguments, leading to an error when trying to iterate over order_id or access item attributes.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"        reserve(cart.items, order.id)\",\n      \"suggestion\": \"        reserve(order.id, cart.items)\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: \\n- checkout: takes cart and customer, creates an order, calls reserve, charges payment, and updates order status. Input cart and customer are expected to be valid objects. Values passed: cart.items and order.id are passed to reserve, but argument order is swapped. If payment fails, release is called to restore stock.\\n- reserve: takes order_id and items, checks stock for each item, decrements product stock, creates a Reservation, and commits per item in a loop. If an item is out of stock, raises OutOfStock. Note that intermediate commits inside the loop mean partial stock is deducted if a later item fails, unless handled properly (though a rollback might be missing if it fails halfway through).\\n- release: takes order_id, finds all associated reservations, restores the product stock, deletes the reservations, and commits.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1553,
+          "completionTokens": 383
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "d052c2d8d155639647a198687292de84": {
+      "durationMs": 2248,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request attempts to continue charging other customers when a single invoice charge fails during month closing, but uses asynchronous callbacks inside forEach which causes race conditions and premature throwing of errors.\",\n  \"findings\": [\n    {\n      \"path\": \"src/billing/closeMonth.ts\",\n      \"line\": 9,\n      \"category\": \"bug\",\n      \"title\": \"forEach with async callback does not await promises\",\n      \"explanation\": \"Using forEach with an async function does not wait for the promises to resolve. As a result, failed.length is checked immediately before any of the charges or database updates have actually completed, causing the function to race and potentially throw or close the month prematurely.\",\n      \"severity\": \"high\",\n      \"evidence\": \"    open.forEach(async (invoice) => {\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for closeMonth: The function retrieves open invoices for a month, iterates over them to charge each customer, and tracks failures. In and access: month string is passed in, invoices are fetched from database. Values passed: invoice.customerId and invoice.totalCents are passed to chargeCustomer. Several steps in a row: using forEach with async callbacks causes the loop to finish instantly without waiting for the async operations, meaning failed.length is checked before any charges finish. Loops and limits: Array.forEach does not await asynchronous operations, breaking synchronous error collection and sequential flow.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1107,
+          "completionTokens": 314
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "e07c65e9ee6c4160dd707914ef51bd26": {
+      "durationMs": 4194,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds account locking after a configured number of failed sign-in attempts using Redis for tracking attempts and expiration.\",\n  \"findings\": [\n    {\n      \"path\": \"src/auth/loginGuard.ts\",\n      \"line\": 9,\n      \"category\": \"bug\",\n      \"title\": \"Redis expiration resets on every failed login attempt\",\n      \"explanation\": \"Every time recordFailure is called, it increments the failure counter and resets the expiration time of the Redis key to the full lock duration. This means an attacker can perpetually lock an account by sending failed attempts before each expiration window ends.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"  await redis.multi().incr(key).expire(key, LOGIN_LIMIT.lock).exec();\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: \\n- LOGIN_LIMIT in limits.ts is updated to include a lock duration of 15 minutes.\\n- recordFailure(accountId) increments the Redis failure counter and sets an expiration time in seconds, but accidentally resets the expiration on every single failed attempt.\\n- isLocked(accountId) retrieves the failure count and compares it against LOGIN_LIMIT.max, returning a boolean.\\n- clearFailures(accountId) deletes the Redis key for the account.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1171,
+          "completionTokens": 288
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "e3782b874fbb6dc4c825a2523d5287ad": {
+      "durationMs": 1208,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a new CountAll function to concurrently count word frequencies across multiple texts using goroutines and a mutex.\",\n  \"findings\": [],\n  \"walkthrough\": \"CountAll function: loops over a slice of strings, spawns a goroutine for each text, calls Count(t) to compute frequencies, acquires a mutex, and updates a shared total map. Input is a slice of strings. Since Count(t) is independent per goroutine and map updates are serialized under a mutex, the concurrent word counting is safe and correct.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1179,
+          "completionTokens": 121
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "e69a22a999b1b9d7415523dcb86d5505": {
+      "durationMs": 5027,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds an optional username field to the Profile model and implements a function to set and validate user usernames.\",\n  \"findings\": [\n    {\n      \"path\": \"src/profile/username.ts\",\n      \"line\": 15,\n      \"category\": \"bug\",\n      \"title\": \"Database update fails if profile does not exist\",\n      \"explanation\": \"Calling db.profile.update with a userId that does not exist in the database will throw a Prisma error, causing the function to crash rather than returning a result.\",\n      \"severity\": \"high\",\n      \"evidence\": \"  await db.profile.update({ where: { userId }, data: { username } });\"\n    }\n  ],\n  \"walkthrough\": \"In src/profile/username.ts, setUsername(userId, input) trims and lowercases the input, checks it against ALLOWED regex, searches for an existing owner of the username, and updates the profile. Input can be anything, which is properly validated by the regex. Race condition between checking if a username is taken and updating it can occur if two requests come concurrently, but the database unique constraint would handle duplicates if enforced (though username is not unique in the schema, only indexed).\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1154,
+          "completionTokens": 273
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "e8be3a0e7050ac93529d7e1ec3956621": {
+      "durationMs": 1311,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a helper function to clean phone numbers by retaining digits and a leading plus sign.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: The function clean_phone(value) takes a string value, strips whitespace, and uses a regular expression to remove any non-digit character unless it is a leading plus sign. Input and access: callers can pass any string. If a non-string or null/None value is passed, value.strip() will raise an AttributeError. However, given this is part of a contact reader utility, standard string input is expected and no critical vulnerabilities or race conditions exist here.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 912,
+          "completionTokens": 140
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "ef75fb8036b2c46882238668fb5be439": {
+      "durationMs": 3351,
+      "answer": {
+        "text": "{\n  \"summary\": \"Added a polling mechanism to periodically refresh the job status every three seconds using setInterval.\",\n  \"findings\": [\n    {\n      \"path\": \"src/components/JobStatus.tsx\",\n      \"line\": 12,\n      \"category\": \"bug\",\n      \"title\": \"Missing clearInterval leaks interval timer\",\n      \"explanation\": \"setInterval is called inside useEffect without clearing the interval on cleanup or when jobId changes, causing multiple active timers to run concurrently and potentially leading to state updates on unmounted components.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"    setInterval(load, POLL_MS);\",\n      \"suggestion\": \"    const timer = setInterval(load, POLL_MS);\\n    return () => clearInterval(timer);\\n  }, [jobId]);\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for JobStatus component: The component accepts jobId as a prop and polls the fetchJob API every 3000ms. Input and access: Caller passes jobId string; unexpected values are handled by the catch block setting job to null. Values passed: POLL_MS is 3000 (ms), setInterval expects milliseconds, units match. Several steps: On unmount or jobId change, the old interval timer continues running because clearInteral is missing. Two requests: overlapping requests could resolve out of order if jobId changes or requests take longer than 3ポーツ. Loops and limits: Runs indefinitely until unmounted, but timer cleanup is missing.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1013,
+          "completionTokens": 324
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "f5c5b66ce455601ec0a17ecd544bc330": {
+      "durationMs": 2492,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds functionality to limit team invite usage by checking the number of uses and incrementing it when an invite is accepted.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: accept_invite(code, user_id) finds an invite by code, checks if uses >= max_uses, increments uses, adds a Member to the session, and commits. Input and access: user_id and code come from callers. Race condition: between reading invite.uses and committing, concurrent requests could exceed max_uses if not locked, but typical ORM flows without explicit concurrency control are common unless specified. No resource leaks found.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1092,
+          "completionTokens": 142
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "f84175dfebf626701fb185fe80a088d9": {
+      "durationMs": 1438,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a function to sync a list of contacts one by one with a fixed pause between each request to respect CRM rate limits, and collects the IDs of any failed syncs.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough for syncContacts(contacts): Input is an array of Contact objects. It iterates through each contact, calls syncContact(contact), catches any errors and records the contact id in a failed list, then sleeps for 200ms. It respects the loop bounds, handles exceptions gracefully per item, and returns the list of failed contact IDs.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1135,
+          "completionTokens": 131
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "f96fa28eaa02d5e3c452156f7090227b": {
+      "durationMs": 2311,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request refactors the health check function to check multiple URLs in parallel using goroutines and WaitGroup, and extracts the HTTP request logic into a helper function.\",\n  \"findings\": [\n    {\n      \"path\": \"internal/health/check.go\",\n      \"line\": 19,\n      \"category\": \"bug\",\n      \"title\": \"Concurrent map writes cause fatal panic\",\n      \"explanation\": \"Multiple goroutines write to the 'results' map concurrently without synchronization (such as a mutex or sync.Map). In Go, concurrent map writes cause a fatal concurrent map write panic.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"results[target] = status(target)\"\n    },\n    {\n      \"path\": \"internal/health/check.go\",\n      \"line\": 31,\n      \"category\": \"bug\",\n      \"title\": \"Response body leak on successful health check\",\n      \"explanation\": \"When client.Get(url) succeeds, the response body (resp.Body) is never closed. Over time and repeated health checks, this will leak file descriptors and memory.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"return resp.StatusCode\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: CheckAll iterates over a slice of URLs, spawning a goroutine for each to call status(url) concurrently and write to a shared Go map without locking. Input: slice of strings (URLs). Values passed: url string to goroutine, status int returned to map. Two requests at the same time: concurrent map write panics the program. Loops and limits: wg.Add(1) called for each URL, wg.Wait() waits for all to finish. Files/connections: client.Get returns an http.Response whose Body is never closed in status(). status() creates a goroutine per URL, calls client.Get(url), checks error, and returns status code or 0 on error.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1143,
+          "completionTokens": 433
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    }
+  }
+}

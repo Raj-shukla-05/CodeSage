@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { resolveModels, ReviewError, type ResolvedModel } from '@codesage/ai';
 import pino from 'pino';
+import { readBaseline, writeBaseline, type Setup } from './baseline';
 import { loadCases } from './cases';
 import { meterModel, RequestCapError, type LastAnswer, type SavedAnswer } from './model';
 import { report, type CaseResult, type EvalResult } from './report';
@@ -27,7 +28,7 @@ const { values: args } = parseArgs({
 
 const here = dirname(fileURLToPath(import.meta.url));
 const answers = join(here, '.answers');
-const baselineFile = join(here, 'baseline.json');
+const setup: Setup = args.second ? 'second-reviewer' : 'main';
 mkdirSync(answers, { recursive: true });
 
 /** Finds a model and the pace its plan allows. */
@@ -44,14 +45,23 @@ const main = pick(args.model);
 const other = args.second ? pick(args.second) : null;
 const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || args.only.split(',').some((part) => c.id.includes(part))) && !(args.tune && c.id.startsWith('holdout')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
-if (args['save-baseline'] && (args.only || args.tune || args.model || args.second)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune, --model and --second');
+if (args['save-baseline'] && (args.only || args.tune || args.model)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune and --model');
 
 const file = (key: string) => join(answers, `${key}.json`);
 /** Everything the models did for the current pull request. */
 let done: LastAnswer[] = [];
+/** Every answer behind this result, for --save-baseline. */
+const used = new Map<string, SavedAnswer>();
 const metered = ({ resolved, gapMs }: ReturnType<typeof pick>) => meterModel(resolved, {
-  read: (key) => (!args.fresh && existsSync(file(key)) ? (JSON.parse(readFileSync(file(key), 'utf8')) as SavedAnswer) : null),
-  write: (key, saved) => writeFileSync(file(key), JSON.stringify(saved)),
+  read: (key) => {
+    const saved = !args.fresh && existsSync(file(key)) ? (JSON.parse(readFileSync(file(key), 'utf8')) as SavedAnswer) : null;
+    if (saved) used.set(key, saved);
+    return saved;
+  },
+  write: (key, saved) => {
+    used.set(key, saved);
+    writeFileSync(file(key), JSON.stringify(saved));
+  },
   now: Date.now,
   sleep: async (ms) => void (await sleep(ms)),
   gapMs,
@@ -105,12 +115,11 @@ for (const c of cases) {
   if (stopped) result.notMeasured.push({ id: c.id, reason: stopped });
 }
 
-const baseline = existsSync(baselineFile) ? (JSON.parse(readFileSync(baselineFile, 'utf8')) as EvalResult) : null;
-console.log(`\n${report(result, baseline)}\n\nRequests sent: ${requests()}`);
+console.log(`\n${report(result, readBaseline(setup))}\n\nRequests sent: ${requests()}`);
 if (stopped) console.log('Answers so far are saved: run again (without --fresh) to continue.');
 if (args['save-baseline']) {
   if (result.notMeasured.length) throw new Error('baseline not saved: some pull requests were not measured');
-  writeFileSync(baselineFile, `${JSON.stringify(result, null, 2)}\n`);
-  console.log('Saved as the new baseline.');
+  writeBaseline(setup, result, used);
+  console.log('Saved as the new baseline, with the answers behind it. Check it: pnpm eval:check');
 }
 if (result.notMeasured.length) process.exitCode = 1;
