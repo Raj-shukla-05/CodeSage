@@ -156,6 +156,8 @@ describe('buildIndex', () => {
     expect(t.deps.split).toHaveBeenCalledWith({ archive: new Uint8Array(1), ignore: ['old/**'] });
     expect(t.store.replace).toHaveBeenCalledWith(7, 'new', EMBEDDING_MODEL, [piece('1'), piece('2')]);
     expect(t.store.saveEmbeddings).toHaveBeenCalledWith(7, [{ hash: '1', embedding: [1] }, { hash: '2', embedding: [1] }]);
+    // Clicking "update" during the embedding shows "building" and starts no second job: this one has to clear it.
+    expect(vi.mocked(t.store.ready).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(t.store.saveEmbeddings).mock.invocationCallOrder[0]!);
   });
 
   it('only finishes the embeddings when the commit is the same', async () => {
@@ -200,6 +202,7 @@ describe('buildIndex', () => {
     const noModel = setup({ deps: { embedder: { documents: async () => Promise.reject(new Error('off')) } } });
     await expect(noModel.run(3)).rejects.toThrow('off');
     expect(noModel.store.fail).not.toHaveBeenCalled();
+    expect(noModel.store.ready).toHaveBeenCalled();
   });
 });
 

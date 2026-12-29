@@ -11,6 +11,7 @@ Being built into a full SaaS: automatic pull-request reviews through a GitHub Ap
 - Sign in with email or GitHub; email verification and password reset
 - Overview dashboard, review history, notifications (in-app + email)
 - Per-workspace review preferences, rate limits per plan
+- Ask the code: questions about a public repository, answered with links to the exact lines
 - GitHub App: connect repositories; pull-request webhooks are received and queued (review posting is next)
 
 ## Stack

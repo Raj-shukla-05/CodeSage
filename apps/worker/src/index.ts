@@ -1,9 +1,9 @@
 import { UnrecoverableError, Worker } from 'bullmq';
 import { prisma, type Prisma } from '@codesage/db';
-import { answerPrQuestion, resolveEscalation, resolveModels, resolveSecondReviewer, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
+import { answerPrQuestion, askAboutRepository, resolveEscalation, resolveModels, resolveSecondReviewer, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
-import { checkLimits, CODE_INDEX_QUEUE, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type CodeIndexJobData, type PullRequestJobData, type FeedbackJobData, type PrCommentJob, type ReplyJobData, type ReviewJobData } from '@codesage/queue';
+import { checkLimits, CODE_INDEX_QUEUE, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, REPO_QUESTION_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueCodeIndex, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type CodeIndexJobData, type PullRequestJobData, type FeedbackJobData, type PrCommentJob, type ReplyJobData, type RepoQuestionJobData, type ReviewJobData } from '@codesage/queue';
 import { cleanupNotifications, notify } from '@codesage/notify';
 import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
@@ -14,6 +14,8 @@ import { createOsv } from './pr/osv';
 import { analyseArchive } from './pr/related';
 import { processPullRequest } from './pr/processPullRequest';
 import { createSecondReviewer } from './pr/secondReviewer';
+import { answerFromCode } from './search/answer';
+import { answerRepoQuestion } from './search/answerJob';
 import { buildIndex } from './search/buildIndex';
 import { createEmbedder } from './search/embed';
 import { splitArchive } from './search/pieces';
@@ -194,7 +196,15 @@ const commentWorker = new Worker<PrCommentJob['data']>(
 commentWorker.on('error', (err) => log.error({ err: err.message }, 'comment worker error'));
 
 // Searchable copies of public repositories. One at a time: embedding uses the whole processor.
-const indexStore = createIndexStore(prisma);
+const allRepositories = createIndexStore(prisma);
+const indexStore: typeof allRepositories = {
+  ...allRepositories,
+  // Only called when GitHub says the repository is private now: the page should know that too.
+  remove: async (id) => {
+    await allRepositories.remove(id);
+    await prisma.githubRepository.updateMany({ where: { id }, data: { private: true } });
+  },
+};
 const embedder = createEmbedder();
 const indexWorker = new Worker<CodeIndexJobData>(
   CODE_INDEX_QUEUE,
@@ -217,6 +227,45 @@ const indexWorker = new Worker<CodeIndexJobData>(
 );
 indexWorker.on('error', (err) => log.error({ err: err.message }, 'index worker error'));
 indexWorker.on('failed', (job, err) => log.warn({ jobId: job?.id, attempt: job?.attemptsMade, err: err.message }, 'code index job failed'));
+
+// Questions from the page /app/ask.
+const questionWorker = new Worker<RepoQuestionJobData>(
+  REPO_QUESTION_QUEUE,
+  async (job) => {
+    if (!github) return 'skipped';
+    const jobLog = log.child({ jobId: job.id });
+    return answerRepoQuestion(job.data.questionId, { number: job.attemptsMade + 1, max: job.opts.attempts ?? 1 }, {
+      load: async (id) => {
+        const row = await prisma.repoQuestion.findUnique({ where: { id }, include: { repository: { include: { installation: true } } } });
+        if (!row) return null;
+        const { fullName, installationId, installation } = row.repository;
+        return { ...row, repository: { fullName, installationId, organizationId: installation.organizationId, suspended: installation.suspendedAt !== null } };
+      },
+      // updateMany: the question may have been deleted with its workspace meanwhile.
+      update: (id, data) => prisma.repoQuestion.updateMany({ where: { id }, data: data as Prisma.RepoQuestionUncheckedUpdateManyInput }),
+      isPrivate: github.isPrivate,
+      store: indexStore,
+      answer: (repositoryId, question, opts) =>
+        answerFromCode(repositoryId, question, { store: indexStore, embedder, ask: askAboutRepository, onError: (err) => jobLog.warn({ err: err instanceof Error ? err.message : String(err) }, 'searching by meaning failed, words only'), ...opts }),
+      saveCall: (call, organizationId) => prisma.aiCall.create({ data: { ...call, task: 'ask', organizationId } }),
+      log: jobLog,
+    });
+  },
+  { connection: createRedis(), concurrency: 2 },
+);
+questionWorker.on('error', (err) => log.error({ err: err.message }, 'question worker error'));
+
+/** Work the page still shows as running although its job is gone (e.g. Redis was wiped). */
+async function recoverSearch() {
+  const building = await prisma.codeIndex.findMany({ where: { status: 'building' }, select: { repositoryId: true } });
+  // Does nothing for the ones that still have a job.
+  for (const { repositoryId } of building) await enqueueCodeIndex({ repositoryId });
+  await prisma.repoQuestion.updateMany({
+    where: { status: { in: ['queued', 'running'] }, createdAt: { lt: new Date(Date.now() - 15 * 60_000) } },
+    data: { status: 'failed', step: null, error: 'This question got lost. Please ask again.', finishedAt: new Date() },
+  });
+}
+recoverSearch().catch((err) => log.error({ err: err.message }, 'search recovery failed'));
 
 /**
  * Reviews left "queued"/"running" with no job (e.g. Redis was wiped, or the
@@ -262,7 +311,7 @@ async function shutdown(signal: string) {
   if (stopping) return;
   stopping = true;
   log.info({ signal }, 'shutting down, waiting for running jobs');
-  await Promise.all([worker.close(), prWorker.close(), commentWorker.close(), indexWorker.close()]);
+  await Promise.all([worker.close(), prWorker.close(), commentWorker.close(), indexWorker.close(), questionWorker.close()]);
   await getReviewQueue().close();
   await publisher.quit();
   await prisma.$disconnect();

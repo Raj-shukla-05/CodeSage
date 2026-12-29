@@ -15,10 +15,14 @@ const MAX_LOOKS = 2;
 const PER_REQUEST = 5;
 const PER_LOOK = 12;
 
+export type AnswerStep = 'searching' | 'reading' | 'looking' | 'checking';
+
 export interface AnswerDeps extends SearchDeps {
   store: Pick<IndexStore, 'byWords' | 'byMeaning' | 'byName' | 'ofFile'>;
   ask: (q: RepoQuestion, opts: { onCall?: (call: AiCall) => unknown }) => Promise<GenerateResult<RepoReply>>;
   onCall?: (call: AiCall) => unknown;
+  /** Told before every step, for the page. */
+  onStep?: (step: AnswerStep) => unknown;
 }
 
 export interface RepoAnswer {
@@ -67,12 +71,17 @@ export async function answerFromCode(repositoryId: number, rawQuestion: string, 
   const wantsMore = (s: Values) => s.reply !== null && s.reply.action !== 'answer' && s.looks < MAX_LOOKS && !s.problem;
 
   const graph = new StateGraph(State)
-    .addNode('search', async () => ({ pieces: await searchCode(repositoryId, question, FIRST, deps) }))
+    .addNode('search', async () => {
+      await deps.onStep?.('searching');
+      return { pieces: await searchCode(repositoryId, question, FIRST, deps) };
+    })
     .addNode('ask', async (s: Values) => {
+      await deps.onStep?.('reading');
       const { object } = await deps.ask({ question, pieces: s.pieces, looked: s.looked, mayLook: s.looks < MAX_LOOKS && !s.problem, problem: s.problem }, { onCall: deps.onCall });
       return { reply: object, asked: 1 };
     })
     .addNode('look', async (s: Values) => {
+      await deps.onStep?.('looking');
       const { needed, searches, names, files } = s.reply!;
       const wanted = { searches: clean([needed, ...searches], 4), names: clean(names, 3), files: clean(files, 2) };
       const about = [question, ...wanted.searches, ...wanted.names].join(' ');
@@ -86,7 +95,8 @@ export async function answerFromCode(repositoryId: number, rawQuestion: string, 
       const fresh = mixed.filter((h, i) => mixed.findIndex((o) => o.id === h.id) === i && !s.pieces.some((p) => p.id === h.id));
       return { pieces: fresh.slice(0, PER_LOOK), fresh: fresh.length > 0, looked: [...wanted.files, ...wanted.names, ...wanted.searches], looks: 1 };
     })
-    .addNode('check', (s: Values) => {
+    .addNode('check', async (s: Values) => {
+      await deps.onStep?.('checking');
       const found = checkAnswer(s.reply!, s.pieces);
       // Set only once: a second answer without sources is the end of it.
       return { found, problem: found || s.problem ? undefined : 'it has no source that exists. Use the numbers and lines of the pieces above.' };

@@ -68,11 +68,14 @@ export async function buildIndex(repositoryId: number, attempt: Pick<Attempt, 'n
       await store.saveEmbeddings(repositoryId, batch.map((p, i) => ({ hash: p.hash, embedding: vectors[i]! })));
       embedded += batch.length;
     }
+    // Someone may have clicked "update" meanwhile. The queue ignores that while this job runs, but the page shows "building".
+    await store.ready(repositoryId);
     log.info({ repo: fullName, embedded }, 'code index complete');
     return 'done';
   } catch (err) {
     // Once the pieces are saved, searching by words works: that is not a failed index.
-    if (!saved && attempt.number >= attempt.max) await store.fail(repositoryId, 'Reading the repository did not work. Please try again.').catch(() => {});
+    if (saved) await store.ready(repositoryId).catch(() => {});
+    else if (attempt.number >= attempt.max) await store.fail(repositoryId, 'Reading the repository did not work. Please try again.').catch(() => {});
     throw err;
   }
 }

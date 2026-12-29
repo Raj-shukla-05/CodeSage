@@ -31,7 +31,7 @@ A modular monolith (one Next.js app) plus one background worker. Slow AI work ne
 | `apps/worker` | Runs review jobs, pull request reviews and answers, cleanup tasks |
 | `packages/db` | Prisma schema, migrations, client |
 | `packages/ai` | Review schema, prompts, preferences, provider fallback, cache |
-| `packages/queue` | BullMQ queue definitions (`reviews`, `pr-reviews`, `pr-comments`) |
+| `packages/queue` | BullMQ queue definitions (`reviews`, `pr-reviews`, `pr-comments`, `code-index`, `repo-questions`) |
 | `packages/notify` | Notification inbox, live push, email rules |
 | `packages/github` | GitHub App JWT, installation tokens, API calls, webhook verification |
 | `packages/logger` | Pino logger with redaction |
@@ -79,6 +79,17 @@ changed files ─▶ hide secrets ─▶ look up new packages (OSV.dev, public r
                 AI review ─▶ quality gate ─┴─▶ secrets, packages, AI findings ─▶ preview or GitHub
 ```
 Everything after the first step only sees `[secret hidden]` (ADR 0019).
+
+## Questions about a repository
+
+```
+"Build index" → queue "code-index" → worker: public? → archive → pieces (secrets hidden) → Postgres
+                                                         → embeddings (Ollama, local) → Postgres
+question → repo_question row → queue "repo-questions" → worker: still public?
+  → search (words + meaning) → AI: answer, or look for more (max 2) → check sources → row → page
+```
+
+Public repositories only (ADR 0022, 0023). Search by words works before the embeddings are done.
 
 ## Multi-tenancy
 

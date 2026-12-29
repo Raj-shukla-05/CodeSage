@@ -1,6 +1,6 @@
 import {
   Home, FolderGit2, GitPullRequest, ScanSearch, Bug, Zap, History, BarChart3,
-  Blocks, Settings, Users,
+  Blocks, MessageCircleQuestion, Settings, Users,
 } from 'lucide-react';
 
 /* `to` = real route; `soon` = not built yet (shows a notice instead of a blank page). */
@@ -18,6 +18,7 @@ export const NAV_GROUPS = [
   {
     title: 'Tools',
     items: [
+      { label: 'Ask the code', icon: MessageCircleQuestion, to: '/app/ask' },
       { label: 'AI Playground', icon: Zap, to: '/app/review' },
       { label: 'Review History', icon: History, to: '/app/review' },
       { label: 'Analytics', icon: BarChart3, soon: true },

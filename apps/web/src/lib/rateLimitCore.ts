@@ -34,6 +34,18 @@ export const PR_REVIEW_LIMIT: Window[] = [{ limit: 50, windowMs: DAY, label: 'pe
 /** /codesage questions per GitHub user. The worker also limits them per repository. */
 export const REPLY_USER_LIMIT: Window[] = [{ limit: 5, windowMs: MINUTE, label: 'per minute' }];
 
+/** Questions on /app/ask per user: each one costs up to four AI requests. */
+export const ASK_USER_LIMIT: Window[] = [
+  { limit: 5, windowMs: MINUTE, label: 'per minute' },
+  { limit: 20, windowMs: DAY, label: 'per day' },
+];
+
+/** The same questions per repository, whoever asks. */
+export const ASK_REPO_LIMIT: Window[] = [{ limit: 50, windowMs: DAY, label: 'per day' }];
+
+/** Building or updating the search index of a repository. */
+export const INDEX_LIMIT: Window[] = [{ limit: 10, windowMs: DAY, label: 'per day' }];
+
 /** Per-IP limits on Better Auth endpoints (path after /api/auth). */
 export const AUTH_IP_LIMITS: { paths: string[]; name: string; windows: Window[] }[] = [
   { name: 'sign-in', paths: ['/sign-in/email', '/sign-in/social'], windows: [{ limit: 10, windowMs: MINUTE, label: 'per minute' }] },

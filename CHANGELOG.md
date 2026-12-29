@@ -4,6 +4,11 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Ask the code (Phase F) — 2026-12-29
+- New page **Ask the code**: ask how a public repository works and get a short answer with links to the exact lines on GitHub. When CodeSage can't find it, it says so. JavaScript, TypeScript, Python and Markdown.
+- An owner or admin builds the search index once and updates it when GitHub has newer code. Files ignored in `.codesage.yml` are left out, passwords and keys are hidden, and the index is deleted when the repository is disconnected or found to be private.
+- Only you see your questions. Limits: 5 a minute and 20 a day per person, 50 a day per repository.
+
 ### Related code (Phase F) — 2026-12-29
 - Pull request reviews of public repositories also read code outside the pull request: who uses the functions it changes, and what the functions it uses really do. This finds changes that break another file. JavaScript, TypeScript and Python. The review notes list the files that were read, or say why none were. The code is not stored.
 

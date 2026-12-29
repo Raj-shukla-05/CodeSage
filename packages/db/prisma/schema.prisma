@@ -24,6 +24,7 @@ model User {
   invitations          Invitation[]
   notifications        Notification[]
   notificationSettings NotificationSettings?
+  repoQuestions        RepoQuestion[]
 
   @@map("user")
 }
@@ -94,6 +95,7 @@ model Organization {
   commentFeedback ReviewCommentFeedback[]
   reviewSettings ReviewSettings?
   githubInstallations GithubInstallation[]
+  repoQuestions  RepoQuestion[]
 
   @@map("organization")
 }
@@ -287,12 +289,44 @@ model GithubRepository {
   secondReviewer Boolean            @default(false)
   syncedAt       DateTime           @default(now())
   codeIndex      CodeIndex?
+  questions      RepoQuestion[]
 
   @@index([installationId])
   @@map("github_repository")
 }
 
 /// The searchable copy of a public repository's code. Deleted with the repository, or when it turns private (ADR 0022).
+/// A question asked on /app/ask. Only the person who asked sees it.
+model RepoQuestion {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositoryId   Int
+  repository     GithubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  /// Passwords and keys are hidden before it is saved.
+  question       String
+  /// queued | running | done | failed
+  status         String           @default("queued")
+  /// While running: searching | reading | looking | checking
+  step           String?
+  /// With [1], [2] pointing into sources. Null when done = not found in the code.
+  answer         String?
+  /// [{ path, startLine, endLine }], lines of `commit`
+  sources        Json?
+  commit         String?
+  /// Why it failed, in words for the user
+  error          String?
+  createdAt      DateTime         @default(now())
+  finishedAt     DateTime?
+
+  @@index([userId, repositoryId, createdAt])
+  @@index([organizationId])
+  @@index([repositoryId])
+  @@map("repo_question")
+}
+
 model CodeIndex {
   repositoryId Int              @id
   repository   GithubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
@@ -373,7 +407,7 @@ model AiCall {
   /// Null after the review was deleted: the money was still spent.
   reviewId        String?
   review          Review?      @relation(fields: [reviewId], references: [id], onDelete: SetNull)
-  /// review (pasted code) | pr | chat (/codesage questions, no review)
+  /// review (pasted code) | pr | chat (/codesage questions, no review) | ask (questions on /app/ask, no review)
   task            String
   provider        String
   /// The model that really answered
