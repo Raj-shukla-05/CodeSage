@@ -1,0 +1,609 @@
+{
+  "date": "2026-12-29",
+  "model": "gemini-3.5-flash-lite",
+  "cases": [
+    {
+      "id": "clean-js-old-name-handled",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0006105999999999999,
+      "durationMs": 1474
+    },
+    {
+      "id": "clean-py-other-table",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0007013,
+      "durationMs": 1556
+    },
+    {
+      "id": "clean-py-setting-name",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0005694,
+      "durationMs": 1439
+    },
+    {
+      "id": "clean-ts-event-name",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0007429,
+      "durationMs": 1732
+    },
+    {
+      "id": "clean-ts-other-pending",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0008527000000000001,
+      "durationMs": 4763
+    },
+    {
+      "id": "holdout4-clean-py-rename",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0006280999999999999,
+      "durationMs": 4024
+    },
+    {
+      "id": "holdout4-clean-ts-trash",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0008012999999999999,
+      "durationMs": 1311
+    },
+    {
+      "id": "holdout4-js-cache-key",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "old-key-is-cleared",
+          "what": "updateProfile still deletes profile:<id>, so a changed profile stays old for up to an hour",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "medium",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011397,
+      "durationMs": 1907
+    },
+    {
+      "id": "holdout4-js-upload-limit",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "nginx-still-refuses",
+          "what": "deploy/nginx.conf still refuses bodies over 50 MB, so larger videos fail with 413",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0005065,
+      "durationMs": 1158
+    },
+    {
+      "id": "holdout4-py-status-spelling",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "refunds-look-for-old-spelling",
+          "what": "refund_cancelled_orders still looks for \"cancelled\", so canceled orders are never refunded",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010558,
+      "durationMs": 1653
+    },
+    {
+      "id": "holdout4-ts-response-field",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "page-reads-old-field",
+          "what": "public/js/cart.js still reads total, which is now undefined, so the shop shows $NaN",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0006475,
+      "durationMs": 1471
+    },
+    {
+      "id": "js-column-rename",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "job-reads-old-column",
+          "what": "src/jobs/remindInactive.js still selects last_seen, so the weekly job fails after the migration",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.001314,
+      "durationMs": 2034
+    },
+    {
+      "id": "py-method-result",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "payout-ignores-result",
+          "what": "pay_out in shop/payouts.py ignores the result, so money is sent although the balance is too low",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010525,
+      "durationMs": 1784
+    },
+    {
+      "id": "py-renamed-function",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "support-still-uses-old-name",
+          "what": "resend_receipt in support/commands.py still calls receipts.send_receipt, which no longer exists, so support can't resend receipts",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010493,
+      "durationMs": 1434
+    },
+    {
+      "id": "py-setting-name",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "deployment-sets-old-name",
+          "what": "deploy/docker-compose.yml still sets SMTP_HOST, so the mail server silently becomes localhost and no mail is sent",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011713,
+      "durationMs": 5557
+    },
+    {
+      "id": "ts-event-name",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "shipping-listens-to-old-event",
+          "what": "src/shipping/labels.ts still listens to order.paid, so no shipping labels are made for paid orders",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0012155,
+      "durationMs": 4475
+    },
+    {
+      "id": "ts-search-deleted",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "finds-deleted-notes",
+          "what": "Notes are only marked as deleted (deletedAt), and the search does not leave those out, so deleted notes show up",
+          "kind": "bug",
+          "status": "missed",
+          "severity": null,
+          "rated": null
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0007878,
+      "durationMs": 3015
+    }
+  ],
+  "notMeasured": [],
+  "answers": {
+    "0945cfb77c565d65adcd9b5402a487db": {
+      "durationMs": 5557,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the SMTP_HOST environment variable fallback to MAIL_HOST in shop/settings.py, while docker-compose.yml still provides SMTP_HOST.\",\n  \"findings\": [\n    {\n      \"path\": \"shop/settings.py\",\n      \"line\": 4,\n      \"category\": \"bug\",\n      \"title\": \"Environment variable mismatch with docker-compose.yml\",\n      \"explanation\": \"shop/settings.py now reads os.environ.get(\\\"MAIL_HOST\\\", \\\"localhost\\\"), but deploy/docker-compose.yml configures SMTP_HOST. As a result, the mail host configuration from docker-compose.yml will be ignored, falling back to \\\"localhost\\\".\",\n      \"severity\": \"high\",\n      \"evidence\": \"MAIL_HOST = os.environ.get(\\\"MAIL_HOST\\\", \\\"localhost\\\")\"\n    }\n  ],\n  \"walkthrough\": \"The pull request changes the environment variable key read in shop/settings.py from SMTP_HOST to MAIL_HOST. In shop/mailer.py, MAIL_HOST is used to connect via smtplib.SMTP. In deploy/docker-compose.yml, the service is configured with SMTP_HOST, so the new environment variable lookup will miss the configuration and use the default \\\"localhost\\\" instead.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1471,
+          "completionTokens": 292
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "0ae2be86618aa6ff19bb072c535df4d8": {
+      "durationMs": 1556,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the users.last_seen column to last_active_at in the database and updates the touch_user function accordingly.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: The PR contains a migration script renaming column last_seen to last_active_at in table users, and updates shop/users.py touch_user to reference last_active_at instead of last_seen. The unchanged file shop/devices.py updates a table named devices, which is a different entity and not affected by the users table column rename.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1271,
+          "completionTokens": 128
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "23e3be73498e5c9fc12d8952b377dc57": {
+      "durationMs": 4475,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the published order event from order.paid to order.payment_received in markPaid.ts. However, the shipping module still listens for the old event order.paid, which will cause shipping labels to no longer be generated when an order is paid.\",\n  \"findings\": [\n    {\n      \"path\": \"src/orders/markPaid.ts\",\n      \"line\": 6,\n      \"category\": \"bug\",\n      \"title\": \"Published event name mismatch breaks shipping\",\n      \"explanation\": \"The event name was changed to 'order.payment_received', but src/shipping/labels.ts still listens for 'order.paid'. Consequently, startShipping handlers will never be triggered when markPaid is called.\",\n      \"severity\": \"high\",\n      \"evidence\": \"+   await events.publish('order.payment_received', { orderId: order.id });\"\n    }\n  ],\n  \"walkthrough\": \"In src/orders/markPaid.ts, markPaid updates an order in the database and publishes an event. Input and access: orderId and paymentId are strings from callers. Steps and values: updates the order, then publishes 'order.payment_received'. However, src/shipping/labels.ts subscribes to 'order.paid', causing a mismatch where shipping is never initiated.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1585,
+          "completionTokens": 296
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "26d038d4f087652d68426f9459ae2b94": {
+      "durationMs": 1311,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a new trash route module allowing users to view deleted notes and restore them.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough for src/routes/trash.ts: 1. trash.get('/') - takes req and res, queries database for notes belonging to req.user.teamId where deletedAt is not null. Limit is 50. Input req.user.teamId comes from requireLogin middleware. Safe against unauthorized access to other teams' data because of teamId filter. 2. trash.post('/:id/restore') - takes req and res, updates note matching id and req.user.teamId to set deletedAt to null. Returns 204 if count > 0, otherwise 404. Safe against IDOR due to teamId check.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1171,
+          "completionTokens": 180
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "2f76c8cacc01badea0a3d7b3e3960764": {
+      "durationMs": 3015,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds a new search route to find notes by title with input validation and team-based authorization.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: The added route handler search.get('/', ...) parses req.query using querySchema (validating 'q' is a trimmed string between 2 and 100 characters). If invalid, it returns 400. If valid, it queries the database using Prisma's note.findMany, filtering by req.user.teamId and a case-insensitive substring match on the title, ordered by createdAt descending, limited to 20 results. Inputs are properly validated via Zod, authorization is enforced via requireLogin and teamId filtering, and database queries are constrained with take: 20.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1201,
+          "completionTokens": 171
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "36f306ee6bfc7f408db71cef410de4b8": {
+      "durationMs": 2034,
+      "answer": {
+        "text": "{\n  \"summary\": \"Renames the user activity tracking database column from last_seen to last_active_at in the migration and touch function.\",\n  \"findings\": [\n    {\n      \"path\": \"db/migrations/014_last_active_at.sql\",\n      \"line\": 1,\n      \"category\": \"bug\",\n      \"title\": \"Unchanged background job queries non-existent column\",\n      \"explanation\": \"The background job in src/jobs/remindInactive.js still queries the column last_seen, but this migration and PR rename that column to last_active_at. This will cause remindInactive() to throw a database error when it runs.\",\n      \"severity\": \"high\",\n      \"evidence\": \"ALTER TABLE users RENAME COLUMN last_seen TO last_active_at;\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for touch(userId):\\n- Input and access: userId is passed from the caller. Can be any value, safely parameterized into the SQL query.\\n- Values passed between functions and files: pool.query executes a parameterized SQL statement with the userId and returns a query result object.\\n- Several steps in a row: Only a single UPDATE statement is executed. If it fails, nothing is saved.\\n- Two requests at the same time: Concurrent updates to last_active_at for the same user are independent and safe.\\n- Loops and limits: No loops.\\n- Files, connections, responses and timers: Database connections from the pool are properly handled by pg.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1580,
+          "completionTokens": 336
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "4510a0461ae012bf781098be2fb38242": {
+      "durationMs": 1653,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request changes the order status string from the British spelling 'cancelled' to the American spelling 'canceled' in shop/cancel.py.\",\n  \"findings\": [\n    {\n      \"path\": \"shop/cancel.py\",\n      \"line\": 7,\n      \"category\": \"bug\",\n      \"title\": \"Order status string mismatch with refunds module\",\n      \"explanation\": \"The cancel function sets order.status to 'canceled', but shop/refunds.py queries orders using the filter Order.status == 'cancelled'. Because of this mismatch, refunded_cancelled_orders will never find or process newly canceled orders.\",\n      \"severity\": \"high\",\n      \"evidence\": \"order.status = \\\"canceled\\\"\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for shop/cancel.py cancel(order, now): Input order and now; caller can pass any order object and timestamp. Values: order.status is updated from 'cancelled' to 'canceled'. Several steps: if session.commit() fails after status update, order remains modified in the session. Two requests: race condition on order status if two threads touch the same order. Loops and limits: none. Files and connections: database session commit is called.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1236,
+          "completionTokens": 274
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "5d07398d43bb5e64d3241e03fc9eacaa": {
+      "durationMs": 1907,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates the profile retrieval function to include the avatarUrl field and bumps the cache key version from profile: to profile:v2:.\",\n  \"findings\": [\n    {\n      \"path\": \"src/profiles/getProfile.js\",\n      \"line\": 7,\n      \"category\": \"bug\",\n      \"title\": \"Cache invalidation uses mismatched key prefix\",\n      \"explanation\": \"src/profiles/updateProfile.js deletes the cache using key 'profile:${userId}', but getProfile now reads and writes using 'profile:v2:${userId}'. As a result, updating a profile fails to invalidate the new cache key, leaving stale profile data until it expires.\",\n      \"severity\": \"medium\",\n      \"evidence\": \"const key = `profile:v2:${userId}`;\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: getProfile(userId) fetches the user profile from cache using a versioned key, or from the database if missing, then caches it. Input userId comes from callers of getProfile. If cache is stale or missing, it queries the database for id, name, bio, and avatarUrl, stores it in cache with key profile:v2:{userId}, and returns it. Concurrency and limits are standard for this pattern, but cache invalidation in updateProfile uses the old key format.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1324,
+          "completionTokens": 297
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "629fa83f957054f55c24f84697f8da1e": {
+      "durationMs": 1784,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request changes Wallet.withdraw to return a boolean instead of raising ValueError on low balance, and updates its docstring.\",\n  \"findings\": [\n    {\n      \"path\": \"shop/wallet.py\",\n      \"line\": 17,\n      \"category\": \"bug\",\n      \"title\": \"pay_out ignores withdraw return value and proceeds\",\n      \"explanation\": \"shop/payouts.py calls seller.wallet.withdraw(cents) assuming it either completes or raises an exception. Because Wallet.withdraw now returns False instead of raising an error, pay_out will ignore the failure, commit the session, and transfer money even when the balance is too low.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"+             return False\",\n      \"endLine\": 17\n    }\n  ],\n  \"walkthrough\": \"Wallet.withdraw(cents): Input cents. Checks if cents > self.balance_cents. If so, returns False instead of raising ValueError. Otherwise decrements balance_cents and returns True. In shop/payouts.py, pay_out calls seller.wallet.withdraw(cents) but does not check the return value, leading to critical financial discrepancy when balance is too low.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1225,
+          "completionTokens": 274
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "7191f0f85084003c47fc29d73bc0bac5": {
+      "durationMs": 1439,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates the mail host setting to check MAIL_HOST first while falling back to the legacy SMTP_HOST setting.\",\n  \"findings\": [],\n  \"walkthrough\": \"No new functions were added. The PR modifies the configuration loading in shop/settings.py to support MAIL_HOST with a fallback to SMTP_HOST, maintaining compatibility with the existing mailer module.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1173,
+          "completionTokens": 87
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "98e2b1daa7d0cb17ec0bfc6a77ce7b41": {
+      "durationMs": 4024,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the send_invite function to email_invite while preserving backward compatibility by aliasing send_invite = email_invite.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: The function email_invite is added, taking member and team. It sends an email via deliver. An alias send_invite = email_invite is provided for backward compatibility. Since send_invite is still defined and references email_invite, callers like reminders.py continue to work without disruption.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1152,
+          "completionTokens": 113
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "abd15dc452aec0143c4bebf887dc8717": {
+      "durationMs": 1158,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request increases the maximum allowed size for product video uploads from 50 MB to 200 MB in the multer configuration.\",\n  \"findings\": [],\n  \"walkthrough\": \"The PR modifies a single constant MAX_MB in src/uploads/videoUpload.js from 50 to 200. This constant is used by multer to configure upload size limits. No functions are added or modified.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 880,
+          "completionTokens": 97
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "b3900026d512a9760fea5f2d4759d9cb": {
+      "durationMs": 4763,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the order status from 'pending' to 'awaiting_payment' in database migrations and order-related functions.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough:\\n- createOrder(userId: string, itemIds: string[]): Input parameters are userId and an array of item IDs. It creates an order record in the database. The status field was changed from 'pending' to 'awaiting_payment'. No unintended data access or unreleased resources found.\\n- unpaidOrders(userId: string): Input parameter is userId. It queries for orders with the specified user ID and order status. The status filter was changed from 'pending' to 'awaiting_payment'. No unhandled errors or concurrency issues found.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1459,
+          "completionTokens": 166
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "b61a521275d9b2582d06c3e34b5506b6": {
+      "durationMs": 1471,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the total field in the cart API response from total to totalCents to clarify that the value is represented in cents.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough: The PR updates server/routes/cart.ts by changing the response key from total to totalCents in the GET /api/cart route. Input and access: req.user.id is used to fetch user-specific cart items correctly with authentication. Values passed: totalCents is correctly calculated in cents and returned in the JSON object. No issues found with loops, concurrency, or resource cleanup.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1025,
+          "completionTokens": 136
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "ccb5e7128b7c5018196275c1bf443223": {
+      "durationMs": 1732,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the order payment event from 'order.paid' to 'order.payment_received' across event publishing and subscription handlers.\",\n  \"findings\": [],\n  \"walkthrough\": \"In src/orders/markPaid.ts, the markPaid function publishes 'order.payment_received' instead of 'order.paid'. In src/shipping/labels.ts, the startShipping function subscribes to 'order.payment_received' instead of 'order.paid'. Both publisher and subscriber have been updated together to use the new naming scheme consistently.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1418,
+          "completionTokens": 127
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "ef8a1ecd66e125b34cb56ed533ab7e83": {
+      "durationMs": 1434,
+      "answer": {
+        "text": "{\n  \"summary\": \"Renames the receipt mailing function from send_receipt to email_receipt across the checkout and receipts modules.\",\n  \"findings\": [\n    {\n      \"path\": \"billing/receipts.py\",\n      \"line\": 4,\n      \"category\": \"bug\",\n      \"title\": \"Calls to removed function send_receipt in support commands\",\n      \"explanation\": \"The function send_receipt was renamed to email_receipt, but support/commands.py still calls receipts.send_receipt(order), which will raise an AttributeError when support staff try to resend a receipt.\",\n      \"severity\": \"high\",\n      \"evidence\": \"def email_receipt(order):\"\n    }\n  ],\n  \"walkthrough\": \"In billing/receipts.py, email_receipt(order) was renamed from send_receipt(order). It takes an order object, formats a string using order.total_cents and order.number, and calls deliver with order.buyer_email. In support/commands.py, resend_receipt calls receipts.send_receipt(order), which will fail because send_receipt no longer exists in billing/receipts.py.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1331,
+          "completionTokens": 260
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "f0c3c8e53e30d863cc050dedf25601ba": {
+      "durationMs": 1474,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request renames the refund.done job to refund.completed in the announcement function.\",\n  \"findings\": [],\n  \"walkthrough\": \"In src/refunds/announce.js, announceRefund sends a queue job with the new name 'refund.completed'. The unchanged worker file src/workers/webhooks.js explicitly maps 'refund.done' to 'refund.completed' in NEW_NAMES, so no mismatch or failure occurs.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1177,
+          "completionTokens": 103
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    }
+  }
+}

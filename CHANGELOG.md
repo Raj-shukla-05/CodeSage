@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Forgotten places (Phase F) — 2026-12-29
+- When a pull request renames or removes an event, setting, status, database column or function, reviews of public repositories check whether another file still uses the old name, also in settings, SQL and Docker files. Comments name that file and what goes wrong there.
+
 ### Ask the code (Phase F) — 2026-12-29
 - New page **Ask the code**: ask how a public repository works and get a short answer with links to the exact lines on GitHub. When CodeSage can't find it, it says so. JavaScript, TypeScript, Python and Markdown.
 - An owner or admin builds the search index once and updates it when GitHub has newer code. Files ignored in `.codesage.yml` are left out, passwords and keys are hidden, and the index is deleted when the repository is disconnected or found to be private.

@@ -13,12 +13,13 @@ import { runCase } from './runCase';
 
 // CodeSage's default models, whatever this machine has set. The keys are never used: the cap below is 0 requests.
 const env = { GEMINI_API_KEY: 'unused', GROQ_API_KEY: 'unused', GROQ_PLAN: 'paid', AI_ORDER_PR: 'gemini' } as unknown as NodeJS.ProcessEnv;
-const COMMANDS: Record<Setup, string> = { main: 'pnpm eval --save-baseline', 'second-reviewer': 'pnpm eval --second groq:openai/gpt-oss-120b --save-baseline' };
-const cases = loadCases(join(dirname(fileURLToPath(import.meta.url)), 'cases'));
+const COMMANDS: Record<Setup, string> = { main: 'pnpm eval --save-baseline', 'second-reviewer': 'pnpm eval --second groq:openai/gpt-oss-120b --save-baseline', lookup: 'pnpm eval --set lookup --save-baseline' };
+const casesOf = (setup: Setup) => loadCases(join(dirname(fileURLToPath(import.meta.url)), setup === 'lookup' ? 'lookup' : 'cases'));
 
 async function check(setup: Setup): Promise<boolean> {
   const baseline = readBaseline(setup);
   if (!baseline) throw new Error(`no baseline for ${setup}`);
+  const cases = casesOf(setup);
   let missing = false;
   const replay = (resolved: ResolvedModel) =>
     meterModel(resolved, {
@@ -34,7 +35,7 @@ async function check(setup: Setup): Promise<boolean> {
       maxRequests: 0,
     }).model;
   const main = replay(resolveModels(env, 'pr')[0]!);
-  const second = setup === 'main' ? null : createSecondReviewer(main, replay(resolveSecondReviewer(env)!));
+  const second = setup !== 'second-reviewer' ? null : createSecondReviewer(main, replay(resolveSecondReviewer(env)!));
   const result: EvalResult = { date: baseline.date, model: baseline.model, cases: [], notMeasured: [] };
   const stale: string[] = [];
   for (const c of cases) {
@@ -62,6 +63,6 @@ async function check(setup: Setup): Promise<boolean> {
   return worse.length === 0;
 }
 
-const ok = [await check('main'), await check('second-reviewer')].every(Boolean);
+const ok = [await check('main'), await check('second-reviewer'), await check('lookup')].every(Boolean);
 console.log(ok ? '\nReviews are as good as before.' : '\nReviews need attention, see FAIL above.');
 if (!ok) process.exitCode = 1;

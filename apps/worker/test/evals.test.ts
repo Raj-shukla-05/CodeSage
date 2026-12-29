@@ -193,7 +193,7 @@ describe('eval test pull requests', () => {
   });
 });
 
-describe('test pull requests for F3', () => {
+describe('test pull requests in lookup', () => {
   const lookup = loadCases(join(__dirname, '../evals/lookup'));
 
   it('are 10 with a bug and 7 without, 6 of them kept aside', () => {

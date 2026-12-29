@@ -9,7 +9,8 @@ import { totals } from './score';
 export interface Baseline extends EvalResult {
   answers: Record<string, SavedAnswer>;
 }
-export type Setup = 'main' | 'second-reviewer';
+/** lookup: the test pull requests in lookup/, main model only. */
+export type Setup = 'main' | 'second-reviewer' | 'lookup';
 
 const file = (setup: Setup) => join(dirname(fileURLToPath(import.meta.url)), 'baseline', `${setup}.json`);
 
