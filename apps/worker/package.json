@@ -9,6 +9,7 @@
     "eval": "tsx --env-file-if-exists=../web/.env.local evals/run.ts",
     "eval:check": "tsx evals/check.ts",
     "eval:search": "tsx --env-file-if-exists=../web/.env.local evals/search/run.ts",
+    "eval:answers": "tsx --env-file-if-exists=../web/.env.local evals/search/answers.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -20,6 +21,8 @@
     "@codesage/logger": "workspace:*",
     "@codesage/notify": "workspace:*",
     "@codesage/queue": "workspace:*",
+    "@langchain/core": "^1.5.7",
+    "@langchain/langgraph": "^1.8.2",
     "@typescript-eslint/parser": "8.77.0",
     "bullmq": "^6.7.11",
     "eslint": "10.17.0",

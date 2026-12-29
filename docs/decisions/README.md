@@ -26,3 +26,4 @@ One short file per lasting decision: what we chose, why, and what it costs us. A
 | [0020](0020-linters-with-few-rules.md) | Linters with a few rules of our own choice, no Semgrep | 2026-12-29 |
 | [0021](0021-related-code-from-a-code-graph.md) | Reviews see related code from unchanged files, found by following imports | 2026-12-29 |
 | [0022](0022-pgvector-for-the-code-index.md) | The code index goes into Postgres (pgvector), not Qdrant | 2026-12-29 |
+| [0023](0023-langgraph-answers-questions.md) | Questions about a repository are answered in a small LangGraph loop | 2026-12-29 |

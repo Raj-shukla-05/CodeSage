@@ -12,3 +12,4 @@ export * from './preferences';
 export * from './prReview';
 export * from './secondReview';
 export * from './prChat';
+export * from './repoChat';

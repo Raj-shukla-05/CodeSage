@@ -27,6 +27,7 @@ export function createEmbedder({ baseUrl = process.env.OLLAMA_BASE_URL || 'http:
   // The model was trained with these two prefixes.
   return {
     documents: (texts) => embed(texts.map((t) => `search_document: ${t}`), 180_000),
-    question: async (text) => (await embed([`search_query: ${text}`], 15_000))[0]!,
+    // Loading the model the first time can take more than 15 seconds.
+    question: async (text) => (await embed([`search_query: ${text}`], 30_000))[0]!,
   };
 }

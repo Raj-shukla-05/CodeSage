@@ -25,6 +25,10 @@ export interface IndexStore {
   /** Best first. Every search is inside one repository. */
   byWords: (repositoryId: number, question: string, limit: number) => Promise<Hit[]>;
   byMeaning: (repositoryId: number, embedding: number[], limit: number) => Promise<Hit[]>;
+  /** Where an exact name is written, its definition first. */
+  byName: (repositoryId: number, name: string, limit: number) => Promise<Hit[]>;
+  /** All pieces of a file, given by its path or the end of it. */
+  ofFile: (repositoryId: number, path: string) => Promise<Hit[]>;
 }
 
 const MAX_WORDS = 24;
@@ -92,5 +96,23 @@ export function createIndexStore(db: PrismaClient): IndexStore {
         SELECT "id"::text, "path", "startLine", "endLine", "name", "text" FROM "code_chunk"
         WHERE "repositoryId" = ${repositoryId} AND "embedding" IS NOT NULL
         ORDER BY "embedding" <=> ${vector(embedding)}::halfvec(768), "id" LIMIT ${limit}`,
+
+    async byName(repositoryId, name, limit) {
+      // Only names, so that it can never be a pattern of somebody's choice.
+      const pattern = /^[\w$.-]{2,100}$/.test(name) ? name.replace(/[$.]/g, '\\$&') : null;
+      if (!pattern) return [];
+      return db.$queryRaw<Hit[]>`
+        SELECT "id"::text, "path", "startLine", "endLine", "name", "text" FROM "code_chunk"
+        WHERE "repositoryId" = ${repositoryId} AND "text" ~ ${`(^|[^\\w$])${pattern}($|[^\\w$])`}
+        ORDER BY ("name" ~ ${`(^|[^\\w$])${pattern}($|[^\\w$])`}) DESC, "id" LIMIT ${limit}`;
+    },
+    async ofFile(repositoryId, path) {
+      const wanted = path.replace(/^\.?\//, '');
+      const rows = await db.$queryRaw<Hit[]>`
+        SELECT "id"::text, "path", "startLine", "endLine", "name", "text" FROM "code_chunk"
+        WHERE "repositoryId" = ${repositoryId} AND ("path" = ${wanted} OR right("path", ${wanted.length + 1}::int) = ${`/${wanted}`})
+        ORDER BY ("path" = ${wanted}) DESC, length("path"), "path", "startLine" LIMIT 500`;
+      return rows.filter((h) => h.path === rows[0]!.path);
+    },
   };
 }

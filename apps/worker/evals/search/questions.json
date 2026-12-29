@@ -40,6 +40,11 @@
   "noAnswer": [
     { "id": "ev-none-login", "in": "email-validator", "ask": "How do users reset their password?" },
     { "id": "um-none-slack", "in": "umami", "ask": "How are alerts sent to Slack?" },
-    { "id": "um-none-ml", "in": "umami", "ask": "Which machine learning model predicts next month's traffic?" }
-  ]
+    { "id": "um-none-ml", "in": "umami", "ask": "Which machine learning model predicts next month's traffic?" },
+    { "id": "um-none-welcome", "in": "umami", "ask": "How do we send a welcome email to new users?" }
+  ],
+  "answers": {
+    "practice": ["ev-score", "um-country", "um-redirect", "um-key-blocked", "um-delete-user", "um-none-welcome"],
+    "final": ["ev-throwaway", "ev-cli-json", "ev-real-mail", "um-dnt", "um-iframe", "um-free-limit", "um-proxy-ip", "um-rtl", "um-flatten", "um-may-delete", "um-salt", "um-block-ip", "ev-none-login", "um-none-slack", "um-none-ml"]
+  }
 }
