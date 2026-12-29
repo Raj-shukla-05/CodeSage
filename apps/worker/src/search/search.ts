@@ -3,8 +3,8 @@ import type { Hit, IndexStore } from './store';
 
 /** How far down each list we look. */
 const CANDIDATES = 40;
-/** The usual constant: being first in one list matters, but being in both lists matters more. */
-const K = 60;
+/** Smaller = the first places count more. The usual 60 found the same number of test questions; this is the value the holdout questions were run with. */
+const K = 10;
 
 /** Merges lists by place, because their scores can't be compared (reciprocal rank fusion). */
 export function mergeRanked(lists: Hit[][], limit: number): Hit[] {
