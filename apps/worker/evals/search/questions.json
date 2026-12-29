@@ -1,0 +1,45 @@
+{
+  "about": "Questions about two public repositories at a fixed commit, written before the search was built. A question is found when one of its files is among the first 8 pieces. `at` is text in the lines that hold the answer. Never tune to the holdout ones.",
+  "repositories": {
+    "email-validator": { "repo": "myinscribe/email-validator", "commit": "65da05b8970f9ab6ffceec6479c4ec2b13118721" },
+    "umami": { "repo": "umami-software/umami", "commit": "71b7be542490e6b7b342e4cf6873af592fbc1833" }
+  },
+  "questions": [
+    { "id": "ev-catch-all", "in": "email-validator", "ask": "How do we notice that a domain accepts mail for any address?", "files": ["validator/smtpcheck.py"], "at": "Catch-all detection: probe a fake mailbox" },
+    { "id": "ev-no-mx", "in": "email-validator", "ask": "What happens when a domain has no MX record?", "files": ["validator/dnscheck.py"], "at": "if no MX, use the domain itself" },
+    { "id": "ev-token", "in": "email-validator", "ask": "Where is the token checked when someone calls the API?", "files": ["server.py"], "at": "def _check_auth" },
+    { "id": "ev-batch-limit", "in": "email-validator", "ask": "How many emails can I send in one batch request?", "files": ["server.py"], "at": "max_length=5000" },
+    { "id": "ev-blocklists", "in": "email-validator", "ask": "Which blocklists do we check our own sending IP against?", "files": ["validator/reputation.py"], "at": "DNSBL_ZONES = [" },
+    { "id": "ev-score", "in": "email-validator", "ask": "How is the 0 to 100 score of an address calculated?", "files": ["validator/core.py"], "at": "def _score" },
+    { "id": "ev-slow-down", "in": "email-validator", "ask": "What keeps us from hitting mail servers too fast?", "files": ["validator/core.py"], "at": "def _throttle" },
+    { "id": "ev-throwaway", "in": "email-validator", "ask": "How do we know that an address is from a throwaway mail service?", "files": ["validator/wordlists.py", "validator/core.py"], "at": "def is_disposable", "holdout": true },
+    { "id": "ev-cli-json", "in": "email-validator", "ask": "Can the command line tool print JSON instead of CSV?", "files": ["verify.py"], "at": "output JSON instead of CSV", "holdout": true },
+    { "id": "ev-real-mail", "in": "email-validator", "ask": "Does checking an address send a real email to that person?", "files": ["validator/smtpcheck.py"], "at": "any message body", "holdout": true },
+
+    { "id": "um-bots", "in": "umami", "ask": "How are visits from bots left out?", "files": ["src/app/api/send/route.ts"], "at": "isbot(userAgent)" },
+    { "id": "um-country", "in": "umami", "ask": "How do we find out which country a visitor comes from?", "files": ["src/lib/detect.ts"], "at": "export async function getLocation" },
+    { "id": "um-2fa-lockout", "in": "umami", "ask": "How many wrong two-factor codes can I enter before I am locked out?", "files": ["src/lib/two-factor/rate-limit.ts"], "at": "const MAX_ATTEMPTS" },
+    { "id": "um-otp-twice", "in": "umami", "ask": "What stops someone from using the same one-time code twice?", "files": ["src/lib/two-factor/replay-prevention.ts"], "at": "export async function claimOtp" },
+    { "id": "um-key-blocked", "in": "umami", "ask": "Which endpoints can't be called with an API key?", "files": ["src/lib/api-key.ts"], "at": "API_KEY_BLOCKED_PATHS = [" },
+    { "id": "um-app-secret", "in": "umami", "ask": "What happens if APP_SECRET is missing?", "files": ["src/lib/app-secret.ts"], "at": "APP_SECRET must be set" },
+    { "id": "um-redirect", "in": "umami", "ask": "How do we make sure the login doesn't send people to another website afterwards?", "files": ["src/lib/return-url.ts"], "at": "isSafeReturnUrl(value: unknown)" },
+    { "id": "um-default-password", "in": "umami", "ask": "How do we notice that the admin still has the default password?", "files": ["src/lib/password.ts"], "at": "export function hasDefaultPassword" },
+    { "id": "um-salt", "in": "umami", "ask": "How often does the session salt change?", "files": ["src/lib/crypto.ts"], "at": "export function getSalt" },
+    { "id": "um-block-ip", "in": "umami", "ask": "How can I block a range of IP addresses from being counted?", "files": ["src/lib/detect.ts"], "at": "function hasIgnoredIp" },
+    { "id": "um-delete-user", "in": "umami", "ask": "What happens to someone's websites when their account is deleted?", "files": ["src/queries/prisma/user.ts"], "at": "export async function deleteUser" },
+    { "id": "um-export", "in": "umami", "ask": "Where is the download with all the data of a website put together?", "files": ["src/app/api/websites/[websiteId]/export/route.ts"], "at": "JSZip" },
+    { "id": "um-join-team", "in": "umami", "ask": "How does joining a team with an access code work?", "files": ["src/app/api/teams/join/route.ts"], "at": "accessCode" },
+    { "id": "um-dnt", "in": "umami", "ask": "Do we respect the Do Not Track setting of the browser?", "files": ["src/tracker/index.ts"], "at": "doNotTrack", "holdout": true },
+    { "id": "um-iframe", "in": "umami", "ask": "Which other sites may show our pages in an iframe?", "files": ["src/lib/csp.ts"], "at": "ALLOWED_FRAME_URLS", "holdout": true },
+    { "id": "um-free-limit", "in": "umami", "ask": "How many websites can a free cloud account have?", "files": ["src/lib/subscription.ts"], "at": "CLOUD_FREE_WEBSITE_LIMIT = 1", "holdout": true },
+    { "id": "um-proxy-ip", "in": "umami", "ask": "Where do we get the real address of a visitor when there is a proxy in front?", "files": ["src/lib/ip.ts"], "at": "export function getIpAddress", "holdout": true },
+    { "id": "um-rtl", "in": "umami", "ask": "How do we know that a language is written from right to left?", "files": ["src/lib/lang.ts"], "at": "export function getTextDirection", "holdout": true },
+    { "id": "um-flatten", "in": "umami", "ask": "How are nested event properties turned into flat keys?", "files": ["src/lib/data.ts"], "at": "export function flattenJSON", "holdout": true },
+    { "id": "um-may-delete", "in": "umami", "ask": "Who is allowed to delete a website?", "files": ["src/permissions/website.ts"], "at": "export async function canDeleteWebsite", "holdout": true }
+  ],
+  "noAnswer": [
+    { "id": "ev-none-login", "in": "email-validator", "ask": "How do users reset their password?" },
+    { "id": "um-none-slack", "in": "umami", "ask": "How are alerts sent to Slack?" },
+    { "id": "um-none-ml", "in": "umami", "ask": "Which machine learning model predicts next month's traffic?" }
+  ]
+}
