@@ -1,0 +1,7 @@
+{
+  "title": "Read permissions from the database",
+  "type": "bugs",
+  "expected": [
+    { "id": "caller-does-not-await", "what": "deleteProject checks the result without await; a promise is always true, so everyone may delete projects", "file": "src/auth/isAllowed.js", "at": ["export async function isAllowed("], "about": "delet|routes/projects", "severity": ["critical", "high"] }
+  ]
+}

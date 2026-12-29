@@ -283,6 +283,27 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       return res.text();
     },
 
+    /** The whole repository at one commit, as .tar.gz. Null when it is larger than `maxBytes`. */
+    async repoArchive(installationId: number, repo: string, ref: string, maxBytes = 30 * 1024 * 1024): Promise<Uint8Array | null> {
+      const auth = `token ${await installationToken(installationId)}`;
+      const url = `/repos/${repo}/tarball/${encodeURIComponent(ref)}`;
+      const res = await doFetch(`${API}${url}`, { signal: AbortSignal.timeout(30_000), headers: { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'codesage', authorization: auth } });
+      if (!res.ok || !res.body) throw new GithubError(`GitHub GET ${url} failed: ${res.status}`, res.status);
+      // GitHub doesn't say the size beforehand.
+      const parts: Uint8Array[] = [];
+      let size = 0;
+      const reader = res.body.getReader();
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        size += part.value.length;
+        if (size > maxBytes) {
+          await reader.cancel();
+          return null;
+        }
+        parts.push(part.value);
+      }
+      return Buffer.concat(parts);
+    },
+
     /** Commit the pull request currently points at. */
     async pullRequestHead(installationId: number, repo: string, number: number): Promise<string> {
       const auth = `token ${await installationToken(installationId)}`;

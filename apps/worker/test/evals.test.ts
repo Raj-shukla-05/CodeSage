@@ -8,6 +8,7 @@ import { regressions, trimAnswer } from '../evals/baseline';
 import { meterModel, RequestCapError, type SavedAnswer } from '../evals/model';
 import { report } from '../evals/report';
 import { runCase } from '../evals/runCase';
+import { findRelatedCode } from '../src/code/related';
 import type { SecondReviewer } from '../src/pr/secondReviewer';
 import { scoreCase, totals, type Comment } from '../evals/score';
 
@@ -163,9 +164,17 @@ describe('two reviewers and a checker', () => {
 });
 
 describe('eval test pull requests', () => {
+  it('shows the unchanged file where a test is about one, and nothing in the others', async () => {
+    for (const c of cases) {
+      const changed = c.files.map((f) => ({ path: f.filename, patch: f.patch ?? '', isNew: f.status === 'added' }));
+      const related = await findRelatedCode(c.after, changed, { changedPaths: c.files.map((f) => f.filename) });
+      expect(related.length > 0, c.id).toBe(/^(repo|holdout3)-/.test(c.id));
+    }
+  });
+
   it('has bugs, clean ones, repeated reviews and partly shown files', () => {
     const count = (type: EvalCase['type']) => cases.filter((c) => c.type === type).length;
-    expect({ bugs: count('bugs'), clean: count('clean'), repeated: count('repeated'), partial: count('partial') }).toEqual({ bugs: 21, clean: 9, repeated: 5, partial: 2 });
+    expect({ bugs: count('bugs'), clean: count('clean'), repeated: count('repeated'), partial: count('partial') }).toEqual({ bugs: 28, clean: 12, repeated: 5, partial: 2 });
     expect(cases.filter((c) => c.changes).every((c) => c.type === 'repeated')).toBe(true);
   });
 

@@ -2,6 +2,7 @@ import { applyVerdicts, reviewPullRequest, type AiCall, type Judged, type PrFind
 import type { ReviewDraft } from '@codesage/github';
 import type { Logger } from '@codesage/logger';
 import { processPullRequest, type PrDeps } from '../src/pr/processPullRequest';
+import { findRelatedCode } from '../src/code/related';
 import { lintText } from '../src/pr/linters';
 import type { SecondReviewer } from '../src/pr/secondReviewer';
 import type { EvalCase } from './cases';
@@ -24,7 +25,7 @@ const never = async (): Promise<never> => {
 };
 
 /** Runs the real pull request job in preview mode; only GitHub, the database and notifications are faked. */
-export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { review = reviewPullRequest, second = null }: { review?: typeof reviewPullRequest; second?: SecondReviewer | null } = {}): Promise<CaseRun> {
+export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { review = reviewPullRequest, second = null, context = true }: { review?: typeof reviewPullRequest; second?: SecondReviewer | null; /** Show code from unchanged files. */ context?: boolean } = {}): Promise<CaseRun> {
   let found: Omit<PrFinding, 'evidence' | 'suggestion'>[] = [];
   let judged: Judged[] = [];
   // The job goes on without the second reviewer when it fails; a score must not hide that.
@@ -55,6 +56,7 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { 
       mergeBase: never,
       fileAt: async (_i, _r, path) => c.after.get(path) ?? null,
       changesSince: async () => c.changes,
+      repoArchive: async () => new Uint8Array(),
       repoFile: async () => (c.strictness ? `strictness: ${c.strictness}\n` : null),
       pullRequestFiles: async () => c.files,
       ownReviewComments: async () => [],
@@ -80,6 +82,8 @@ export async function runCase(c: EvalCase, model: ResolvedModel, log: Logger, { 
       },
     },
     findAdvisories: never,
+    // The same search as in production; only the packing and unpacking is left out.
+    analyse: async ({ changed, changedPaths }) => (context ? findRelatedCode(c.after, changed, { changedPaths }) : []),
     lint: async (files) => files.map((f) => lintText(f.path, f.text)),
     saveCall: async (call) => calls.push(call),
     notify: async () => undefined,

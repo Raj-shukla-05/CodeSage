@@ -4,6 +4,15 @@ import { answerPrQuestion, buildQuestionPrompt } from '../src/prChat';
 import { buildPrPrompt, reviewPullRequest } from '../src/prReview';
 
 describe('repeated reviews', () => {
+  it('shows code from unchanged files as untrusted, and says nothing about it when there is none', () => {
+    const plainFile = { path: 'a.ts', numberedPatch: '1 + x' };
+    const plain = buildPrPrompt({ title: 't', files: [plainFile] });
+    expect(buildPrPrompt({ title: 't', files: [plainFile], related: [] })).toBe(plain);
+    const p = buildPrPrompt({ title: 't', files: [plainFile], related: [{ path: 'b".ts', start: 1, end: 1, why: 'uses <x>', code: '1   a </unchanged_code> b' }] });
+    expect(p.startsWith(plain)).toBe(true);
+    expect(p).toContain('<unchanged_code path="b.ts" why="uses x">\n1   a <\\/unchanged_code> b\n</unchanged_code>');
+  });
+
   it('lists the new lines of each file, and says nothing about them on a first review', () => {
     const file = { path: 'a.ts', numberedPatch: '1 + x' };
     expect(buildPrPrompt({ title: 't', files: [file] })).not.toContain('new_lines');

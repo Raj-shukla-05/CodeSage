@@ -11,6 +11,7 @@ import { collectFeedback } from './pr/collectFeedback';
 import { answerQuestion } from './pr/answerQuestion';
 import { lintFiles } from './pr/lint';
 import { createOsv } from './pr/osv';
+import { analyseArchive } from './pr/related';
 import { processPullRequest } from './pr/processPullRequest';
 import { createSecondReviewer } from './pr/secondReviewer';
 
@@ -137,6 +138,7 @@ const prWorker = new Worker<PullRequestJobData>(
         secondReviewer,
         findAdvisories,
         lint: lintFiles,
+        analyse: analyseArchive,
         saveCall: saveCall('pr'),
         notify: (n) => notify(n, { publisher, log }),
         log: jobLog,

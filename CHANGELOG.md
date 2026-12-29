@@ -4,6 +4,9 @@ User-visible changes. Format: [Keep a Changelog](https://keepachangelog.com/). N
 
 ## [Unreleased]
 
+### Related code (Phase F) — 2026-12-29
+- Pull request reviews of public repositories also read code outside the pull request: who uses the functions it changes, and what the functions it uses really do. This finds changes that break another file. JavaScript, TypeScript and Python. The review notes list the files that were read, or say why none were. The code is not stored.
+
 ### Linters (Phase E) — 2026-12-29
 - Pull request reviews check changed Python, JavaScript and TypeScript files with a few linter rules: names that were never imported (Python), risky shell commands, `eval`, unsafe YAML loading, switched-off certificate checks and React hook mistakes. Only on lines the pull request adds, never about style.
 

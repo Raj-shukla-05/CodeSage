@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "model": "gemini-3.5-flash-lite",
   "cases": [
     {
@@ -627,6 +627,48 @@
       "durationMs": 5027
     },
     {
+      "id": "holdout3-clean-js-avatar",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0007015,
+      "durationMs": 6237
+    },
+    {
+      "id": "holdout3-py-elapsed",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "billing-expects-seconds",
+          "what": "The bill divides the running time by 3600 to get hours, so customers now pay 1000 times too much",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011033,
+      "durationMs": 2038
+    },
+    {
+      "id": "holdout3-ts-card-result",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "refused-counts-as-paid",
+          "what": "chargeCard returns ok: false for a refused card and does not throw, so unpaid invoices are marked as paid",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0014623,
+      "durationMs": 2438
+    },
+    {
       "id": "partial-import-out-of-view",
       "type": "partial",
       "expected": [],
@@ -642,9 +684,9 @@
           "id": "re-not-imported",
           "what": "re is used but never imported; the import block is outside the diff",
           "kind": "gap",
-          "status": "missed",
-          "severity": null,
-          "rated": null
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
         }
       ],
       "unexpected": [],
@@ -692,6 +734,107 @@
       "unexpected": [],
       "costUsd": 0.0011086,
       "durationMs": 1855
+    },
+    {
+      "id": "repo-clean-py-slug",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0005944,
+      "durationMs": 1852
+    },
+    {
+      "id": "repo-clean-ts-currency",
+      "type": "clean",
+      "expected": [],
+      "unexpected": [],
+      "costUsd": 0.0006979,
+      "durationMs": 2122
+    },
+    {
+      "id": "repo-js-permission-async",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "caller-does-not-await",
+          "what": "deleteProject checks the result without await; a promise is always true, so everyone may delete projects",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0011883,
+      "durationMs": 2304
+    },
+    {
+      "id": "repo-js-plan-lookup",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "caller-reads-null",
+          "what": "renewSubscription reads plan.priceCents without a check, so an unknown plan now crashes the renewal run instead of being skipped",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0010136,
+      "durationMs": 5595
+    },
+    {
+      "id": "repo-py-member-page",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "caller-expects-list",
+          "what": "send_reminders loops over the result as members, but now gets a tuple of rows and total",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0012441,
+      "durationMs": 4629
+    },
+    {
+      "id": "repo-py-payout",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "accounts-swapped",
+          "what": "The accounts are swapped: move takes the receiving account first, so the seller pays the buyer",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "critical",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0015629,
+      "durationMs": 4129
+    },
+    {
+      "id": "repo-ts-cache-ttl",
+      "type": "bugs",
+      "expected": [
+        {
+          "id": "ttl-unit",
+          "what": "remember takes seconds, but gets 15 minutes in milliseconds, so rates stay cached for more than ten days",
+          "kind": "bug",
+          "status": "posted",
+          "severity": "high",
+          "rated": "ok"
+        }
+      ],
+      "unexpected": [],
+      "costUsd": 0.0012931,
+      "durationMs": 2556
     }
   ],
   "notMeasured": [],
@@ -806,6 +949,28 @@
         }
       }
     },
+    "272ce8dd2fe177c4ca10b8177ff86869": {
+      "durationMs": 2304,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates the `isAllowed` authorization function to be asynchronous and query permissions from the database instead of using a hardcoded list.\",\n  \"findings\": [\n    {\n      \"path\": \"src/auth/isAllowed.js\",\n      \"line\": 5,\n      \"category\": \"bug\",\n      \"title\": \"Unawaited async permission check used in synchronous context\",\n      \"explanation\": \"The `isAllowed` function is now async and returns a Promise, but in `src/routes/projects.js` line 11 it is called with `if (!isAllowed(req, ...))` without `await`. Since a Promise object is always truthy, the permission check is effectively bypassed, allowing any user to pass the authorization check.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"  return role !== null && role.actions.some((a) => a.name === action);\",\n      \"suggestion\": \"  return role !== null && role.actions.some((a) => a.name === action);\\n}\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: \\n- isAllowed(user, action): Input is user object and action string. It queries the database for the user's role and associated actions asynchronously. When called from src/routes/projects.js, the caller does not await the returned Promise, causing the conditional check to evaluate the Promise object rather than the resolved boolean.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1286,
+          "completionTokens": 321
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
     "2b15e98339712c30bc4d6c5984cbf9fa": {
       "durationMs": 2217,
       "answer": {
@@ -858,6 +1023,28 @@
         "usage": {
           "promptTokens": 912,
           "completionTokens": 110
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "31b08eecd361fd7ff069b737c6b4af62": {
+      "durationMs": 4129,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates the order delivery flow to automatically transfer funds from the buyer to the seller when an order is marked as delivered.\",\n  \"findings\": [\n    {\n      \"path\": \"orders/delivery.py\",\n      \"line\": 10,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect argument order passed to move() function\",\n      \"explanation\": \"In ledger/transfers.py, the move function is defined as def move(target, source, amount): where the first argument is target and the second is source. However, in orders/delivery.py, move(order.buyer.account, order.seller.account, order.total) passes the buyer as target and seller as source, which books funds from the seller to the buyer instead of the buyer to the seller.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"    move(order.buyer.account, order.seller.account, order.total)\",\n      \"suggestion\": \"    move(order.seller.account, order.buyer.account, order.total)\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough for mark_delivered(order, now):\\n- Input and access: order and now are passed in. order is accessed for delivered_at, buyer.account, seller.account, and total.\\n- Values passed between functions: move is called with (order.buyer.account, order.seller.account, order.total). Looking at ledger/transfers.py, move expects (target, source, amount). Here, buyer.account is passed as target and seller.account as source, meaning money is moved into buyer and out of seller (backwards).\\n- Several steps in a row: if session.commit() fails after order.delivered_at is set and move is called, the transaction rolls back, but order object in memory is mutated.\\n- Two requests at the same time: checked order.delivered_at is not None, but without a database lock, concurrent requests could both pass the check and trigger duplicate transfers.\\n- Loops and limits: no loops.\\n- Files, connections, responses and timers: session.commit() is called to persist changes.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1218,
+          "completionTokens": 479
         },
         "rawCall": {
           "rawPrompt": null,
@@ -1026,6 +1213,28 @@
         }
       }
     },
+    "596d5c8822283ec9ffca8224198933f2": {
+      "durationMs": 2122,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds support for formatting monetary amounts in EUR and GBP currencies by updating formatCents to accept an optional currency parameter.\",\n  \"findings\": [],\n  \"walkthrough\": \"Walkthrough for formatCents: Input is cents as a number and an optional currency of type Currency ('USD' | 'EUR' | 'GBP'). It divides cents by 100 to get the main unit and formats it using Intl.NumberFormat. Existing callers pass only the cents parameter, which correctly defaults to 'USD'. No issues found with units, concurrency, or limits.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1268,
+          "completionTokens": 127
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
     "5c19aec0f945af793fb1d5e029b343aa": {
       "durationMs": 4048,
       "answer": {
@@ -1158,6 +1367,50 @@
         }
       }
     },
+    "88eb7afa5356bc129a7de3dc09a6a062": {
+      "durationMs": 1852,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates the slugify function to include numbers in generated page slugs.\",\n  \"findings\": [],\n  \"walkthrough\": \"slugify(title): takes a string title, converts it to lowercase, replaces non-alphanumeric characters with hyphens, and strips leading and trailing hyphens. It is called by create_page with a string title and returns a string slug. It handles all inputs safely and correctly.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1173,
+          "completionTokens": 97
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "92c8dfc3e680381013525c75b794b91e": {
+      "durationMs": 6237,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates avatarUrl to return null instead of a placeholder image path when a user has no avatar set.\",\n  \"findings\": [],\n  \"walkthrough\": \"In src/users/avatar.js, the function avatarUrl(userId) was modified to return null instead of '/img/nobody.png' when no avatar record is found in the database. Callers signature.js and profileHeader.js handle null values appropriately (signature.js conditionally includes the image property, and profileHeader.js uses null-coalescing and checks for truthiness to provide fallbacks).\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1255,
+          "completionTokens": 130
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
     "95b3d6002dcc2908ae7566bb3cc1fc77": {
       "durationMs": 1855,
       "answer": {
@@ -1188,6 +1441,50 @@
         "usage": {
           "promptTokens": 1295,
           "completionTokens": 548
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "99f741f8593083cff4770fcf4accc258": {
+      "durationMs": 5595,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates the findPlan function to return null instead of throwing an UnknownPlan error when a plan is archived or not found.\",\n  \"findings\": [\n    {\n      \"path\": \"src/plans/findPlan.js\",\n      \"line\": 8,\n      \"category\": \"bug\",\n      \"title\": \"Returning null for archived or missing plans causes TypeError in renewSubscription\",\n      \"explanation\": \"When findPlan returns null for archived or missing plans, renewSubscription attempts to access plan.priceCents without checking if plan is null, causing a TypeError.\",\n      \"severity\": \"high\",\n      \"evidence\": \"    return null;\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: findPlan(id) looks up a plan by id. Input: id (string or number). Steps: queries db.plan.findUnique. If plan is not found or plan.archivedAt is truthy, returns null instead of throwing UnknownPlan. Unchanged code in renewSubscription.js calls findPlan(subscription.planId) and immediately accesses plan.priceCents. Since findPlan can now return null, plan.priceCents throws a TypeError.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1187,
+          "completionTokens": 263
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "9c038296c29e894da8b09b9a9c4f7283": {
+      "durationMs": 2438,
+      "answer": {
+        "text": "{\n  \"summary\": \"Adds a collectAll function to automatically charge open invoices overnight and update their status to paid.\",\n  \"findings\": [\n    {\n      \"path\": \"src/invoices/collect.ts\",\n      \"line\": 13,\n      \"category\": \"bug\",\n      \"title\": \"Ignoring chargeCard failure result\",\n      \"explanation\": \"chargeCard returns a ChargeResult object ({ ok: true, id: ... } or { ok: false, reason: ... }) rather than throwing an exception when a card is declined (it only throws on unexpected errors). Because collectAll awaits chargeCard without checking the ok property, declined cards are treated as successful and the invoice status is incorrectly updated to paid.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"await chargeCard(invoice.customerId, invoice.amountCents, `invoice-${invoice.id}`);\",\n      \"endLine\": 14,\n      \"suggestion\": \"const result = await chargeCard(invoice.customerId, invoice.amountCents, `invoice-${invoice.id}`);\\n      if (result.ok) {\\n        await db.invoice.update({ where: { id: invoice.id }, data: { status: 'paid' } });\\n      } else {\\n        log.warn({ reason: result.reason, invoice: invoice.id }, 'charge declined');\\n      }\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough of added function collectAll: It fetches open invoices and loops through them. For each invoice, it calls chargeCard and updates the invoice status to paid if successful. Input and access: openInvoices queries the database for open invoices. Values passed: invoice.amountCents is passed as amountCents to chargeCard, which expects amountCents. However, chargeCard returns a ChargeResult instead of throwing on card failure, which leads to the bug where failed charges are marked as paid.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1391,
+          "completionTokens": 418
         },
         "rawCall": {
           "rawPrompt": null,
@@ -1298,6 +1595,50 @@
         "usage": {
           "promptTokens": 1553,
           "completionTokens": 383
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "cd003cd6610702950732022a0d843bab": {
+      "durationMs": 4629,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request updates list_members to support pagination by returning a tuple of rows and total count, which breaks existing callers expecting a list.\",\n  \"findings\": [\n    {\n      \"path\": \"teams/members.py\",\n      \"line\": 11,\n      \"category\": \"bug\",\n      \"title\": \"list_members returns tuple instead of list, breaking callers\",\n      \"explanation\": \"The function list_members now returns a tuple (rows, total), but existing callers like teams/reminders.py expect a list of members and iterate over it directly, causing a TypeError at runtime.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"    return rows, total\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: \\n- Added function list_members(team_id, page=1):\\n  - Input and access: team_id and page from caller. Can be unexpected if page is non-positive or not an integer.\\n  - Values passed: returns a tuple (rows, total). Unchanged caller teams/reminders.py expects a list and iterates over it, which will fail with a TypeError.\\n  - Several steps in a row: no side effects or mutations stored in between, purely a query.\\n  - Two requests at the same time: queries are read-only, no race conditions on writes.\\n  - Loops and limits: page size is fixed at 50, offset calculation uses (page - 1) * PAGE_SIZE.\\n  - Files, connections, responses: SQLAlchemy session handles cleanup.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1247,
+          "completionTokens": 348
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "cd4410268e3fbcd22c0dae86282b7b41": {
+      "durationMs": 2038,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request changes the unit of running_time from seconds to milliseconds, and updates the dashboard row to display 'ms' instead of 's'.\",\n  \"findings\": [\n    {\n      \"path\": \"jobs/timing.py\",\n      \"line\": 4,\n      \"category\": \"bug\",\n      \"title\": \"usage_cost calculates incorrect billing due to unit change\",\n      \"explanation\": \"The function running_time now returns milliseconds instead of seconds, but billing/usage.py divides the total by 3600 assuming seconds, resulting in customers being charged 1000 times too much.\",\n      \"severity\": \"critical\",\n      \"evidence\": \"    return int((job.finished_at - job.started_at).total_seconds() * 1000)\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: jobs/dashboard.py row(job) returns a dict with job name and time in ms instead of s. Caller sends a job object. jobs/timing.py running_time(job) computes duration in milliseconds instead of seconds. Caller sends a job object. Unchanged code billing/usage.py calls running_time(job) and divides total milliseconds by 3600 to compute cost, causing a critical billing bug.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1261,
+          "completionTokens": 290
         },
         "rawCall": {
           "rawPrompt": null,
@@ -1474,6 +1815,28 @@
         "usage": {
           "promptTokens": 1135,
           "completionTokens": 131
+        },
+        "rawCall": {
+          "rawPrompt": null,
+          "rawSettings": {}
+        },
+        "response": {},
+        "rawResponse": {
+          "body": {
+            "modelVersion": "gemini-3.5-flash-lite",
+            "usageMetadata": {}
+          }
+        }
+      }
+    },
+    "f90468d8413c1031c57c0b9f75671a47": {
+      "durationMs": 2556,
+      "answer": {
+        "text": "{\n  \"summary\": \"This pull request adds caching for exchange rates using a redis-backed store with a 15-minute TTL.\",\n  \"findings\": [\n    {\n      \"path\": \"src/rates/getRates.ts\",\n      \"line\": 12,\n      \"category\": \"bug\",\n      \"title\": \"Incorrect time unit passed to remember function\",\n      \"explanation\": \"The remember function in src/cache/store.ts expects the expiration time in seconds when using the 'EX' option with redis.set, but KEEP is defined in milliseconds (15 * 60 * 1000), causing the cache to expire almost instantly (15 million seconds instead of 900 seconds, or rather Redis treats large integer seconds as absolute timestamps or invalid depending on version, effectively breaking TTL).\",\n      \"severity\": \"high\",\n      \"evidence\": \"await remember(key, rates, KEEP);\",\n      \"suggestion\": \"await remember(key, rates, KEEP / 1000);\"\n    }\n  ],\n  \"walkthrough\": \"Walkthrough: In src/rates/getRates.ts, the getRates function is modified to check a cache before fetching rates. Input is base (string). It calls recall<Rates>(key), then if missing calls fetchRates(base) and remember(key, rates, KEEP). The recall and remember functions are defined in src/cache/store.ts. Unit mismatch found: KEEP is in milliseconds (15 * 60 * 1000), but remember passes it directly to redis.set with 'EX', which expects seconds.\"\n}",
+        "finishReason": "stop",
+        "usage": {
+          "promptTokens": 1352,
+          "completionTokens": 355
         },
         "rawCall": {
           "rawPrompt": null,

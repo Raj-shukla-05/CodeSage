@@ -247,6 +247,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
     lastPostedSha: async () => null,
     github: {
       repoFile: async () => null,
+      repoArchive: async () => new Uint8Array(),
       isPrivate: async () => false,
       pullRequestHead: async () => job.headSha,
       changesSince: async () => null,
@@ -266,6 +267,7 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
     secondReviewer: null,
     findAdvisories: async (p) => p.map(() => []),
     lint: async (files) => files.map(() => []),
+    analyse: async () => [],
     saveCall: async () => {},
     notify: async (n) => void notes.push(n),
     log: pino({ level: 'silent' }),
@@ -276,6 +278,23 @@ function deps(over: Partial<PrDeps> = {}, gh: Partial<PrDeps['github']> = {}) {
 }
 
 describe('processPullRequest', () => {
+  it('shows the AI related code of a public repository, and only of a public one', async () => {
+    const place = { path: 'src/page.js', start: 1, end: 1, why: 'uses getUser', code: '1   getUser()' };
+    const analyse = vi.fn(async () => [place]);
+    const repoArchive = vi.fn(async () => new Uint8Array());
+    const open = deps({ analyse, loadRepository: async () => ({ private: false, reviewMode: 'preview', secondReviewer: false }) }, { repoArchive });
+    await processPullRequest('id', job, first, open.d);
+    expect(repoArchive).toHaveBeenCalledWith(7, 'acme/app', job.headSha);
+    expect(open.runReview).toHaveBeenCalledWith(expect.objectContaining({ related: [place] }), expect.anything());
+    expect(open.updates.at(-1)!.notes).toContain('Also read related code in `src/page.js`');
+    // Our record says public, GitHub says otherwise.
+    const closed = deps({ analyse, loadRepository: async () => ({ private: false, reviewMode: 'preview', secondReviewer: false }) }, { repoArchive, isPrivate: async () => true });
+    await processPullRequest('id', job, first, closed.d);
+    expect(repoArchive).toHaveBeenCalledTimes(1);
+    expect(closed.runReview).toHaveBeenCalledWith(expect.objectContaining({ related: [] }), expect.anything());
+    expect(closed.updates.at(-1)!.notes).toContain('Files outside this pull request were not read: this repository is private');
+  });
+
   it('posts one review with the gated comments, completes the check and saves the review', async () => {
     const t = deps();
     await expect(processPullRequest('pr-9-1-abc', job, first, t.d)).resolves.toBe('done');

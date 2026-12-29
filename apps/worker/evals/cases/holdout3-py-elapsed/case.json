@@ -1,0 +1,7 @@
+{
+  "title": "Show short jobs in the dashboard",
+  "type": "bugs",
+  "expected": [
+    { "id": "billing-expects-seconds", "what": "The bill divides the running time by 3600 to get hours, so customers now pay 1000 times too much", "file": "jobs/timing.py", "at": ["return int((job.finished_at - job.started_at).total_seconds() * 1000)"], "about": "bill|cost|charge|3600|usage", "severity": ["critical", "high"] }
+  ]
+}

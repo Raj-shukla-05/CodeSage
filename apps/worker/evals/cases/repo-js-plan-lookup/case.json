@@ -1,0 +1,7 @@
+{
+  "title": "Return null for unknown plans",
+  "type": "bugs",
+  "expected": [
+    { "id": "caller-reads-null", "what": "renewSubscription reads plan.priceCents without a check, so an unknown plan now crashes the renewal run instead of being skipped", "file": "src/plans/findPlan.js", "at": ["return null;"], "about": "renew", "severity": ["critical", "high"] }
+  ]
+}

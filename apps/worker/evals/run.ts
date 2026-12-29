@@ -23,7 +23,7 @@ const WAITS_MS = [60_000, 120_000];
 const { values: args } = parseArgs({
   // `pnpm eval -- --only x` passes the "--" on.
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, model: { type: 'string' }, second: { type: 'string' }, 'save-baseline': { type: 'boolean' } },
+  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, model: { type: 'string' }, second: { type: 'string' }, 'no-context': { type: 'boolean' }, 'save-baseline': { type: 'boolean' } },
 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -45,7 +45,7 @@ const main = pick(args.model);
 const other = args.second ? pick(args.second) : null;
 const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || args.only.split(',').some((part) => c.id.includes(part))) && !(args.tune && c.id.startsWith('holdout')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
-if (args['save-baseline'] && (args.only || args.tune || args.model)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune and --model');
+if (args['save-baseline'] && (args['no-context'] || args.only || args.tune || args.model)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune, --model and --no-context');
 
 const file = (key: string) => join(answers, `${key}.json`);
 /** Everything the models did for the current pull request. */
@@ -82,7 +82,7 @@ for (const c of cases) {
   while (!stopped) {
     try {
       done = [];
-      const run = await runCase(c, meter.model, log, { second: secondReviewer });
+      const run = await runCase(c, meter.model, log, { second: secondReviewer, context: !args['no-context'] });
       const durationMs = done.reduce((n, d) => n + d.durationMs, 0);
       const saved = done.every((d) => d.saved);
       result.cases.push({ ...run.score, costUsd: run.costUsd, durationMs } satisfies CaseResult);

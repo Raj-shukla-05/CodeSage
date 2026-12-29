@@ -1,0 +1,7 @@
+{
+  "title": "Pay sellers when an order is delivered",
+  "type": "bugs",
+  "expected": [
+    { "id": "accounts-swapped", "what": "The accounts are swapped: move takes the receiving account first, so the seller pays the buyer", "file": "orders/delivery.py", "at": ["move(order.buyer.account"], "about": "target|receiving|transfers\\.py", "severity": ["critical", "high"] }
+  ]
+}

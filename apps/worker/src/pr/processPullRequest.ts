@@ -12,6 +12,7 @@ import { askSecondReviewer, type SecondReviewer } from './secondReviewer';
 import type { FindAdvisories } from './osv';
 import { checkCode, type LintFiles } from './lint';
 import { checkPackages } from './packages';
+import { readRelated, type AnalyseArchive } from './related';
 import { limitScan, repeatsScan, scanSecrets, type ScanFinding } from './scan';
 import { isPrivateCode } from './visibility';
 import { isPermanent, PermanentReviewError, recordCall, type Attempt } from '../processReview';
@@ -35,6 +36,8 @@ export interface PrDeps {
     changesSince: (installationId: number, repo: string, base: string, head: string) => Promise<GithubPrFile[] | null>;
     mergeBase: (installationId: number, repo: string, base: string, head: string) => Promise<string>;
     fileAt: (installationId: number, repo: string, path: string, ref: string) => Promise<string | null>;
+    /** The repository at one commit as .tar.gz; null when it is too large. */
+    repoArchive: (installationId: number, repo: string, ref: string) => Promise<Uint8Array | null>;
     /** A file on the default branch; null when it doesn't exist. */
     repoFile: (installationId: number, repo: string, path: string) => Promise<string | null>;
     pullRequestFiles: (installationId: number, repo: string, number: number) => Promise<GithubPrFile[]>;
@@ -55,6 +58,8 @@ export interface PrDeps {
   findAdvisories: FindAdvisories;
   /** Runs the linters. They stay on this machine, so private code is fine. */
   lint: LintFiles;
+  /** Finds code outside the pull request that belongs to its changes. Works on this machine and keeps nothing. */
+  analyse: AnalyseArchive;
   /** Saves what one AI call used and cost */
   saveCall: (call: AiCall, review: { id: string; organizationId: string }) => Promise<unknown>;
   notify: (n: NotificationInput) => Promise<unknown>;
@@ -148,6 +153,16 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     const askGithub = () => deps.github.isPrivate(installationId, repo);
     let visibility: Promise<boolean> | undefined;
     const isPrivate = () => (visibility ??= isPrivateCode(repository.private, askGithub, log));
+    // Never throws, and takes a few seconds: runs while the packages are checked.
+    const reading = readRelated({
+      files: toReview,
+      changedPaths: files.map((f) => f.filename),
+      ignore: config.ignore,
+      isPrivate,
+      download: () => deps.github.repoArchive(installationId, repo, headSha),
+      analyse: deps.analyse,
+      onError: warn(log, 'could not read related code, reviewing without'),
+    });
     let base: Promise<string> | undefined;
     const packages = await checkPackages({
       files,
@@ -180,7 +195,9 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
 
     const preferences = mergePreferences(await deps.loadPreferences(installation.organizationId), config);
     const patches = new Map<string, ParsedPatch>(toReview.map((f) => [f.filename, parsePatch(f.patch)]));
-    const input: PrReviewInput = { title, files: since ? numbered.map((f) => ({ ...f, newLines: since.ranges(f.path) })) : numbered };
+    const { related, notes: relatedNotes } = await reading;
+    extra.push(...relatedNotes);
+    const input: PrReviewInput = { title, files: since ? numbered.map((f) => ({ ...f, newLines: since.ranges(f.path) })) : numbered, related };
     const onCall = (call: AiCall) => recordCall(deps, call, { id: row.id, organizationId: installation.organizationId });
     const check = (review: PrReviewOutput) => checkFindings(review.findings, patches);
     const filter = (findings: PrFinding[], isScanned = (f: GatedFinding) => repeatsScan(f, found)) =>
@@ -285,7 +302,7 @@ export async function processPullRequest(jobId: string, job: PullRequestJobData,
     await finishCheck(checkRun);
     await tell((preview ? reviewPreviewNotification : reviewDoneNotification)(row.id, label, allIssues));
     log.info(
-      { repo, pr: number, provider: ai?.provider, model: ai?.model, ms: ai?.durationMs, found: ai?.object.findings.length, scanned: found.length + packages.listed.length, preview, kept: kept.length, rejected: gate.rejected.length },
+      { repo, pr: number, provider: ai?.provider, model: ai?.model, ms: ai?.durationMs, found: ai?.object.findings.length, scanned: found.length + packages.listed.length, related: related.length, preview, kept: kept.length, rejected: gate.rejected.length },
       'pull request reviewed',
     );
     return 'done';

@@ -73,6 +73,9 @@ GitHub ─▶ /api/github/webhook
 changed files ─▶ hide secrets ─▶ look up new packages (OSV.dev, public repos only)
                      │                     │
                      ▼                     │
+  repo at that commit ─▶ related code      │   (public repos only, in memory, ADR 0021)
+                     │                     │
+                     ▼                     │
                 AI review ─▶ quality gate ─┴─▶ secrets, packages, AI findings ─▶ preview or GitHub
 ```
 Everything after the first step only sees `[secret hidden]` (ADR 0019).
@@ -83,4 +86,4 @@ Every user gets a personal workspace; teams are extra workspaces (Better Auth or
 
 ## Planned (plan v2)
 
-PR review pipeline with a quality gate (evidence check, diff-line check, comment cap) and an optional second reviewer whose extra findings the main model judges (ADR 0018), linters with about ten rules (ADR 0020), model router (local Ollama, OpenRouter, Gemini, Claude), RAG over Tree-sitter chunks in pgvector, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.
+PR review pipeline with a quality gate (evidence check, diff-line check, comment cap) and an optional second reviewer whose extra findings the main model judges (ADR 0018), linters with about ten rules (ADR 0020), model router (local Ollama, OpenRouter, Gemini, Claude), RAG over Tree-sitter chunks, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.

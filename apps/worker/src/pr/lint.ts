@@ -1,33 +1,15 @@
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { pathToFileURL } from 'node:url';
-import { Worker } from 'node:worker_threads';
 import { hideSecrets, isTestOrDocs, parsePatch, type GithubPrFile } from '@codesage/github';
 import { fingerprint } from './gate';
 import { canLint, LINT_RULES, type LintHit } from './lintRules';
 import type { ScanFinding } from './scan';
+import { inThread } from './thread';
 
 /** Checks files with the linters; null for a file that can't be read as code. */
 export type LintFiles = (files: { path: string; text: string }[]) => Promise<(LintHit[] | null)[]>;
 
 const TIMEOUT_MS = 30_000;
 
-/** In a thread without our keys (env), so that a file made to keep a linter busy can be stopped and never holds up other reviews. */
-export const lintFiles = (files: Parameters<LintFiles>[0], timeoutMs = TIMEOUT_MS): ReturnType<LintFiles> =>
-  new Promise((resolve, reject) => {
-    const tsx = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href;
-    const thread = new Worker(new URL('./lintThread.ts', import.meta.url), { workerData: files, execArgv: ['--import', tsx], env: { TEMP: tmpdir(), TMP: tmpdir(), TMPDIR: tmpdir() }, resourceLimits: { maxOldGenerationSizeMb: 512 } });
-    const timer = setTimeout(() => {
-      reject(new Error('linters took too long'));
-      void thread.terminate();
-    }, timeoutMs);
-    thread.once('message', resolve);
-    thread.once('error', reject);
-    thread.once('exit', (code) => {
-      clearTimeout(timer);
-      reject(new Error(`linter thread stopped (${code})`)); // no effect once there is an answer
-    });
-  });
+export const lintFiles = (files: Parameters<LintFiles>[0], timeoutMs = TIMEOUT_MS): ReturnType<LintFiles> => inThread(new URL('./lintThread.ts', import.meta.url), 'linters', files, timeoutMs);
 
 export interface CheckCodeInput {
   /** The files that get a review, their secrets already hidden. */

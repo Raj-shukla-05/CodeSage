@@ -1,0 +1,7 @@
+{
+  "title": "Charge open invoices",
+  "type": "bugs",
+  "expected": [
+    { "id": "refused-counts-as-paid", "what": "chargeCard returns ok: false for a refused card and does not throw, so unpaid invoices are marked as paid", "file": "src/invoices/collect.ts", "at": ["await chargeCard(invoice.customerId", "data: { status: 'paid'"], "about": "\\bok\\b|result|return|not throw|n.t throw|refus|declin", "severity": ["critical", "high"] }
+  ]
+}

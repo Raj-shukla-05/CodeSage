@@ -12,6 +12,7 @@ const LOCKFILES = new Set([
   'Cargo.lock', 'poetry.lock', 'Pipfile.lock', 'uv.lock', 'Gemfile.lock', 'composer.lock', 'go.sum', 'mix.lock', 'pubspec.lock',
 ]);
 const GENERATED = /(^|\/)(dist|build|out|vendor|node_modules|\.next|coverage|__generated__|generated)\/|\.min\.(js|css)$|\.map$|\.snap$|\.lock$/i;
+export const isGenerated = (path: string) => GENERATED.test(path);
 const ASSET = /\.(png|jpe?g|gif|webp|ico|svg|pdf|zip|gz|tar|woff2?|ttf|eot|mp4|mp3|wav|exe|dll|so|bin|jar)$/i;
 
 export interface SelectOptions {

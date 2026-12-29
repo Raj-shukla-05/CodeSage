@@ -1,0 +1,7 @@
+{
+  "title": "Cache exchange rates",
+  "type": "bugs",
+  "expected": [
+    { "id": "ttl-unit", "what": "remember takes seconds, but gets 15 minutes in milliseconds, so rates stay cached for more than ten days", "file": "src/rates/getRates.ts", "at": ["const KEEP = ", "await remember("], "about": "second", "severity": ["critical", "high"] }
+  ]
+}

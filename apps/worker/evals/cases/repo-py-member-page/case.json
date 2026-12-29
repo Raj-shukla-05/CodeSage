@@ -1,0 +1,7 @@
+{
+  "title": "Page through team members",
+  "type": "bugs",
+  "expected": [
+    { "id": "caller-expects-list", "what": "send_reminders loops over the result as members, but now gets a tuple of rows and total", "file": "teams/members.py", "at": ["return rows, total"], "about": "remind", "severity": ["critical", "high"] }
+  ]
+}

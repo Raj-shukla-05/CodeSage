@@ -51,6 +51,13 @@ describe('changesSince and repoFile', () => {
     expect(await withAnswer({}, 404).gh.fileAt(1, 'a/b', 'x', 'y')).toBeNull();
     await expect(withAnswer({}, 500).gh.fileAt(1, 'a/b', 'x', 'y')).rejects.toThrow('500');
   });
+  it('downloads the repository at one commit, unless it is too large', async () => {
+    const t = withAnswer({ a: 1 });
+    expect(Buffer.from((await t.gh.repoArchive(1, 'a/b', 'abc'))!).toString()).toBe('{"a":1}');
+    expect(t.fetch.mock.calls.at(-1)![0]).toBe('https://api.github.com/repos/a/b/tarball/abc');
+    expect(await t.gh.repoArchive(1, 'a/b', 'abc', 3)).toBeNull();
+    await expect(withAnswer({}, 404).gh.repoArchive(1, 'a/b', 'abc')).rejects.toMatchObject({ status: 404 });
+  });
   it('returns the files only when the old commit is an ancestor', async () => {
     const files = [{ filename: 'a.ts' }];
     expect(await withAnswer({ status: 'ahead', files }).gh.changesSince(1, 'a/b', 'x', 'y')).toEqual(files);
