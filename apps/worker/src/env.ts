@@ -13,6 +13,8 @@ const schema = z
     OLLAMA_MODEL: z.string().optional(),
     /** Public URL of the web app, used for links in GitHub comments. */
     BETTER_AUTH_URL: z.string().url().optional(),
+    /** Larger repositories get no code index. On a laptop without a graphics card 5,000 pieces take about an hour. */
+    CODE_INDEX_MAX_PIECES: z.coerce.number().int().min(1).max(100_000).default(5_000),
     PR_MAX_COMMENTS: z.coerce.number().int().min(1).max(50).default(10),
   })
   .refine((e) => e.GEMINI_API_KEY || e.ANTHROPIC_API_KEY || e.OPENAI_API_KEY || e.GROQ_API_KEY || e.OPENROUTER_API_KEY || e.OLLAMA_MODEL, {

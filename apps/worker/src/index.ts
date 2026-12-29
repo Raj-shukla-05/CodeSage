@@ -3,7 +3,7 @@ import { prisma, type Prisma } from '@codesage/db';
 import { answerPrQuestion, resolveEscalation, resolveModels, resolveSecondReviewer, reviewCode, reviewPreferencesSchema, reviewPullRequest, type AiCall, type AiTask } from '@codesage/ai';
 import { createGithubApp, loadGithubAppConfig } from '@codesage/github';
 import { createLogger } from '@codesage/logger';
-import { checkLimits, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type PullRequestJobData, type FeedbackJobData, type PrCommentJob, type ReplyJobData, type ReviewJobData } from '@codesage/queue';
+import { checkLimits, CODE_INDEX_QUEUE, DAY, PR_COMMENT_QUEUE, PR_REVIEW_QUEUE, RedisStore, REVIEW_QUEUE, createRedis, enqueueReview, getReviewQueue, prJobId, prJobPrefix, publishReviewEvent, type CodeIndexJobData, type PullRequestJobData, type FeedbackJobData, type PrCommentJob, type ReplyJobData, type ReviewJobData } from '@codesage/queue';
 import { cleanupNotifications, notify } from '@codesage/notify';
 import { loadEnv } from './env';
 import { PermanentReviewError, processReview } from './processReview';
@@ -14,6 +14,10 @@ import { createOsv } from './pr/osv';
 import { analyseArchive } from './pr/related';
 import { processPullRequest } from './pr/processPullRequest';
 import { createSecondReviewer } from './pr/secondReviewer';
+import { buildIndex } from './search/buildIndex';
+import { createEmbedder } from './search/embed';
+import { splitArchive } from './search/pieces';
+import { createIndexStore } from './search/store';
 
 const log = createLogger('worker');
 const env = loadEnv();
@@ -189,6 +193,31 @@ const commentWorker = new Worker<PrCommentJob['data']>(
 );
 commentWorker.on('error', (err) => log.error({ err: err.message }, 'comment worker error'));
 
+// Searchable copies of public repositories. One at a time: embedding uses the whole processor.
+const indexStore = createIndexStore(prisma);
+const embedder = createEmbedder();
+const indexWorker = new Worker<CodeIndexJobData>(
+  CODE_INDEX_QUEUE,
+  async (job) => {
+    if (!github) return 'skipped';
+    return buildIndex(job.data.repositoryId, { number: job.attemptsMade + 1, max: job.opts.attempts ?? 1 }, {
+      loadRepository: async (id) => {
+        const row = await prisma.githubRepository.findUnique({ where: { id }, select: { installationId: true, fullName: true, defaultBranch: true, installation: { select: { suspendedAt: true } } } });
+        return row && { installationId: row.installationId, fullName: row.fullName, defaultBranch: row.defaultBranch, suspended: row.installation.suspendedAt !== null };
+      },
+      github,
+      split: splitArchive,
+      store: indexStore,
+      embedder,
+      maxPieces: env.CODE_INDEX_MAX_PIECES,
+      log: log.child({ jobId: job.id }),
+    });
+  },
+  { connection: createRedis(), concurrency: 1 },
+);
+indexWorker.on('error', (err) => log.error({ err: err.message }, 'index worker error'));
+indexWorker.on('failed', (job, err) => log.warn({ jobId: job?.id, attempt: job?.attemptsMade, err: err.message }, 'code index job failed'));
+
 /**
  * Reviews left "queued"/"running" with no job (e.g. Redis was wiped, or the
  * web app saved the review but couldn't enqueue) get re-queued on start.
@@ -233,7 +262,7 @@ async function shutdown(signal: string) {
   if (stopping) return;
   stopping = true;
   log.info({ signal }, 'shutting down, waiting for running jobs');
-  await Promise.all([worker.close(), prWorker.close(), commentWorker.close()]);
+  await Promise.all([worker.close(), prWorker.close(), commentWorker.close(), indexWorker.close()]);
   await getReviewQueue().close();
   await publisher.quit();
   await prisma.$disconnect();

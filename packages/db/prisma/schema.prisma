@@ -286,9 +286,50 @@ model GithubRepository {
   /// Another model reviews too and the main one judges what only it found. Public repositories in preview mode only: the worker checks.
   secondReviewer Boolean            @default(false)
   syncedAt       DateTime           @default(now())
+  codeIndex      CodeIndex?
 
   @@index([installationId])
   @@map("github_repository")
+}
+
+/// The searchable copy of a public repository's code. Deleted with the repository, or when it turns private (ADR 0022).
+model CodeIndex {
+  repositoryId Int              @id
+  repository   GithubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  /// building | ready | failed (an older version may still be there: see commit)
+  status       String           @default("building")
+  /// The commit the saved pieces come from; null until the first build is done.
+  commit       String?
+  /// Embedding model of the saved pieces
+  model        String?
+  /// Why the last build failed
+  note         String?
+  builtAt      DateTime?
+  updatedAt    DateTime         @updatedAt
+  chunks       CodeChunk[]
+
+  @@map("code_index")
+}
+
+/// One piece of code or Markdown, secrets hidden. Written and searched with SQL in apps/worker/src/search/store.ts.
+model CodeChunk {
+  id           BigInt                         @id @default(autoincrement())
+  repositoryId Int
+  index        CodeIndex                      @relation(fields: [repositoryId], references: [repositoryId], onDelete: Cascade)
+  path         String
+  startLine    Int
+  endLine      Int
+  /// Functions and classes in it, for example "Cart.total"
+  name         String
+  text         String
+  /// Same hash = same embedding, so an update only embeds what changed.
+  hash         String
+  terms        Unsupported("tsvector")
+  /// Null until embedded: keyword search works before that.
+  embedding    Unsupported("halfvec(768)")?
+
+  @@index([repositoryId])
+  @@map("code_chunk")
 }
 
 /// One row per GitHub webhook delivery we accepted; the id (X-GitHub-Delivery) makes redeliveries no-ops. Pruned after 7 days.

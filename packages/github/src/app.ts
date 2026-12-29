@@ -304,6 +304,12 @@ export function createGithubApp(config: GithubAppConfig, opts: { fetch?: Fetch; 
       return Buffer.concat(parts);
     },
 
+    /** The newest commit of a branch. */
+    async branchHead(installationId: number, repo: string, branch: string): Promise<string> {
+      const auth = `token ${await installationToken(installationId)}`;
+      return (await call<{ commit: { sha: string } }>(`/repos/${repo}/branches/${encodeURIComponent(branch)}`, auth)).commit.sha;
+    },
+
     /** Commit the pull request currently points at. */
     async pullRequestHead(installationId: number, repo: string, number: number): Promise<string> {
       const auth = `token ${await installationToken(installationId)}`;

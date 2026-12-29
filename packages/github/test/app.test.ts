@@ -58,6 +58,11 @@ describe('changesSince and repoFile', () => {
     expect(await t.gh.repoArchive(1, 'a/b', 'abc', 3)).toBeNull();
     await expect(withAnswer({}, 404).gh.repoArchive(1, 'a/b', 'abc')).rejects.toMatchObject({ status: 404 });
   });
+  it('asks for the newest commit of a branch, also one with a slash', async () => {
+    const t = withAnswer({ commit: { sha: 'abc' } });
+    expect(await t.gh.branchHead(1, 'a/b', 'release/1')).toBe('abc');
+    expect(t.fetch.mock.calls.at(-1)![0]).toBe('https://api.github.com/repos/a/b/branches/release%2F1');
+  });
   it('returns the files only when the old commit is an ancestor', async () => {
     const files = [{ filename: 'a.ts' }];
     expect(await withAnswer({ status: 'ahead', files }).gh.changesSince(1, 'a/b', 'x', 'y')).toEqual(files);

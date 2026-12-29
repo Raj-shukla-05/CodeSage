@@ -8,6 +8,7 @@
     "start": "tsx src/index.ts",
     "eval": "tsx --env-file-if-exists=../web/.env.local evals/run.ts",
     "eval:check": "tsx evals/check.ts",
+    "eval:search": "tsx --env-file-if-exists=../web/.env.local evals/search/run.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

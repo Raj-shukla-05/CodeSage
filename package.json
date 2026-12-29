@@ -10,6 +10,7 @@
     "test": "pnpm -r test",
     "eval": "pnpm --filter @codesage/worker eval",
     "eval:check": "pnpm --filter @codesage/worker eval:check",
+    "eval:search": "pnpm --filter @codesage/worker eval:search",
     "db:up": "docker compose up -d",
     "db:migrate": "pnpm --filter @codesage/db migrate",
     "db:generate": "pnpm --filter @codesage/db generate",

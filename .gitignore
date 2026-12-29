@@ -28,3 +28,6 @@ secrets/
 
 # AI answers saved by `pnpm eval`
 apps/worker/evals/.answers/
+
+# Downloaded code and embeddings of `pnpm eval:search`
+apps/worker/evals/.search/
