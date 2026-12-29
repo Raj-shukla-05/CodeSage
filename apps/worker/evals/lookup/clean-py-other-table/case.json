@@ -1,0 +1,4 @@
+{
+  "title": "Rename users.last_seen to last_active_at",
+  "type": "clean"
+}

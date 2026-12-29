@@ -1,6 +1,7 @@
 import type { RelatedCode } from '@codesage/ai';
 import type { GithubPrFile } from '@codesage/github';
 import type { ChangedFile } from '../code/related';
+import { isSettings } from '../code/mentions';
 import { languageOf } from '../code/parser';
 import { inThread } from './thread';
 
@@ -34,7 +35,7 @@ export interface RelatedInput {
  * Kept in memory for this one review only. Never throws: without it the review goes ahead and says so.
  */
 export async function readRelated({ files, changedPaths, ignore, isPrivate, download, analyse, onError }: RelatedInput): Promise<{ related: RelatedCode[]; notes: string[] }> {
-  const changed = files.filter((f) => f.patch && languageOf(f.filename)).map((f) => ({ path: f.filename, patch: f.patch!, isNew: f.status === 'added' }));
+  const changed = files.filter((f) => f.patch && (languageOf(f.filename) || isSettings(f.filename))).map((f) => ({ path: f.filename, patch: f.patch!, isNew: f.status === 'added' }));
   const without = (why: string) => ({ related: [], notes: [`Files outside this pull request were not read: ${why}`] });
   if (!changed.length) return { related: [], notes: [] };
   try {

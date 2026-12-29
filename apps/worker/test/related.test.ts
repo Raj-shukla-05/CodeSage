@@ -181,7 +181,7 @@ describe('without related code the review goes on', () => {
   });
   it('and nothing is downloaded for languages it cannot read', async () => {
     const download = vi.fn(async () => new Uint8Array());
-    expect(await run({ download }, 'main.go')).toMatchObject({ related: [], notes: [] });
+    expect(await run({ download }, 'README.md')).toMatchObject({ related: [], notes: [] });
     expect(download).not.toHaveBeenCalled();
   });
 });

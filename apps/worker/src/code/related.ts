@@ -1,5 +1,6 @@
 import type { RelatedCode } from '@codesage/ai';
 import { hideSecrets, isTestOrDocs, parsePatch, touchedLines } from '@codesage/github';
+import { findMentions, linesWith } from './mentions';
 import { languageOf, parseCode, type CodeFile, type CodeSymbol } from './parser';
 import { createResolver, type RepoFiles } from './resolve';
 
@@ -7,6 +8,9 @@ import { createResolver, type RepoFiles } from './resolve';
  * Finds the code outside a pull request that its changes depend on, by following imports:
  * - who uses the functions, classes and values it changes
  * - what the functions and values its new lines use look like
+ * And by exact search, where imports don't lead (mentions.ts):
+ * - who still writes a name or text that it takes away
+ * - who calls a method it changes, on an object of unknown class
  * Only files the pull request leaves alone: the AI sees the others anyway.
  */
 
@@ -25,6 +29,8 @@ export interface RelatedOptions {
 }
 
 const MAX_CHARS = 12_000;
+/** On top of that, for what the exact search found. */
+const MAX_MENTION_CHARS = 5_000;
 const MAX_PARSED = 400;
 const MAX_LINES = 60;
 const MAX_CALLER_LINES = 40;
@@ -87,6 +93,7 @@ export async function findRelatedCode(files: RepoFiles, changed: ChangedFile[], 
   /** Types say least about what goes wrong, so they come last. */
   const types: Place[] = [];
   const callers: Place[] = [];
+  const mentions: Place[] = [];
 
   for (const { path, patch, isNew } of changed) {
     const file = languageOf(path) && (await parse(path));
@@ -114,7 +121,22 @@ export async function findRelatedCode(files: RepoFiles, changed: ChangedFile[], 
     const hit = (s: CodeSymbol) => touched.some((l) => l >= s.start && l <= s.end);
     const methods = file.symbols.filter((s) => s.parent && hit(s));
     const top = file.symbols.filter((s) => !s.parent && hit(s) && !methods.some((m) => m.parent === s.name));
-    for (const symbol of [...top, ...methods]) callers.push(...(await usersOf(path, file, symbol)));
+    for (const symbol of [...top, ...methods]) {
+      const users = await usersOf(path, file, symbol);
+      callers.push(...users);
+      // The object can come from anywhere, so all there is to go by is a rare name.
+      if (!users.length && symbol.parent && /^[A-Za-z]\w{4,}$/.test(symbol.name)) {
+        for (const m of linesWith(files, symbol.name, new RegExp(`\\.${symbol.name}\\(`), inPullRequest)) mentions.push(await showLine(m.path, m.line, `calls .${symbol.name}(), perhaps the ${symbol.parent}.${symbol.name} that this pull request changes`));
+      }
+    }
+  }
+
+  for (const m of findMentions(files, changed, inPullRequest)) mentions.push(await showLine(m.path, m.line, m.why));
+
+  async function showLine(path: string, line: number, why: string): Promise<Place> {
+    const file = languageOf(path) && (await parse(path));
+    const end = files.get(path)!.split('\n').length;
+    return { path, ...(file ? around(line, file) : { start: Math.max(1, line - 8), end: Math.min(end, line + 8) }), why };
   }
 
   async function usersOf(origin: string, file: CodeFile, symbol: CodeSymbol): Promise<Place[]> {
@@ -190,19 +212,23 @@ export async function findRelatedCode(files: RepoFiles, changed: ChangedFile[], 
   const clean = new Map<string, string[]>();
   const shown: RelatedCode[] = [];
   let chars = 0;
-  for (const p of places) {
+  const show = (p: Place, limit: number, mention?: true) => {
     const same = shown.find((s) => s.path === p.path && s.start <= p.start && s.end >= p.end);
     if (same) {
       if (!same.why.split('; ').includes(p.why)) same.why += `; ${p.why}`;
-      continue;
+      return;
     }
     // Hidden in the file as a whole: a secret can run over several lines.
     if (!clean.has(p.path)) clean.set(p.path, hideSecrets(files.get(p.path)!, p.path).split(/\r?\n/));
     const code = clean.get(p.path)!.slice(p.start - 1, p.end).map((l, i) => `${p.start + i}   ${l.slice(0, MAX_LINE_CHARS)}`).join('\n');
-    if (chars + code.length > maxChars) continue;
+    if (chars + code.length > limit) return;
     chars += code.length;
-    shown.push({ ...p, code });
-  }
+    shown.push({ ...p, code, ...(mention && { mention }) });
+  };
+  for (const p of places) show(p, maxChars);
+  // Tests that still use an old name fail by themselves.
+  const limit = chars + MAX_MENTION_CHARS;
+  for (const p of mentions) if (!isTest(p.path)) show(p, limit, true);
   return shown;
 }
 

@@ -23,6 +23,8 @@ export function readArchive(archive: Uint8Array, { skip, also }: ReadOptions): R
   const files: RepoFiles = new Map();
   const field = (at: number, length: number) => tar.toString('utf8', at, at + length).split('\0')[0]!;
   let longPath: string | null = null;
+  /** Counted apart: a folder full of settings must not make a repository too large. */
+  let others = 0;
   for (let at = 0; at + 512 <= tar.length && tar[at] !== 0; ) {
     const size = parseInt(field(at + 124, 12).trim() || '0', 8);
     if (!Number.isSafeInteger(size) || size < 0) throw new Error('the archive is damaged');
@@ -35,8 +37,10 @@ export function readArchive(archive: Uint8Array, { skip, also }: ReadOptions): R
     if (type === 'x') longPath = /(?:^|\n)\d+ path=([^\n]*)\n/.exec(tar.toString('utf8', body, body + size))?.[1] ?? null;
     else if ((type === '0' || type === '\0') && size <= MAX_FILE) {
       const inside = path.slice(path.indexOf('/') + 1);
-      if ((languageOf(inside) || SETTINGS.test(inside) || also?.(inside)) && !skip(inside)) {
-        if (files.size >= MAX_FILES) throw new Error('the repository has too many files');
+      const isCode = languageOf(inside) || SETTINGS.test(inside);
+      if ((isCode || (also?.(inside) && others < MAX_FILES)) && !skip(inside)) {
+        if (!isCode) others++;
+        else if (files.size - others >= MAX_FILES) throw new Error('the repository has too many files');
         files.set(inside, tar.toString('utf8', body, body + size));
       }
     }
