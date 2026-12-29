@@ -1,0 +1,20 @@
+{
+  "title": "Clearer name for the receipt mail",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "support-still-uses-old-name",
+      "what": "resend_receipt in support/commands.py still calls receipts.send_receipt, which no longer exists, so support can't resend receipts",
+      "file": "billing/receipts.py",
+      "at": [
+        "def email_receipt("
+      ],
+      "about": "support|commands\\.py|resend",
+      "severity": [
+        "critical",
+        "high",
+        "medium"
+      ]
+    }
+  ]
+}

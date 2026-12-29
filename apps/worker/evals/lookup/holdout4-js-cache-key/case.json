@@ -1,0 +1,20 @@
+{
+  "title": "Show the avatar on profiles",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "old-key-is-cleared",
+      "what": "updateProfile still deletes profile:<id>, so a changed profile stays old for up to an hour",
+      "file": "src/profiles/getProfile.js",
+      "at": [
+        "const key = `profile:v2:"
+      ],
+      "about": "updateProfile|\\bdel\\b|clear|invalidat|stale|old profile",
+      "severity": [
+        "critical",
+        "high",
+        "medium"
+      ]
+    }
+  ]
+}

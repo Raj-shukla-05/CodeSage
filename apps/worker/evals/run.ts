@@ -19,11 +19,12 @@ const OTHER_MODEL_GAP_MS = { gemini: 13_000, groq: 20_000 };
 const MAX_REQUESTS = 40;
 const WAITS_MS = [60_000, 120_000];
 
+// --set lookup runs the test pull requests for F3, whose proof sits in files the review isn't shown yet. They have no baseline.
 // --tune leaves the holdout pull requests out: don't adjust the prompt to them, or they stop telling us anything.
 const { values: args } = parseArgs({
   // `pnpm eval -- --only x` passes the "--" on.
   args: process.argv.slice(2).filter((a) => a !== '--'),
-  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, model: { type: 'string' }, second: { type: 'string' }, 'no-context': { type: 'boolean' }, 'save-baseline': { type: 'boolean' } },
+  options: { only: { type: 'string' }, fresh: { type: 'boolean' }, tune: { type: 'boolean' }, model: { type: 'string' }, second: { type: 'string' }, 'no-context': { type: 'boolean' }, 'save-baseline': { type: 'boolean' }, set: { type: 'string', default: 'cases' } },
 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,9 +44,9 @@ function pick(choice: string | undefined): { resolved: ResolvedModel; gapMs: num
 }
 const main = pick(args.model);
 const other = args.second ? pick(args.second) : null;
-const cases = loadCases(join(here, 'cases')).filter((c) => (!args.only || args.only.split(',').some((part) => c.id.includes(part))) && !(args.tune && c.id.startsWith('holdout')));
+const cases = loadCases(join(here, args.set)).filter((c) => (!args.only || args.only.split(',').some((part) => c.id.includes(part))) && !(args.tune && c.id.startsWith('holdout')));
 if (!cases.length) throw new Error(`no test pull request matches "${args.only}"`);
-if (args['save-baseline'] && (args['no-context'] || args.only || args.tune || args.model)) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune, --model and --no-context');
+if (args['save-baseline'] && (args['no-context'] || args.only || args.tune || args.model || args.set !== 'cases')) throw new Error('the baseline is every test pull request on the model CodeSage uses: leave out --only, --tune, --model, --set and --no-context');
 
 const file = (key: string) => join(answers, `${key}.json`);
 /** Everything the models did for the current pull request. */
@@ -115,7 +116,7 @@ for (const c of cases) {
   if (stopped) result.notMeasured.push({ id: c.id, reason: stopped });
 }
 
-console.log(`\n${report(result, readBaseline(setup))}\n\nRequests sent: ${requests()}`);
+console.log(`\n${report(result, args.set === 'cases' ? readBaseline(setup) : null)}\n\nRequests sent: ${requests()}`);
 if (stopped) console.log('Answers so far are saved: run again (without --fresh) to continue.');
 if (args['save-baseline']) {
   if (result.notMeasured.length) throw new Error('baseline not saved: some pull requests were not measured');

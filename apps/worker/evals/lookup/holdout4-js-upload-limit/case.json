@@ -1,0 +1,20 @@
+{
+  "title": "Allow product videos up to 200 MB",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "nginx-still-refuses",
+      "what": "deploy/nginx.conf still refuses bodies over 50 MB, so larger videos fail with 413",
+      "file": "src/uploads/videoUpload.js",
+      "at": [
+        "const MAX_MB = 200"
+      ],
+      "about": "nginx|client_max_body|413|proxy",
+      "severity": [
+        "critical",
+        "high",
+        "medium"
+      ]
+    }
+  ]
+}

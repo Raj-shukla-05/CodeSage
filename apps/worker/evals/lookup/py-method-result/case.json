@@ -1,0 +1,19 @@
+{
+  "title": "Wallet.withdraw reports a low balance without an exception",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "payout-ignores-result",
+      "what": "pay_out in shop/payouts.py ignores the result, so money is sent although the balance is too low",
+      "file": "shop/wallet.py",
+      "at": [
+        "return False"
+      ],
+      "about": "payout|pay_out|bank",
+      "severity": [
+        "critical",
+        "high"
+      ]
+    }
+  ]
+}

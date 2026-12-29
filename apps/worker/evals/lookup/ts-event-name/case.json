@@ -1,0 +1,19 @@
+{
+  "title": "Use one naming scheme for order events",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "shipping-listens-to-old-event",
+      "what": "src/shipping/labels.ts still listens to order.paid, so no shipping labels are made for paid orders",
+      "file": "src/orders/markPaid.ts",
+      "at": [
+        "events.publish('order.payment_received'"
+      ],
+      "about": "shipping|labels?\\b|startShipping",
+      "severity": [
+        "critical",
+        "high"
+      ]
+    }
+  ]
+}

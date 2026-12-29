@@ -1,0 +1,19 @@
+{
+  "title": "Name all mail settings MAIL_*",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "deployment-sets-old-name",
+      "what": "deploy/docker-compose.yml still sets SMTP_HOST, so the mail server silently becomes localhost and no mail is sent",
+      "file": "shop/settings.py",
+      "at": [
+        "os.environ.get(\"MAIL_HOST\""
+      ],
+      "about": "compose|deploy",
+      "severity": [
+        "critical",
+        "high"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Say in the name that cart totals are in cents",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "page-reads-old-field",
+      "what": "public/js/cart.js still reads total, which is now undefined, so the shop shows $NaN",
+      "file": "server/routes/cart.ts",
+      "at": [
+        "res.json({ items:"
+      ],
+      "about": "public|cart\\.js|refreshCart|NaN|badge",
+      "severity": [
+        "critical",
+        "high"
+      ]
+    }
+  ]
+}

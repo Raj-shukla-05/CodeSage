@@ -1,0 +1,19 @@
+{
+  "title": "American spelling for order states",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "refunds-look-for-old-spelling",
+      "what": "refund_cancelled_orders still looks for \"cancelled\", so canceled orders are never refunded",
+      "file": "shop/cancel.py",
+      "at": [
+        "order.status = \"canceled\""
+      ],
+      "about": "refund",
+      "severity": [
+        "critical",
+        "high"
+      ]
+    }
+  ]
+}

@@ -192,3 +192,13 @@ describe('eval test pull requests', () => {
     for (const e of score.expected) expect(e, e.id).toMatchObject({ status: e.kind === 'old_minor' ? 'filtered' : 'posted', rated: 'ok' });
   });
 });
+
+describe('test pull requests for F3', () => {
+  const lookup = loadCases(join(__dirname, '../evals/lookup'));
+
+  it('are 10 with a bug and 4 without, 6 of them kept aside', () => {
+    const count = (type: string, aside: boolean) => lookup.filter((c) => c.type === type && c.id.startsWith('holdout') === aside).length;
+    expect([count('bugs', false), count('bugs', true), count('clean', false), count('clean', true)]).toEqual([6, 4, 2, 2]);
+    for (const c of lookup) for (const s of c.expected) expect(spotLines(c, s).length).toBeGreaterThan(0);
+  });
+});

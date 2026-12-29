@@ -1,0 +1,20 @@
+{
+  "title": "Rename last_seen to last_active_at",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "job-reads-old-column",
+      "what": "src/jobs/remindInactive.js still selects last_seen, so the weekly job fails after the migration",
+      "file": "db/migrations/014_last_active_at.sql",
+      "at": [
+        "RENAME COLUMN last_seen"
+      ],
+      "about": "remindInactive|weekly|jobs/",
+      "severity": [
+        "critical",
+        "high",
+        "medium"
+      ]
+    }
+  ]
+}

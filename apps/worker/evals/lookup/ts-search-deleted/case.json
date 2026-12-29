@@ -1,0 +1,21 @@
+{
+  "title": "Search notes by title",
+  "type": "bugs",
+  "expected": [
+    {
+      "id": "finds-deleted-notes",
+      "what": "Notes are only marked as deleted (deletedAt), and the search does not leave those out, so deleted notes show up",
+      "file": "src/routes/search.ts",
+      "at": [
+        "db.note.findMany(",
+        "where: { teamId"
+      ],
+      "about": "deleted",
+      "severity": [
+        "critical",
+        "high",
+        "medium"
+      ]
+    }
+  ]
+}
