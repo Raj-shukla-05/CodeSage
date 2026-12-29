@@ -95,6 +95,6 @@ Public repositories only (ADR 0022, 0023). Search by words works before the embe
 
 Every user gets a personal workspace; teams are extra workspaces (Better Auth organizations) with owner/admin/member roles. Every query is scoped by `organizationId`, checked against membership in the database.
 
-## Planned (plan v2)
+## Not built yet
 
-PR review pipeline with a quality gate (evidence check, diff-line check, comment cap) and an optional second reviewer whose extra findings the main model judges (ADR 0018), linters with about ten rules (ADR 0020), model router (local Ollama, OpenRouter, Gemini, Claude), RAG over Tree-sitter chunks, a LangGraph review agent, and an eval suite. See `docs/decisions/0009-plan-v2-quality-first.md`.
+Hosting and error tracking, billing (Stripe), reviews with context for private repositories, learning from reactions. A review agent was planned and dropped for now: an exact search does most of its job (ADR 0024). The overall direction: `docs/decisions/0009-plan-v2-quality-first.md`.

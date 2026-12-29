@@ -2,7 +2,7 @@
 
 AI code reviews that you can trust. Paste a snippet or connect GitHub, and CodeSage finds bugs, security and performance issues with severity, exact lines and suggested fixes.
 
-Being built into a full SaaS: automatic pull-request reviews through a GitHub App, evidence-checked comments with one-click fixes, codebase-aware reviews (RAG + an agent), security scanners, published accuracy scores, teams and billing. See [CHANGELOG.md](CHANGELOG.md) for what works today and [docs/architecture.md](docs/architecture.md) for how it fits together.
+It is not hosted yet; billing comes after launch. See [CHANGELOG.md](CHANGELOG.md) for what works today and [docs/architecture.md](docs/architecture.md) for how it fits together.
 
 ## Features today
 
@@ -12,7 +12,11 @@ Being built into a full SaaS: automatic pull-request reviews through a GitHub Ap
 - Overview dashboard, review history, notifications (in-app + email)
 - Per-workspace review preferences, rate limits per plan
 - Ask the code: questions about a public repository, answered with links to the exact lines
-- GitHub App: connect repositories; pull-request webhooks are received and queued (review posting is next)
+- GitHub App: automatic pull request reviews with evidence-checked comments, one-click fixes and a check run; preview first or post automatically
+- Reviews of public repositories also read the code around a change: who calls it, and who still uses a name it removes
+- Scanners: leaked passwords and keys, packages with known security holes, a few linter rules
+- Optional second reviewer, `/codesage` questions in pull requests, a `.codesage.yml` per repository
+- Measured on 64 test pull requests; CI fails when reviews get worse
 
 ## Stack
 
@@ -27,7 +31,7 @@ Being built into a full SaaS: automatic pull-request reviews through a GitHub Ap
 ```text
 apps/
   web/        Next.js app: pages, API routes, auth, webhooks
-  worker/     Background jobs (reviews, PR reviews, cleanup)
+  worker/     Background jobs (reviews, PR reviews, scanners, code index, answers, cleanup)
 packages/
   db/         Prisma schema + migrations
   ai/         Review schema, prompts, provider fallback, cache
